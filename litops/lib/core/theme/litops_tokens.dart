@@ -43,7 +43,7 @@ class LitOpsTokens {
   static const iosBlueDark = Color(0xFFF5F5F7);
   static const iosGreen = Color(0xFF34C759);
   static const iosGreenDark = Color(0xFF30D158);
-  static const glassFrost = 18.0; // Frosted iOS Glassmorphism blur radius
+  static const glassFrost = 10.0; // Optimized frosted iOS Glassmorphism blur radius
   static const glassBgLight = Color(0xC2FFFFFF); // ~76% frosted white
   static const glassBgDark = Color(0xBF222228); // ~75% frosted obsidian
   static const glassBorderLight = Color(0xB8FFFFFF);

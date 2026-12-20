@@ -154,6 +154,16 @@ class NotificationsNotifier extends StateNotifier<List<NotificationData>> {
     state = state.where((n) => n.id != id).toList();
   }
 
+  /// Remove any pinned/active loading, processing, or updating pills.
+  void clearActiveToasts() {
+    state = state
+        .where((n) =>
+            n.type != ToastType.processing &&
+            n.type != ToastType.loading &&
+            n.type != ToastType.updating)
+        .toList();
+  }
+
   static String postGlobal({
     String? id,
     String? title,
@@ -207,6 +217,10 @@ class NotificationsNotifier extends StateNotifier<List<NotificationData>> {
 
   static void hideGlobal(String id) {
     _globalInstance?.hideNotification(id);
+  }
+
+  static void clearActiveGlobal() {
+    _globalInstance?.clearActiveToasts();
   }
 }
 
@@ -712,15 +726,21 @@ class _NotificationItemState extends State<NotificationItem>
       case ToastType.processing:
       case ToastType.loading:
       case ToastType.updating:
-        return SizedBox(
-          width: 15,
-          height: 15,
-          child: CircularProgressIndicator(
-            value: progress?.clamp(0.0, 1.0),
-            strokeWidth: 2.1,
-            backgroundColor: Colors.white.withValues(alpha: 0.16),
-            valueColor: AlwaysStoppedAnimation<Color>(accentColor),
-          ),
+        if (progress != null) {
+          return SizedBox(
+            width: 15,
+            height: 15,
+            child: CircularProgressIndicator(
+              value: progress.clamp(0.0, 1.0),
+              strokeWidth: 2.1,
+              backgroundColor: Colors.white.withValues(alpha: 0.16),
+              valueColor: AlwaysStoppedAnimation<Color>(accentColor),
+            ),
+          );
+        }
+        return CupertinoActivityIndicator(
+          radius: 7.5,
+          color: accentColor,
         );
 
       case ToastType.success:
@@ -961,13 +981,7 @@ class _NotificationItemState extends State<NotificationItem>
                                 ),
                               )
                             else if (isActive)
-                              const Padding(
-                                padding: EdgeInsets.only(right: 2),
-                                child: CupertinoActivityIndicator(
-                                  radius: 7.5,
-                                  color: Colors.white,
-                                ),
-                              )
+                              const SizedBox(width: 4)
                             else
                               Container(
                                 width: 6,

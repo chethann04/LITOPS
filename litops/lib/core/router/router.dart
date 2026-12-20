@@ -53,6 +53,7 @@ import '../../features/scheduling/screens/event_scheduling_screen.dart';
 import '../../features/admin/screens/rulebook_management_screen.dart';
 import '../../features/admin/screens/auth_control_screen.dart';
 import '../../features/admin/screens/dashboard_visibility_screen.dart';
+import '../../features/admin/providers/visibility_settings_provider.dart';
 import '../../features/dashboard/screens/rulebook_viewer_screen.dart';
 
 bool debugBypassIncompleteCheck = false;
@@ -65,13 +66,13 @@ Page<void> _iosPushPage(GoRouterState state, Widget child) {
   );
 }
 
-/// Smooth iOS bottom-dock tab cross-fade + subtle scale settle.
+/// Smooth iOS bottom-dock tab cross-fade + vertical settle + subtle scale.
 Page<void> _iosTabPage(GoRouterState state, Widget child) {
   return CustomTransitionPage<void>(
     key: state.pageKey,
     child: child,
-    transitionDuration: const Duration(milliseconds: 220),
-    reverseTransitionDuration: const Duration(milliseconds: 180),
+    transitionDuration: const Duration(milliseconds: 280),
+    reverseTransitionDuration: const Duration(milliseconds: 200),
     transitionsBuilder: (context, animation, secondaryAnimation, child) {
       final curved = CurvedAnimation(
         parent: animation,
@@ -80,16 +81,22 @@ Page<void> _iosTabPage(GoRouterState state, Widget child) {
       );
       return FadeTransition(
         opacity: curved,
-        child: ScaleTransition(
-          scale: Tween<double>(begin: 0.985, end: 1.0).animate(curved),
-          child: child,
+        child: SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0, 0.025),
+            end: Offset.zero,
+          ).animate(curved),
+          child: ScaleTransition(
+            scale: Tween<double>(begin: 0.975, end: 1.0).animate(curved),
+            child: child,
+          ),
         ),
       );
     },
   );
 }
 
-/// Native iOS modal sheet presentation sliding cleanly up from bottom.
+/// Native iOS modal sheet presentation sliding cleanly up from bottom with scale settle.
 Page<void> _iosModalPage(GoRouterState state, Widget child) {
   return CustomTransitionPage<void>(
     key: state.pageKey,
@@ -109,12 +116,15 @@ Page<void> _iosModalPage(GoRouterState state, Widget child) {
       );
       return SlideTransition(
         position: Tween<Offset>(
-          begin: const Offset(0, 0.16),
+          begin: const Offset(0, 0.22),
           end: Offset.zero,
         ).animate(slideCurved),
         child: FadeTransition(
           opacity: fadeCurved,
-          child: child,
+          child: ScaleTransition(
+            scale: Tween<double>(begin: 0.96, end: 1.0).animate(slideCurved),
+            child: child,
+          ),
         ),
       );
     },
@@ -198,6 +208,35 @@ final goRouterProvider = Provider<GoRouter>((ref) {
 
       if (isGoingToAdmin && !roleConfig.isSuperAdmin) {
         return '/dashboard';
+      }
+
+      // Super Admin always has unrestricted access to every feature.
+      // For all other members, enforce year-wise Member Visibility restrictions.
+      if (!roleConfig.isSuperAdmin) {
+        final vis = ref.read(yearVisibilityProvider(roleConfig.year));
+        if (location.startsWith('/registration') && !vis.showServiceScanQr) {
+          return '/dashboard';
+        }
+        if (location.startsWith('/assignments') && !vis.showServiceAssignCrew) {
+          return '/dashboard';
+        }
+        if (location.startsWith('/students') && !vis.showServiceStudents) {
+          return '/dashboard';
+        }
+        if (location.startsWith('/results') && !vis.showServiceResults) {
+          return '/dashboard';
+        }
+        if (location.startsWith('/analytics') && !vis.showServiceAnalytics) {
+          return '/dashboard';
+        }
+        if (location.startsWith('/leaderboard') && !vis.showNavLeaderboard) {
+          return '/dashboard';
+        }
+        if (location.startsWith('/events') &&
+            !vis.showNavEvents &&
+            !vis.showServiceEvents) {
+          return '/dashboard';
+        }
       }
 
       if (isGoingToAppeals && !roleConfig.canViewAppeals) {

@@ -23,6 +23,11 @@ class DashboardVisibility {
   final bool showServiceResults;
   final bool showServiceAnalytics;
 
+  // Bottom Navigation Bar items
+  final bool showNavEvents;
+  final bool showNavLeaderboard;
+  final bool showNavFab;
+
   const DashboardVisibility({
     this.showStatsStrip = true,
     this.showQuickServices = true,
@@ -36,6 +41,9 @@ class DashboardVisibility {
     this.showServiceStudents = true,
     this.showServiceResults = true,
     this.showServiceAnalytics = true,
+    this.showNavEvents = true,
+    this.showNavLeaderboard = true,
+    this.showNavFab = true,
   });
 
   static const String kShowStatsStrip = 'dash_show_stats_strip';
@@ -52,6 +60,10 @@ class DashboardVisibility {
   static const String kServiceResults = 'svc_show_results';
   static const String kServiceAnalytics = 'svc_show_analytics';
 
+  static const String kNavEvents = 'nav_show_events';
+  static const String kNavLeaderboard = 'nav_show_leaderboard';
+  static const String kNavFab = 'nav_show_fab';
+
   static const List<String> allKeys = [
     kShowStatsStrip,
     kShowQuickServices,
@@ -65,6 +77,9 @@ class DashboardVisibility {
     kServiceStudents,
     kServiceResults,
     kServiceAnalytics,
+    kNavEvents,
+    kNavLeaderboard,
+    kNavFab,
   ];
 
   static String keyForYear(int year, String baseKey) {
@@ -91,10 +106,13 @@ class DashboardVisibility {
     if (year != null) {
       final yearKey = keyForYear(year, baseKey);
       if (map.containsKey(yearKey)) {
-        return map[yearKey] != 'false';
+        return map[yearKey]!.trim().toLowerCase() != 'false';
       }
     }
-    return map[baseKey] != 'false';
+    if (map.containsKey(baseKey)) {
+      return map[baseKey]!.trim().toLowerCase() != 'false';
+    }
+    return true;
   }
 
   factory DashboardVisibility.fromRows(List<dynamic> rows, {int? year}) {
@@ -116,7 +134,21 @@ class DashboardVisibility {
       showServiceStudents: _parseBool(map, year, kServiceStudents),
       showServiceResults: _parseBool(map, year, kServiceResults),
       showServiceAnalytics: _parseBool(map, year, kServiceAnalytics),
+      showNavEvents: _parseBool(map, year, kNavEvents),
+      showNavLeaderboard: _parseBool(map, year, kNavLeaderboard),
+      showNavFab: _parseBool(map, year, kNavFab),
     );
+  }
+
+  bool isNavVisible(String route) {
+    switch (route) {
+      case '/events':
+        return showNavEvents;
+      case '/leaderboard':
+        return showNavLeaderboard;
+      default:
+        return true; // Always keep Home & Profile accessible
+    }
   }
 
   bool isServiceVisible(String route) {
@@ -139,18 +171,34 @@ class DashboardVisibility {
   }
 }
 
-final _visibilityStreamProvider =
+/// Optional realtime invalidation stream (does NOT block REST fallback).
+final _visibilityRealtimeProvider =
     StreamProvider<List<Map<String, dynamic>>>((ref) {
   return SupabaseConfig.client
       .from(SupabaseTables.appSettings)
       .stream(primaryKey: ['key'])
-      .handleError((e) => debugPrint('_visibilityStream error: $e'))
+      .handleError((e) => debugPrint('_visibilityRealtime error: $e'))
       .map((rows) => rows.cast<Map<String, dynamic>>());
+});
+
+/// Always fetches authoritative `app_settings` rows via REST so year-wise
+/// visibility works reliably even if Supabase Realtime isn't enabled on the table.
+final visibilitySettingsRowsProvider =
+    FutureProvider<List<Map<String, dynamic>>>((ref) async {
+  ref.watch(_visibilityRealtimeProvider);
+  try {
+    final data =
+        await SupabaseConfig.client.from(SupabaseTables.appSettings).select();
+    return (data as List).cast<Map<String, dynamic>>();
+  } catch (e) {
+    debugPrint('Error fetching visibility settings: $e');
+    return const [];
+  }
 });
 
 /// Live global dashboard visibility (fallback when no year override is set).
 final dashboardVisibilityProvider = Provider<DashboardVisibility>((ref) {
-  final asyncRows = ref.watch(_visibilityStreamProvider);
+  final asyncRows = ref.watch(visibilitySettingsRowsProvider);
   return asyncRows.maybeWhen(
     data: (rows) => DashboardVisibility.fromRows(rows),
     orElse: () => const DashboardVisibility(),
@@ -160,7 +208,7 @@ final dashboardVisibilityProvider = Provider<DashboardVisibility>((ref) {
 /// Live year-scoped dashboard visibility for academic years 1..4.
 final yearVisibilityProvider =
     Provider.family<DashboardVisibility, int>((ref, year) {
-  final asyncRows = ref.watch(_visibilityStreamProvider);
+  final asyncRows = ref.watch(visibilitySettingsRowsProvider);
   final safeYear = year.clamp(1, 4);
   return asyncRows.maybeWhen(
     data: (rows) => DashboardVisibility.fromRows(rows, year: safeYear),

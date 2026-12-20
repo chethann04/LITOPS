@@ -35,7 +35,19 @@ class AdminDashboardScreen extends ConsumerWidget {
         ],
       ),
       body: SafeArea(
-        child: CustomScrollView(
+        child: RefreshIndicator(
+          color: p.accentDark,
+          onRefresh: () async {
+            ref.invalidate(memberListProvider);
+            ref.invalidate(auditLogsProvider);
+            ref.invalidate(yearlyArchivesProvider);
+            await Future.wait([
+              ref.read(memberListProvider.future),
+              ref.read(auditLogsProvider.future),
+              ref.read(yearlyArchivesProvider.future),
+            ]);
+          },
+          child: CustomScrollView(
           physics: const BouncingScrollPhysics(),
           slivers: [
             // Overview Stats Cards
@@ -311,7 +323,10 @@ class AdminDashboardScreen extends ConsumerWidget {
                   final recentLogs = logs.take(5).toList();
                   return SliverList(
                     delegate: SliverChildBuilderDelegate(
-                      (context, index) => _buildAuditListItem(context, recentLogs[index]),
+                      (context, index) => IosAppear(
+                        index: index,
+                        child: _buildAuditListItem(context, recentLogs[index]),
+                      ),
                       childCount: recentLogs.length,
                     ),
                   );
@@ -328,6 +343,7 @@ class AdminDashboardScreen extends ConsumerWidget {
             SliverToBoxAdapter(child: SizedBox(height: r.listBottomPadding)),
           ],
         ),
+        ),
       ),
     );
   }
@@ -342,20 +358,22 @@ class AdminDashboardScreen extends ConsumerWidget {
   }) {
     final p = context.palette;
     final r = context.r;
-    return ClayCard(
-      onTap: () => context.push(route),
-      padding: EdgeInsets.all(r.w(14)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Icon(icon, color: color, size: r.icon(20)),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: GoogleFonts.inter(
+    return IosAppear(
+      index: 2,
+      child: ClayCard(
+        onTap: () => context.push(route),
+        padding: EdgeInsets.all(r.w(14)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Icon(icon, color: color, size: r.icon(20)),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: GoogleFonts.inter(
                   color: p.textPrimary,
                   fontSize: r.sp(13),
                   fontWeight: FontWeight.w700,
@@ -377,6 +395,7 @@ class AdminDashboardScreen extends ConsumerWidget {
             ],
           ),
         ],
+      ),
       ),
     );
   }

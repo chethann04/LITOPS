@@ -8,11 +8,9 @@ import '../../../core/supabase/supabase_config.dart';
 import '../../../core/supabase/supabase_tables.dart';
 import '../../auth/providers/auth_settings_provider.dart';
 import '../../students/providers/student_providers.dart';
-import '../../../core/providers/auto_refresh_provider.dart';
 
 // Providers for reading data
 final pendingProfilesProvider = FutureProvider<List<Profile>>((ref) async {
-  ref.watch(autoRefreshProvider);
   final profilesData = await SupabaseConfig.client
       .from(SupabaseTables.profiles)
       .select()
@@ -24,7 +22,6 @@ final pendingProfilesProvider = FutureProvider<List<Profile>>((ref) async {
 });
 
 final memberListProvider = FutureProvider<List<ClubMember>>((ref) async {
-  ref.watch(autoRefreshProvider);
   final profilesData = await SupabaseConfig.client
       .from(SupabaseTables.profiles)
       .select('*, member_assignments!member_assignments_user_id_fkey(*)')

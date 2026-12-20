@@ -120,36 +120,88 @@ class _IosPressScaleState extends State<IosPressScale> {
   }
 }
 
-/// Lightweight iOS spring entrance transition for cards & grouped sections.
-class IosAppear extends StatelessWidget {
+/// GPU-friendly iOS staggered spring arrival animation.
+/// Uses FadeTransition/SlideTransition/ScaleTransition (no saveLayer cost)
+/// and skips animation automatically for offscreen list items (index > 6).
+class IosAppear extends StatefulWidget {
   final Widget child;
   final int index;
   final double offsetY;
+  final Duration duration;
 
   const IosAppear({
     super.key,
     required this.child,
     this.index = 0,
-    this.offsetY = 12,
+    this.offsetY = 16,
+    this.duration = const Duration(milliseconds: 340),
   });
 
   @override
-  Widget build(BuildContext context) {
-    final totalMs = (240 + (index.clamp(0, 6) * 35));
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0.0, end: 1.0),
-      duration: Duration(milliseconds: totalMs),
+  State<IosAppear> createState() => _IosAppearState();
+}
+
+class _IosAppearState extends State<IosAppear>
+    with SingleTickerProviderStateMixin {
+  AnimationController? _controller;
+  Animation<double>? _fade;
+  Animation<Offset>? _slide;
+  Animation<double>? _scale;
+  bool _skipped = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Skip animation for items far down a scrollable list so scrolling stays 120fps.
+    if (widget.index > 6) {
+      _skipped = true;
+      return;
+    }
+    _controller = AnimationController(
+      vsync: this,
+      duration: widget.duration,
+    );
+    final curved = CurvedAnimation(
+      parent: _controller!,
       curve: LitOpsTokens.iosSpringCurve,
-      child: child,
-      builder: (context, t, child) {
-        return Opacity(
-          opacity: t.clamp(0.0, 1.0),
-          child: Transform.translate(
-            offset: Offset(0, (1.0 - t) * offsetY),
-            child: child,
+    );
+    _fade = curved;
+    _slide = Tween<Offset>(
+      begin: Offset(0, widget.offsetY / 100.0),
+      end: Offset.zero,
+    ).animate(curved);
+    _scale = Tween<double>(begin: 0.975, end: 1.0).animate(curved);
+
+    final delayMs = widget.index.clamp(0, 6) * 35;
+    if (delayMs == 0) {
+      _controller!.forward();
+    } else {
+      Future.delayed(Duration(milliseconds: delayMs), () {
+        if (mounted && _controller != null) _controller!.forward();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_skipped || _controller == null) return widget.child;
+    return RepaintBoundary(
+      child: FadeTransition(
+        opacity: _fade!,
+        child: SlideTransition(
+          position: _slide!,
+          child: ScaleTransition(
+            scale: _scale!,
+            child: widget.child,
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 }
@@ -190,17 +242,6 @@ class ClayCard extends StatelessWidget {
       child: child,
     );
 
-    if (onTap != null) {
-      content = Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: br,
-          child: content,
-        ),
-      );
-    }
-
     final card = Container(
       width: width,
       height: height,
@@ -218,6 +259,7 @@ class ClayCard extends StatelessWidget {
     );
 
     if (onTap != null) {
+      // Single tap handler via IosPressScale (prevents double-push from nested InkWell).
       return IosPressScale(
         onTap: onTap,
         pressedScale: 0.985,
@@ -377,20 +419,14 @@ class CircleIconButton extends StatelessWidget {
         shape: BoxShape.circle,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.34 : 0.07),
-            offset: const Offset(0, 3),
-            blurRadius: 12,
+            color: Colors.black.withValues(alpha: isDark ? 0.30 : 0.06),
+            offset: const Offset(0, 2),
+            blurRadius: 8,
           ),
         ],
       ),
-      child: useGlass
-          ? ClipOval(
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-                child: inner,
-              ),
-            )
-          : inner,
+      // Skip redundant BackdropFilter inside already-blurred AppBars for 60/120fps scrolling.
+      child: inner,
     );
 
     final btn = IosPressScale(
@@ -494,14 +530,17 @@ class _ClayButtonState extends State<ClayButton> {
           ? null
           : (_) {
               setState(() => _isPressed = false);
+              HapticFeedback.selectionClick();
               widget.onPressed?.call();
             },
       onTapCancel: disabled ? null : () => setState(() => _isPressed = false),
       child: AnimatedScale(
         scale: _isPressed ? 0.96 : 1.0,
-        duration: const Duration(milliseconds: 120),
-        curve: Curves.easeOut,
-        child: Container(
+        duration: _pressedDuration(_isPressed),
+        curve: _isPressed ? Curves.easeOut : LitOpsTokens.iosPopCurve,
+        child: AnimatedContainer(
+          duration: LitOpsTokens.iosFastDuration,
+          curve: LitOpsTokens.iosSpringCurve,
           width: widget.width,
           height: widget.height,
           alignment: Alignment.center,
@@ -518,6 +557,9 @@ class _ClayButtonState extends State<ClayButton> {
       ),
     );
   }
+
+  Duration _pressedDuration(bool pressed) =>
+      Duration(milliseconds: pressed ? 90 : 220);
 }
 
 /// `.phone-input`: Subtle `#F2F2F5` / `#1D1D22` rounded-14 field with dark focus ring.
@@ -647,8 +689,14 @@ class ClayProgressBar extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
         child: Align(
           alignment: Alignment.centerLeft,
-          child: FractionallySizedBox(
-            widthFactor: progress.clamp(0.0, 1.0),
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0.0, end: progress.clamp(0.0, 1.0)),
+            duration: const Duration(milliseconds: 420),
+            curve: LitOpsTokens.iosSpringCurve,
+            builder: (context, value, child) => FractionallySizedBox(
+              widthFactor: value,
+              child: child,
+            ),
             child: Container(
               decoration: BoxDecoration(
                 color: color ?? p.accentDark,
@@ -675,7 +723,6 @@ class ClaySwitch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final activeColor =
         isDark ? LitOpsTokens.iosGreenDark : LitOpsTokens.iosGreen;
@@ -684,45 +731,45 @@ class ClaySwitch extends StatelessWidget {
         : const Color(0xFFE5E5EA);
 
     return GestureDetector(
-      onTap: () => onChanged(!value),
+      onTap: () {
+        HapticFeedback.selectionClick();
+        onChanged(!value);
+      },
       behavior: HitTestBehavior.opaque,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 210),
-        curve: Curves.easeOutCubic,
-        width: 50,
-        height: 30,
+        duration: const Duration(milliseconds: 220),
+        curve: LitOpsTokens.iosSpringCurve,
+        width: 51,
+        height: 31,
+        padding: const EdgeInsets.all(2),
         decoration: BoxDecoration(
           color: value ? activeColor : inactiveColor,
           borderRadius: BorderRadius.circular(999),
-          border: Border.all(
-            color: value ? Colors.transparent : p.borderSoft,
-            width: 0.8,
-          ),
         ),
-        child: Stack(
-          children: [
-            AnimatedPositioned(
-              duration: const Duration(milliseconds: 200),
-              curve: Curves.easeOutBack,
-              left: value ? 22 : 2,
-              top: 2,
-              child: Container(
-                width: 26,
-                height: 26,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.18),
-                      offset: const Offset(0, 2),
-                      blurRadius: 4,
-                    ),
-                  ],
+        child: AnimatedAlign(
+          duration: const Duration(milliseconds: 220),
+          curve: LitOpsTokens.iosPopCurve,
+          alignment: value ? Alignment.centerRight : Alignment.centerLeft,
+          child: Container(
+            width: 27,
+            height: 27,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.16),
+                  offset: const Offset(0, 2),
+                  blurRadius: 5,
                 ),
-              ),
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.06),
+                  offset: const Offset(0, 1),
+                  blurRadius: 1,
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -779,6 +826,8 @@ class LitLifeAppBar extends StatelessWidget implements PreferredSizeWidget {
                     tooltip: 'Back',
                     onTap: onBack ??
                         () {
+                          final route = ModalRoute.of(context);
+                          if (route != null && !route.isCurrent) return;
                           if (context.canPop()) {
                             context.pop();
                           } else {
@@ -795,22 +844,27 @@ class LitLifeAppBar extends StatelessWidget implements PreferredSizeWidget {
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: true,
-      flexibleSpace: ClipRect(
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-          child: Container(
-            decoration: BoxDecoration(
-              color: isDark
-                  ? LitOpsTokens.canvasDark.withValues(alpha: 0.78)
-                  : LitOpsTokens.canvasLight.withValues(alpha: 0.82),
-              border: bottom == null
-                  ? Border(
-                      bottom: BorderSide(
-                        color: p.borderSoft,
-                        width: 0.5,
-                      ),
-                    )
-                  : null,
+      flexibleSpace: RepaintBoundary(
+        child: ClipRect(
+          child: BackdropFilter(
+            filter: ImageFilter.blur(
+              sigmaX: LitOpsTokens.glassFrost,
+              sigmaY: LitOpsTokens.glassFrost,
+            ),
+            child: Container(
+              decoration: BoxDecoration(
+                color: isDark
+                    ? LitOpsTokens.canvasDark.withValues(alpha: 0.84)
+                    : LitOpsTokens.canvasLight.withValues(alpha: 0.88),
+                border: bottom == null
+                    ? Border(
+                        bottom: BorderSide(
+                          color: p.borderSoft,
+                          width: 0.5,
+                        ),
+                      )
+                    : null,
+              ),
             ),
           ),
         ),
@@ -1116,23 +1170,29 @@ class StatusChip extends StatelessWidget {
       bgColor = p.strip;
     }
 
-    return Container(
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 240),
+      curve: LitOpsTokens.iosSpringCurve,
       padding: EdgeInsets.symmetric(horizontal: r.w(9), vertical: r.h(3.5)),
       decoration: BoxDecoration(
         color: bgColor,
         borderRadius: BorderRadius.circular(999),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 6,
-            height: 6,
-            decoration: BoxDecoration(
-              color: fgColor,
-              shape: BoxShape.circle,
+      child: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 200),
+        switchInCurve: LitOpsTokens.iosSpringCurve,
+        child: Row(
+          key: ValueKey(label),
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 6,
+              height: 6,
+              decoration: BoxDecoration(
+                color: fgColor,
+                shape: BoxShape.circle,
+              ),
             ),
-          ),
           const SizedBox(width: 5),
           Text(
             label,
@@ -1144,6 +1204,7 @@ class StatusChip extends StatelessWidget {
             ),
           ),
         ],
+      ),
       ),
     );
   }
@@ -1381,7 +1442,7 @@ class ConfirmDialog extends StatelessWidget {
         child: ClipRRect(
           borderRadius: BorderRadius.circular(30),
           child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+            filter: ImageFilter.blur(sigmaX: LitOpsTokens.glassFrost, sigmaY: LitOpsTokens.glassFrost),
             child: Container(
               padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),
               decoration: BoxDecoration(
@@ -1715,7 +1776,7 @@ Future<void> showIosPopoverMenu({
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(26),
                       child: BackdropFilter(
-                        filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+                        filter: ImageFilter.blur(sigmaX: LitOpsTokens.glassFrost, sigmaY: LitOpsTokens.glassFrost),
                         child: Container(
                           decoration: BoxDecoration(
                             color: glassBg,
@@ -2009,6 +2070,7 @@ class IosGroupedSection extends StatelessWidget {
   final List<Widget> children;
   final double dividerIndent;
   final EdgeInsetsGeometry? margin;
+  final int appearIndex;
 
   const IosGroupedSection({
     super.key,
@@ -2017,66 +2079,70 @@ class IosGroupedSection extends StatelessWidget {
     required this.children,
     this.dividerIndent = 16,
     this.margin,
+    this.appearIndex = 0,
   });
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    return Container(
-      margin: margin,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (title != null) ...[
-            Padding(
-              padding: const EdgeInsets.only(left: 14, bottom: 8),
-              child: Text(
-                title!,
-                style: GoogleFonts.inter(
-                  color: p.textSecondary,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
+    return IosAppear(
+      index: appearIndex,
+      child: Container(
+        margin: margin,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (title != null) ...[
+              Padding(
+                padding: const EdgeInsets.only(left: 14, bottom: 8),
+                child: Text(
+                  title!,
+                  style: GoogleFonts.inter(
+                    color: p.textSecondary,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
-            ),
-          ],
-          Container(
-            decoration: BoxDecoration(
-              color: p.card,
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: p.borderSoft, width: 1.0),
-              boxShadow: p.cardShadow,
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: Column(
-              children: [
-                for (int i = 0; i < children.length; i++) ...[
-                  children[i],
-                  if (i < children.length - 1)
-                    Divider(
-                      height: 0.6,
-                      thickness: 0.6,
-                      indent: dividerIndent,
-                      color: p.borderSoft,
-                    ),
+            ],
+            Container(
+              decoration: BoxDecoration(
+                color: p.card,
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(color: p.borderSoft, width: 1.0),
+                boxShadow: p.cardShadow,
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                children: [
+                  for (int i = 0; i < children.length; i++) ...[
+                    children[i],
+                    if (i < children.length - 1)
+                      Divider(
+                        height: 0.6,
+                        thickness: 0.6,
+                        indent: dividerIndent,
+                        color: p.borderSoft,
+                      ),
+                  ],
                 ],
-              ],
-            ),
-          ),
-          if (footer != null) ...[
-            Padding(
-              padding: const EdgeInsets.only(left: 14, right: 14, top: 8),
-              child: Text(
-                footer!,
-                style: GoogleFonts.inter(
-                  color: p.textSecondary,
-                  fontSize: 12,
-                  height: 1.35,
-                ),
               ),
             ),
+            if (footer != null) ...[
+              Padding(
+                padding: const EdgeInsets.only(left: 14, right: 14, top: 8),
+                child: Text(
+                  footer!,
+                  style: GoogleFonts.inter(
+                    color: p.textSecondary,
+                    fontSize: 12,
+                    height: 1.35,
+                  ),
+                ),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -2417,7 +2483,7 @@ Future<DateTime?> showIosDatePickerSheet({
         child: ClipRRect(
           borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
           child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+            filter: ImageFilter.blur(sigmaX: LitOpsTokens.glassFrost, sigmaY: LitOpsTokens.glassFrost),
             child: Container(
               padding: EdgeInsets.only(bottom: bottomPad + 10),
               decoration: BoxDecoration(
@@ -2538,7 +2604,7 @@ Future<TimeOfDay?> showIosTimePickerSheet({
         child: ClipRRect(
           borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
           child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+            filter: ImageFilter.blur(sigmaX: LitOpsTokens.glassFrost, sigmaY: LitOpsTokens.glassFrost),
             child: Container(
               padding: EdgeInsets.only(bottom: bottomPad + 10),
               decoration: BoxDecoration(
@@ -2686,7 +2752,7 @@ Future<T?> showIosActionSheet<T>({
               ClipRRect(
                 borderRadius: BorderRadius.circular(20),
                 child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+                  filter: ImageFilter.blur(sigmaX: LitOpsTokens.glassFrost, sigmaY: LitOpsTokens.glassFrost),
                   child: Container(
                     decoration: BoxDecoration(
                       color: sheetBg,
@@ -2793,7 +2859,7 @@ Future<T?> showIosActionSheet<T>({
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(20),
                   child: BackdropFilter(
-                    filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+                    filter: ImageFilter.blur(sigmaX: LitOpsTokens.glassFrost, sigmaY: LitOpsTokens.glassFrost),
                     child: Container(
                       width: double.infinity,
                       padding: const EdgeInsets.symmetric(vertical: 15),

@@ -34,7 +34,7 @@ class _CommandCenterScreenState extends ConsumerState<CommandCenterScreen> {
     super.initState();
     _loadData();
     _setupRealtime();
-    _refreshTimer = Timer.periodic(const Duration(seconds: 4), (_) {
+    _refreshTimer = Timer.periodic(const Duration(seconds: 10), (_) {
       if (mounted) _loadData();
     });
   }

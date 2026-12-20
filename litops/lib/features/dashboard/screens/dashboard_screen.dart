@@ -341,6 +341,7 @@ class DashboardScreen extends ConsumerWidget {
         color: p.accentDark,
         onRefresh: () async {
           await ref.read(authStateProvider.notifier).refreshProfile();
+          ref.invalidate(visibilitySettingsRowsProvider);
           ref.invalidate(dashboardStatsProvider);
           ref.invalidate(ongoingEventsProvider);
         },
@@ -377,7 +378,10 @@ class DashboardScreen extends ConsumerWidget {
                   onAction: () => context.push('/analytics'),
                 ),
                 SizedBox(height: context.r.h(10)),
-                _buildServicesGrid(context, roleConfig, ref),
+                IosAppear(
+                  index: 3,
+                  child: _buildServicesGrid(context, roleConfig, ref),
+                ),
               ],
               if (showOngoing) ...[
                 SizedBox(height: context.r.h(22)),
@@ -416,9 +420,15 @@ class DashboardScreen extends ConsumerWidget {
               ],
               SizedBox(height: context.r.h(22)),
               if (roleConfig.showRulebookCard && showRulebook) ...[
-                _buildRulebookCard(context, ref.watch(rulebookStreamProvider)),
+                IosAppear(
+                  index: 5,
+                  child: _buildRulebookCard(context, ref.watch(rulebookStreamProvider)),
+                ),
               ] else if (!roleConfig.showRulebookCard && showStandings) ...[
-                const LiveRankingsWidget(),
+                const IosAppear(
+                  index: 5,
+                  child: LiveRankingsWidget(),
+                ),
               ],
               SizedBox(height: context.r.listBottomPadding),
             ],
@@ -445,6 +455,7 @@ class DashboardScreen extends ConsumerWidget {
         color: p.accentDark,
         onRefresh: () async {
           await ref.read(authStateProvider.notifier).refreshProfile();
+          ref.invalidate(visibilitySettingsRowsProvider);
           ref.invalidate(ongoingEventsProvider);
           ref.invalidate(myAssignedEventsProvider);
           ref.invalidate(dashboardStatsProvider);
@@ -528,9 +539,15 @@ class DashboardScreen extends ConsumerWidget {
               ],
               SizedBox(height: r.h(22)),
               if (roleConfig.showRulebookCard && visibility.showRulebook) ...[
-                _buildRulebookCard(context, ref.watch(rulebookStreamProvider)),
+                IosAppear(
+                  index: 4,
+                  child: _buildRulebookCard(context, ref.watch(rulebookStreamProvider)),
+                ),
               ] else if (!roleConfig.showRulebookCard && visibility.showLiveStandings) ...[
-                const LiveRankingsWidget(),
+                const IosAppear(
+                  index: 4,
+                  child: LiveRankingsWidget(),
+                ),
               ],
               SizedBox(height: r.listBottomPadding),
             ],

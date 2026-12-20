@@ -241,8 +241,11 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
                           itemCount: filteredEvents.length,
                           itemBuilder: (context, index) {
                             final event = filteredEvents[index];
-                            return RepaintBoundary(
-                              child: _buildEventCard(context, event),
+                            return IosAppear(
+                              index: index,
+                              child: RepaintBoundary(
+                                child: _buildEventCard(context, event),
+                              ),
                             );
                           },
                         ),

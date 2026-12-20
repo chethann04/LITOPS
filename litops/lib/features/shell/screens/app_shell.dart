@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../admin/providers/visibility_settings_provider.dart';
 import '../../../core/theme/litops_tokens.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/utils/responsive.dart';
@@ -21,9 +22,14 @@ class AppShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final p = context.palette;
     final roleConfig = ref.watch(roleConfigProvider);
+    final visibility = ref.watch(yearVisibilityProvider(roleConfig.year));
     final currentLocation = GoRouterState.of(context).matchedLocation;
     final bool shouldShowNavbar = routesWithNavbar.contains(currentLocation);
-    final navItems = roleConfig.getNavItems();
+    final allNavItems = roleConfig.getNavItems();
+    final navItems = roleConfig.isSuperAdmin
+        ? allNavItems
+        : allNavItems.where((item) => visibility.isNavVisible(item.route)).toList();
+    final showFab = roleConfig.isSuperAdmin || visibility.showNavFab;
 
     int calculateSelectedIndex() {
       for (int i = 0; i < navItems.length; i++) {
@@ -48,11 +54,12 @@ class AppShell extends ConsumerWidget {
       backgroundColor: p.canvas,
       body: child,
       extendBody: shouldShowNavbar,
-      bottomNavigationBar: shouldShowNavbar
+      bottomNavigationBar: shouldShowNavbar && navItems.isNotEmpty
           ? ClayBottomNavBar(
               selectedIndex: calculateSelectedIndex(),
               items: navItems,
               onDestinationSelected: onItemTapped,
+              showFab: showFab,
               fabIcon: fabIsCreate ? Icons.add_rounded : Icons.qr_code_rounded,
               fabTooltip: fabIsCreate ? 'Create Event' : 'Quick Register',
               fabActive: currentLocation == '/events/create' ||
@@ -79,6 +86,7 @@ class ClayBottomNavBar extends StatefulWidget {
   final IconData fabIcon;
   final String fabTooltip;
   final bool fabActive;
+  final bool showFab;
   final VoidCallback onFabTap;
 
   const ClayBottomNavBar({
@@ -89,6 +97,7 @@ class ClayBottomNavBar extends StatefulWidget {
     this.fabIcon = Icons.qr_code_rounded,
     this.fabTooltip = 'Quick Register',
     this.fabActive = false,
+    this.showFab = true,
     required this.onFabTap,
   });
 
@@ -128,9 +137,11 @@ class _ClayBottomNavBarState extends State<ClayBottomNavBar> {
       ),
     ];
 
+    final double offsetY = 22;
     return SizedBox(
       height: 62 + 16 + bottomSafe,
-      child: Stack(
+      child: RepaintBoundary(
+        child: Stack(
         alignment: Alignment.bottomCenter,
         children: [
           // Subtle bottom fade mask beneath the frosted glass dock
@@ -162,7 +173,11 @@ class _ClayBottomNavBarState extends State<ClayBottomNavBar> {
             child: Row(
               children: [
                 Expanded(
-                  child: Container(
+                  child: IosAppear(
+                    index: 0,
+                    offsetY: offsetY,
+                    duration: const Duration(milliseconds: 360),
+                    child: Container(
                     height: 62,
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(999),
@@ -351,13 +366,19 @@ class _ClayBottomNavBarState extends State<ClayBottomNavBar> {
                         ),
                       ),
                     ),
+                    ),
                   ),
                 ),
 
+                if (widget.showFab) ...[
                 const SizedBox(width: 10),
 
                 // Detached 62x62 Frosted Glassmorphic Action Circle
-                Tooltip(
+                IosAppear(
+                  index: 2,
+                  offsetY: offsetY,
+                  duration: const Duration(milliseconds: 360),
+                  child: Tooltip(
                   message: widget.fabTooltip,
                   child: IosPressScale(
                     onTap: widget.onFabTap,
@@ -420,10 +441,13 @@ class _ClayBottomNavBarState extends State<ClayBottomNavBar> {
                     ),
                   ),
                 ),
+                ),
+                ],
               ],
             ),
           ),
         ],
+        ),
       ),
     );
   }

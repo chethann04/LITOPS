@@ -36,6 +36,7 @@ class _DashboardVisibilityScreenState
     );
     try {
       await setYearVisibilityFlag(year, baseKey, value);
+      ref.invalidate(visibilitySettingsRowsProvider);
       AppToast.finishTask(
         toastId,
         '$yearName · $label is now ${value ? 'visible' : 'hidden'}',
@@ -68,6 +69,7 @@ class _DashboardVisibilityScreenState
     );
     try {
       await resetYearVisibilityFlags(year);
+      ref.invalidate(visibilitySettingsRowsProvider);
       AppToast.finishTask(
         toastId,
         'All dashboard sections and services are visible for $yearName',
@@ -297,6 +299,38 @@ class _DashboardVisibilityScreenState
                 title: 'Analytics',
                 baseKey: DashboardVisibility.kServiceAnalytics,
                 value: v.showServiceAnalytics,
+              ),
+            ],
+          ),
+          SizedBox(height: r.h(20)),
+          IosGroupedSection(
+            title: '${yearName.toUpperCase()} · BOTTOM NAVBAR',
+            dividerIndent: 58,
+            appearIndex: 2,
+            children: [
+              _row(
+                icon: Icons.grid_view_rounded,
+                iconBg: const Color(0xFF6366F1),
+                title: 'Events Tab',
+                subtitle: 'Show or hide Events tab in bottom dock',
+                baseKey: DashboardVisibility.kNavEvents,
+                value: v.showNavEvents,
+              ),
+              _row(
+                icon: Icons.emoji_events_rounded,
+                iconBg: const Color(0xFFB45309),
+                title: 'Rank / Members Tab',
+                subtitle: 'Show or hide Leaderboard / Members tab',
+                baseKey: DashboardVisibility.kNavLeaderboard,
+                value: v.showNavLeaderboard,
+              ),
+              _row(
+                icon: Icons.qr_code_rounded,
+                iconBg: p.accentDark,
+                title: 'Floating Action Button',
+                subtitle: 'Circular QR / Create Event button beside dock',
+                baseKey: DashboardVisibility.kNavFab,
+                value: v.showNavFab,
               ),
             ],
           ),

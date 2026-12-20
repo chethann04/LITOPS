@@ -25,3 +25,6 @@ Desktop.ini
 **/node_modules/
 **/.next/
 **/.vercel/
+
+# Rust native build artifacts
+litops/native/litops_core/target/

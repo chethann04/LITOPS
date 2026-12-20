@@ -1,4 +1,5 @@
 import 'package:intl/intl.dart';
+import '../native/litops_rust_core.dart';
 
 class AppUtils {
   static String formatDate(DateTime date) {
@@ -37,6 +38,14 @@ class AppUtils {
   static String extractUsnFromScan(String rawValue) {
     var clean = rawValue.trim();
     if (clean.isEmpty) return '';
+
+    // Native Rust fast-path (zero-allocation VTU USN scanner extraction)
+    if (LitOpsRustCore.isNativeLoaded) {
+      final extracted = LitOpsRustCore.extractUsn(rawValue);
+      if (LitOpsRustCore.isValidUsn(extracted)) {
+        return extracted;
+      }
+    }
 
     // Remove barcode symbology prefixes like ]C1 or similar (e.g. GS1-128 AIM IDs)
     if (clean.toUpperCase().startsWith(']C1')) {

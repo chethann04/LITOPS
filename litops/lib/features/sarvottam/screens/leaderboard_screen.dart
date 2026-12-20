@@ -69,7 +69,7 @@ final leaderboardProvider =
       .stream(primaryKey: ['id']);
 
   final controller = StreamController<void>();
-  final timer = Timer.periodic(const Duration(seconds: 4), (_) {
+  final timer = Timer.periodic(const Duration(seconds: 15), (_) {
     if (!controller.isClosed) controller.add(null);
   });
   final sub1 = resultsStream.listen((_) => controller.add(null),

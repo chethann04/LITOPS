@@ -445,15 +445,18 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                       SizedBox(height: context.r.h(14)),
 
                       // Interactive Event Status Pipeline
-                      _EventStatusPipelineCard(
-                        currentStatus: currentStatus,
-                        canManage: canChangeStatus,
-                        isUpdating: _isUpdatingStatus,
-                        onSelectStatus: (targetStatus) {
-                          if (targetStatus != currentStatus) {
-                            _updateStatus(targetStatus, currentStatus);
-                          }
-                        },
+                      IosAppear(
+                        index: 1,
+                        child: _EventStatusPipelineCard(
+                          currentStatus: currentStatus,
+                          canManage: canChangeStatus,
+                          isUpdating: _isUpdatingStatus,
+                          onSelectStatus: (targetStatus) {
+                            if (targetStatus != currentStatus) {
+                              _updateStatus(targetStatus, currentStatus);
+                            }
+                          },
+                        ),
                       ),
                       SizedBox(height: context.r.h(14)),
 

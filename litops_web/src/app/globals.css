@@ -76,13 +76,19 @@ body {
   border-radius: 22px;
   box-shadow: var(--shadow-card);
   border: 1px solid var(--border-soft);
+  transition: transform 240ms var(--ios-spring), box-shadow 240ms var(--ios-spring), border-color 200ms ease, background-color 260ms ease;
+}
+
+.surface-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-strong);
 }
 
 .surface-strip {
   background: var(--bg-strip);
   border-radius: 22px;
   border: 1px solid var(--border-soft);
-  transition: transform 220ms var(--ios-spring), box-shadow 220ms var(--ios-spring), border-color 180ms ease;
+  transition: transform 240ms var(--ios-spring), box-shadow 240ms var(--ios-spring), border-color 200ms ease, background-color 260ms ease;
 }
 
 .surface-card:active {

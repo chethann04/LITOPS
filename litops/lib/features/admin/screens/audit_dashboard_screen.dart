@@ -23,13 +23,18 @@ class _AuditDashboardScreenState extends ConsumerState<AuditDashboardScreen> {
   final List<String> _actions = ['All', 'CREATE', 'UPDATE', 'DELETE'];
   final List<String> _entities = [
     'All',
+    'events',
+    'registrations',
+    'attendance',
+    'results',
     'member_assignments',
     'event_points',
     'event_schedules',
     'yearly_archives',
     'yearly_imports',
     'profiles',
-    'sarvottam_points'
+    'sarvottam_points',
+    'app_settings',
   ];
 
   @override
@@ -38,7 +43,21 @@ class _AuditDashboardScreenState extends ConsumerState<AuditDashboardScreen> {
     final p = context.palette;
 
     return Scaffold(
-      appBar: const LitLifeAppBar(title: 'Governance Audit Logs', showBack: true),
+      appBar: LitLifeAppBar(
+        title: 'Governance Audit Logs',
+        showBack: true,
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: CircleIconButton(
+              icon: Icons.refresh_rounded,
+              size: 38,
+              tooltip: 'Refresh',
+              onTap: () => ref.invalidate(auditLogsProvider),
+            ),
+          ),
+        ],
+      ),
       backgroundColor: p.canvas,
       body: Column(
         children: [
@@ -65,14 +84,23 @@ class _AuditDashboardScreenState extends ConsumerState<AuditDashboardScreen> {
                   );
                 }
 
-                return ListView.builder(
-                  physics: const BouncingScrollPhysics(),
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  itemCount: filtered.length,
-                  itemBuilder: (context, index) {
-                    final log = filtered[index];
-                    return _buildAuditCard(log);
+                return RefreshIndicator(
+                  color: p.accentDark,
+                  onRefresh: () async {
+                    ref.invalidate(auditLogsProvider);
+                    await ref.read(auditLogsProvider.future);
                   },
+                  child: ListView.builder(
+                    physics: const AlwaysScrollableScrollPhysics(
+                      parent: BouncingScrollPhysics(),
+                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    itemCount: filtered.length,
+                    itemBuilder: (context, index) {
+                      final log = filtered[index];
+                      return _buildAuditCard(log);
+                    },
+                  ),
                 );
               },
               loading: () => const LoadingView(message: 'Loading secure logs...'),

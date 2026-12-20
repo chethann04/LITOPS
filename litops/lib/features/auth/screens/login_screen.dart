@@ -63,6 +63,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
   Future<void> _handleLogin() async {
     if (!_formKey.currentState!.validate()) return;
     FocusScope.of(context).unfocus();
+    // Root app.dart clears any active loading toast immediately on auth success.
     final toastId = AppToast.startTask(
       context,
       'Verifying credentials...',
@@ -84,14 +85,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
         duration: const Duration(seconds: 4),
       );
     } else if (authState.isAuthenticated) {
-      AppToast.finishTask(
-        toastId,
-        'Welcome back, ${authState.profile?.fullName ?? 'member'}',
-        title: 'Signed In',
-        type: ToastType.success,
-        duration: const Duration(seconds: 2),
-      );
-    } else {
       AppToast.dismiss(toastId);
     }
   }
