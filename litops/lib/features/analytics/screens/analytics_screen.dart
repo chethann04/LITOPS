@@ -14,8 +14,9 @@ class AnalyticsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final r = context.r;
+    final p = context.palette;
     return Scaffold(
-      backgroundColor: LitColors.void_,
+      backgroundColor: p.canvas,
       appBar: const LitLifeAppBar(title: 'Analytics & Insights', showBack: true),
       body: RefreshIndicator(
         onRefresh: () async {
@@ -88,7 +89,7 @@ class AnalyticsScreen extends ConsumerWidget {
           ),
         ],
       ),
-      loading: () => const Center(child: CircularProgressIndicator(color: LitColors.ember)),
+      loading: () => Center(child: CircularProgressIndicator(color: context.palette.iosBlue)),
       error: (_, __) => const SizedBox(),
     );
   }
@@ -96,6 +97,7 @@ class AnalyticsScreen extends ConsumerWidget {
   Widget _buildRegistrationTrendChart(BuildContext context, WidgetRef ref) {
     final trendAsync = ref.watch(registrationTrendProvider);
     final r = context.r;
+    final p = context.palette;
 
     return ClayCard(
       padding: EdgeInsets.all(r.w(20)),
@@ -104,10 +106,10 @@ class AnalyticsScreen extends ConsumerWidget {
         children: [
           Text(
             'Registration Trend',
-            style: GoogleFonts.fredoka(
-              color: LitColors.bone,
+            style: GoogleFonts.inter(
+              color: p.textPrimary,
               fontSize: r.sp(16),
-              fontWeight: FontWeight.bold,
+              fontWeight: FontWeight.w800,
             ),
           ),
           SizedBox(height: r.h(20)),
@@ -116,7 +118,7 @@ class AnalyticsScreen extends ConsumerWidget {
             child: trendAsync.when(
               data: (trend) {
                 if (trend.isEmpty) {
-                  return const Center(child: Text('No trend data available', style: TextStyle(color: LitColors.ash)));
+                  return Center(child: Text('No trend data available', style: TextStyle(color: p.textSecondary)));
                 }
                 
                 final spots = List.generate(trend.length, (i) {
@@ -136,7 +138,7 @@ class AnalyticsScreen extends ConsumerWidget {
                           reservedSize: r.w(30),
                           getTitlesWidget: (value, meta) => Text(
                             value.toInt().toString(),
-                            style: TextStyle(color: LitColors.ash, fontSize: r.sp(10)),
+                            style: TextStyle(color: p.textMuted, fontSize: r.sp(10)),
                           ),
                         ),
                       ),
@@ -151,7 +153,7 @@ class AnalyticsScreen extends ConsumerWidget {
                               padding: EdgeInsets.only(top: r.h(8.0)),
                               child: Text(
                                 DateFormat('dd/MM').format(date),
-                                style: TextStyle(color: LitColors.ash, fontSize: r.sp(9)),
+                                style: TextStyle(color: p.textMuted, fontSize: r.sp(9)),
                               ),
                             );
                           },
@@ -162,15 +164,15 @@ class AnalyticsScreen extends ConsumerWidget {
                       LineChartBarData(
                         spots: spots,
                         isCurved: true,
-                        color: LitColors.ember,
+                        color: p.iosBlue,
                         barWidth: 3,
                         dotData: const FlDotData(show: true),
                         belowBarData: BarAreaData(
                           show: true,
                           gradient: LinearGradient(
                             colors: [
-                              LitColors.ember.withValues(alpha: 0.2),
-                              LitColors.ember.withValues(alpha: 0.0),
+                              p.iosBlue.withValues(alpha: 0.2),
+                              p.iosBlue.withValues(alpha: 0.0),
                             ],
                             begin: Alignment.topCenter,
                             end: Alignment.bottomCenter,
@@ -181,7 +183,7 @@ class AnalyticsScreen extends ConsumerWidget {
                   ),
                 );
               },
-              loading: () => const Center(child: CircularProgressIndicator(color: LitColors.ember)),
+              loading: () => Center(child: CircularProgressIndicator(color: p.iosBlue)),
               error: (e, _) => Center(child: Text('Error: $e')),
             ),
           ),
@@ -193,6 +195,7 @@ class AnalyticsScreen extends ConsumerWidget {
   Widget _buildCategoryParticipationChart(BuildContext context, WidgetRef ref) {
     final categoryAsync = ref.watch(categoryParticipationProvider);
     final r = context.r;
+    final p = context.palette;
 
     return ClayCard(
       padding: EdgeInsets.all(r.w(20)),
@@ -201,17 +204,17 @@ class AnalyticsScreen extends ConsumerWidget {
         children: [
           Text(
             'Category Distribution',
-            style: GoogleFonts.fredoka(
-              color: LitColors.bone,
+            style: GoogleFonts.inter(
+              color: p.textPrimary,
               fontSize: r.sp(16),
-              fontWeight: FontWeight.bold,
+              fontWeight: FontWeight.w800,
             ),
           ),
           SizedBox(height: r.h(20)),
           categoryAsync.when(
             data: (counts) {
               if (counts.isEmpty) {
-                return const Center(child: Text('No category data', style: TextStyle(color: LitColors.ash)));
+                return Center(child: Text('No category data', style: TextStyle(color: p.textSecondary)));
               }
 
               final total = counts.values.fold<int>(0, (sum, val) => sum + val);
@@ -234,7 +237,7 @@ class AnalyticsScreen extends ConsumerWidget {
                             titleStyle: TextStyle(
                               fontSize: r.sp(10),
                               fontWeight: FontWeight.bold,
-                              color: const Color(0xFF1A0D05),
+                              color: Colors.white,
                             ),
                           );
                         }).toList(),
@@ -262,18 +265,19 @@ class AnalyticsScreen extends ConsumerWidget {
                               Expanded(
                                 child: Text(
                                   e.key.label,
-                                  style: GoogleFonts.plusJakartaSans(
-                                    color: LitColors.ash,
-                                    fontSize: r.sp(11),
+                                  style: GoogleFonts.inter(
+                                    color: p.textSecondary,
+                                    fontSize: r.sp(11.5),
                                   ),
                                 ),
                               ),
                               Text(
                                 e.value.toString(),
-                                style: GoogleFonts.jetBrainsMono(
-                                  color: LitColors.bone,
-                                  fontSize: r.sp(11),
-                                  fontWeight: FontWeight.bold,
+                                style: GoogleFonts.inter(
+                                  color: p.textPrimary,
+                                  fontSize: r.sp(11.5),
+                                  fontWeight: FontWeight.w700,
+                                  fontFeatures: const [FontFeature.tabularFigures()],
                                 ),
                               ),
                             ],
@@ -285,7 +289,7 @@ class AnalyticsScreen extends ConsumerWidget {
                 ],
               );
             },
-            loading: () => SizedBox(height: r.h(140), child: const Center(child: CircularProgressIndicator(color: LitColors.ember))),
+            loading: () => SizedBox(height: r.h(140), child: Center(child: CircularProgressIndicator(color: p.iosBlue))),
             error: (e, _) => Text('Error: $e'),
           ),
         ],
@@ -296,6 +300,7 @@ class AnalyticsScreen extends ConsumerWidget {
   Widget _buildBranchStandingsChart(BuildContext context, WidgetRef ref) {
     final branchAsync = ref.watch(branchParticipationProvider);
     final r = context.r;
+    final p = context.palette;
 
     return ClayCard(
       padding: EdgeInsets.all(r.w(20)),
@@ -304,10 +309,10 @@ class AnalyticsScreen extends ConsumerWidget {
         children: [
           Text(
             'Branch Engagement (Top 5)',
-            style: GoogleFonts.fredoka(
-              color: LitColors.bone,
+            style: GoogleFonts.inter(
+              color: p.textPrimary,
               fontSize: r.sp(16),
-              fontWeight: FontWeight.bold,
+              fontWeight: FontWeight.w800,
             ),
           ),
           SizedBox(height: r.h(24)),
@@ -339,7 +344,7 @@ class AnalyticsScreen extends ConsumerWidget {
                               padding: EdgeInsets.only(top: r.h(8.0)),
                               child: Text(
                                 entries[idx].key,
-                                style: TextStyle(color: LitColors.ash, fontSize: r.sp(10), fontWeight: FontWeight.bold),
+                                style: TextStyle(color: p.textMuted, fontSize: r.sp(10), fontWeight: FontWeight.w700),
                               ),
                             );
                           },
@@ -354,11 +359,7 @@ class AnalyticsScreen extends ConsumerWidget {
                         barRods: [
                           BarChartRodData(
                             toY: entries[i].value.toDouble(),
-                            gradient: const LinearGradient(
-                              colors: [LitColors.ember, LitColors.amber],
-                              begin: Alignment.bottomCenter,
-                              end: Alignment.topCenter,
-                            ),
+                            color: p.iosBlue,
                             width: r.w(20),
                             borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
                           ),
@@ -369,7 +370,7 @@ class AnalyticsScreen extends ConsumerWidget {
                   ),
                 );
               },
-              loading: () => const Center(child: CircularProgressIndicator(color: LitColors.ember)),
+              loading: () => Center(child: CircularProgressIndicator(color: p.iosBlue)),
               error: (e, _) => Text('Error: $e'),
             ),
           ),
@@ -382,6 +383,7 @@ class AnalyticsScreen extends ConsumerWidget {
     final categoryAsync = ref.watch(categoryParticipationProvider);
     final summaryAsync = ref.watch(analyticsSummaryProvider);
     final r = context.r;
+    final p = context.palette;
 
     return categoryAsync.when(
       data: (counts) {
@@ -396,23 +398,13 @@ class AnalyticsScreen extends ConsumerWidget {
         return Container(
           padding: EdgeInsets.all(r.w(20)),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [LitColors.ember, LitColors.amber],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            borderRadius: BorderRadius.circular(r.radius(24)),
-            boxShadow: [
-              BoxShadow(
-                color: LitColors.ember.withValues(alpha: 0.3),
-                blurRadius: r.radius(16),
-                offset: Offset(0, r.h(8)),
-              ),
-            ],
+            color: p.accentDark,
+            borderRadius: BorderRadius.circular(r.radius(22)),
+            boxShadow: p.cardShadow,
           ),
           child: Row(
             children: [
-              Icon(Icons.auto_awesome, color: const Color(0xFF1A0D05), size: r.icon(32)),
+              Icon(Icons.auto_awesome, color: p.accentDarkFg, size: r.icon(32)),
               SizedBox(width: r.w(16)),
               Expanded(
                 child: Column(
@@ -420,17 +412,17 @@ class AnalyticsScreen extends ConsumerWidget {
                   children: [
                     Text(
                       'System Insight',
-                      style: GoogleFonts.plusJakartaSans(
-                        color: const Color(0xFF1A0D05),
-                        fontWeight: FontWeight.bold,
+                      style: GoogleFonts.inter(
+                        color: p.accentDarkFg,
+                        fontWeight: FontWeight.w800,
                         fontSize: r.sp(16),
                       ),
                     ),
                     SizedBox(height: r.h(6)),
                     Text(
                       '${mostPopular.key.label} is currently the most popular category with ${mostPopular.value} registrations. ${stats != null ? "Overall attendance is healthy at ${stats['attendanceRate']}%." : ""}',
-                      style: GoogleFonts.plusJakartaSans(
-                        color: const Color(0xFF1A0D05).withValues(alpha: 0.8),
+                      style: GoogleFonts.inter(
+                        color: p.accentDarkFg.withValues(alpha: 0.8),
                         fontSize: r.sp(13),
                       ),
                     ),

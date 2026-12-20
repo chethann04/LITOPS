@@ -7,6 +7,7 @@ import '../../../core/enums/enums.dart';
 import '../../../core/supabase/supabase_config.dart';
 import '../../../core/supabase/supabase_tables.dart';
 import '../../../core/widgets/common_widgets.dart';
+import '../../../core/theme/theme.dart';
 import '../../../core/widgets/top_notification.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../events/screens/events_screen.dart'
@@ -295,27 +296,28 @@ class _TeamRegistrationScreenState
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     return Scaffold(
-      backgroundColor: LitColors.void_,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: LitColors.bone),
-          onPressed: () {
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go('/dashboard');
-            }
-          },
+      backgroundColor: p.canvas,
+      appBar: LitLifeAppBar(
+        title: 'Team Registration',
+        showBack: true,
+        leading: Padding(
+          padding: const EdgeInsets.only(left: 12),
+          child: Center(
+            child: CircleIconButton(
+              icon: Icons.arrow_back_rounded,
+              tooltip: 'Back',
+              onTap: () {
+                if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go('/dashboard');
+                }
+              },
+            ),
+          ),
         ),
-        title: Text('Team Registration',
-            style: GoogleFonts.fredoka(
-                fontWeight: FontWeight.w600,
-                fontSize: 16,
-                color: LitColors.bone)),
       ),
       body: ListView(
         padding: context.r.pageInsets,
@@ -328,10 +330,10 @@ class _TeamRegistrationScreenState
               children: [
                 Text(
                   'Select Event',
-                  style: GoogleFonts.fredoka(
+                  style: GoogleFonts.inter(
                       fontSize: 13.5,
-                      fontWeight: FontWeight.bold,
-                      color: LitColors.bone),
+                      fontWeight: FontWeight.w700,
+                      color: p.textPrimary),
                 ),
                 const SizedBox(height: 10),
                 ClayInsetCard(
@@ -339,14 +341,14 @@ class _TeamRegistrationScreenState
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   child: DropdownButtonFormField<Event>(
                     initialValue: _selectedEvent,
-                    dropdownColor: LitColors.clay,
+                    dropdownColor: p.card,
                     decoration: const InputDecoration(border: InputBorder.none),
                     items: _events
                         .map((e) => DropdownMenuItem(
                             value: e,
                             child: Text('${e.name} (Size: ${e.teamSize})',
-                                style: GoogleFonts.plusJakartaSans(
-                                    color: LitColors.bone, fontSize: 13))))
+                                style: GoogleFonts.inter(
+                                    color: p.textPrimary, fontSize: 13))))
                         .toList(),
                     onChanged: (v) => setState(() => _selectedEvent = v),
                   ),
@@ -364,10 +366,10 @@ class _TeamRegistrationScreenState
               children: [
                 Text(
                   'Team Details',
-                  style: GoogleFonts.fredoka(
+                  style: GoogleFonts.inter(
                       fontSize: 13.5,
-                      fontWeight: FontWeight.bold,
-                      color: LitColors.bone),
+                      fontWeight: FontWeight.w700,
+                      color: p.textPrimary),
                 ),
                 const SizedBox(height: 10),
                 ClayInsetCard(
@@ -377,18 +379,18 @@ class _TeamRegistrationScreenState
                     isExpanded: true,
                     initialValue:
                         _teamNameCtrl.text.isEmpty ? null : _teamNameCtrl.text,
-                    dropdownColor: LitColors.clay,
+                    dropdownColor: p.card,
                     decoration: const InputDecoration(border: InputBorder.none),
                     hint: Text('Select Department (Team Name)',
-                        style: GoogleFonts.plusJakartaSans(
-                            color: LitColors.ash, fontSize: 13)),
+                        style: GoogleFonts.inter(
+                            color: p.textMuted, fontSize: 13)),
                     items: _branches
                         .map((b) => DropdownMenuItem(
                             value: _branchDisplayNames[b] ?? b,
                             child: Text(
                               _branchDisplayNames[b] ?? b,
-                              style: GoogleFonts.plusJakartaSans(
-                                  color: LitColors.bone, fontSize: 13),
+                              style: GoogleFonts.inter(
+                                  color: p.textPrimary, fontSize: 13),
                               overflow: TextOverflow.ellipsis,
                               maxLines: 1,
                             )))
@@ -415,10 +417,10 @@ class _TeamRegistrationScreenState
               children: [
                 Text(
                   'Add Member',
-                  style: GoogleFonts.fredoka(
+                  style: GoogleFonts.inter(
                       fontSize: 13.5,
-                      fontWeight: FontWeight.bold,
-                      color: LitColors.bone),
+                      fontWeight: FontWeight.w700,
+                      color: p.textPrimary),
                 ),
                 const SizedBox(height: 10),
                 Row(
@@ -455,10 +457,10 @@ class _TeamRegistrationScreenState
           if (_members.isNotEmpty) ...[
             Text(
               'Members (${_members.length})',
-              style: GoogleFonts.fredoka(
+              style: GoogleFonts.inter(
                   fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  color: LitColors.bone),
+                  fontWeight: FontWeight.w700,
+                  color: p.textPrimary),
             ),
             const SizedBox(height: 10),
             ..._members.map((m) => ClayCard(
@@ -468,15 +470,17 @@ class _TeamRegistrationScreenState
                     leading: UserAvatar(name: m.name),
                     title: Text(
                       m.name,
-                      style: GoogleFonts.plusJakartaSans(
-                          fontWeight: FontWeight.bold,
-                          color: LitColors.bone,
+                      style: GoogleFonts.inter(
+                          fontWeight: FontWeight.w700,
+                          color: p.textPrimary,
                           fontSize: 13.5),
                     ),
                     subtitle: Text(
                       m.usn,
-                      style: GoogleFonts.plusJakartaSans(
-                          color: LitColors.ash, fontSize: 11.5),
+                      style: GoogleFonts.inter(
+                          color: p.textSecondary,
+                          fontSize: 11.5,
+                          fontFeatures: const [FontFeature.tabularFigures()]),
                     ),
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -485,8 +489,8 @@ class _TeamRegistrationScreenState
                           const StatusChip(label: 'Captain'),
                         const SizedBox(width: 8),
                         IconButton(
-                          icon: const Icon(Icons.delete_outline_rounded,
-                              color: LitColors.coral, size: 20),
+                          icon: Icon(Icons.delete_outline_rounded,
+                              color: p.redFg, size: 20),
                           onPressed: () => setState(() {
                             _members.remove(m);
                             if (_captain?.id == m.id) {
@@ -509,7 +513,7 @@ class _TeamRegistrationScreenState
                     width: 18,
                     height: 18,
                     child: CircularProgressIndicator(
-                        color: Color(0xFF1A0D05), strokeWidth: 2))
+                        color: Colors.white, strokeWidth: 2))
                 : const Text('Register Team'),
           ),
         ],

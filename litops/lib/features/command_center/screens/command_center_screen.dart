@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../core/models/models.dart';
 import '../../../core/widgets/common_widgets.dart';
+import '../../../core/theme/theme.dart';
 import '../../../core/supabase/supabase_config.dart';
 import '../../../core/supabase/supabase_tables.dart';
 import '../../../core/utils/app_utils.dart';
@@ -94,16 +95,12 @@ class _CommandCenterScreenState extends ConsumerState<CommandCenterScreen> {
   @override
   Widget build(BuildContext context) {
     final r = context.r;
+    final p = context.palette;
     return Scaffold(
-      backgroundColor: LitColors.void_,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        title: Text(
-          _event != null ? 'Command Center: ${_event!.name}' : 'Command Center',
-          style: GoogleFonts.fredoka(fontWeight: FontWeight.w600, fontSize: r.sp(16), color: LitColors.bone),
-        ),
+      backgroundColor: p.canvas,
+      appBar: LitLifeAppBar(
+        title: _event != null ? 'Command Center: ${_event!.name}' : 'Command Center',
+        showBack: true,
       ),
       body: _event == null ? const LoadingView() : RefreshIndicator(
         onRefresh: _loadData,
@@ -136,9 +133,9 @@ class _CommandCenterScreenState extends ConsumerState<CommandCenterScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('Announcements', style: GoogleFonts.fredoka(fontWeight: FontWeight.bold, fontSize: r.sp(15), color: LitColors.bone)),
+                  Text('Announcements', style: GoogleFonts.inter(fontWeight: FontWeight.w800, fontSize: r.sp(15), color: p.textPrimary)),
                   IconButton(
-                    icon: Icon(Icons.add, color: LitColors.ember, size: r.icon(20)),
+                    icon: Icon(Icons.add, color: p.iosBlue, size: r.icon(20)),
                     onPressed: _addAnnouncement,
                   ),
                 ],
@@ -147,7 +144,7 @@ class _CommandCenterScreenState extends ConsumerState<CommandCenterScreen> {
               if (_announcements.isEmpty)
                 Padding(
                   padding: EdgeInsets.only(bottom: r.h(16)),
-                  child: Text('No announcements posted yet.', style: GoogleFonts.plusJakartaSans(color: LitColors.ash, fontSize: r.sp(12))),
+                  child: Text('No announcements posted yet.', style: GoogleFonts.inter(color: p.textSecondary, fontSize: r.sp(12))),
                 ),
               ..._announcements.map((a) => ClayCard(
                     margin: EdgeInsets.only(bottom: r.h(10)),
@@ -155,16 +152,16 @@ class _CommandCenterScreenState extends ConsumerState<CommandCenterScreen> {
                       contentPadding: EdgeInsets.zero,
                       leading: Container(
                         padding: EdgeInsets.all(r.w(8)),
-                        decoration: const BoxDecoration(
-                          color: LitColors.clay2,
+                        decoration: BoxDecoration(
+                          color: p.subtle,
                           shape: BoxShape.circle,
                         ),
-                        child: Icon(Icons.campaign, color: a.priority >= 3 ? LitColors.coral : LitColors.amber, size: r.icon(20)),
+                        child: Icon(Icons.campaign, color: a.priority >= 3 ? p.redFg : p.amberFg, size: r.icon(20)),
                       ),
-                      title: Text(a.title, style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold, color: LitColors.bone, fontSize: r.sp(13.5))),
+                      title: Text(a.title, style: GoogleFonts.inter(fontWeight: FontWeight.w700, color: p.textPrimary, fontSize: r.sp(13.5))),
                       subtitle: Text(
                         '${a.message}\n${AppUtils.formatTimeAgo(a.createdAt)}',
-                        style: GoogleFonts.plusJakartaSans(color: LitColors.ash, fontSize: r.sp(11.5)),
+                        style: GoogleFonts.inter(color: p.textSecondary, fontSize: r.sp(11.5)),
                       ),
                     ),
                   )),
@@ -174,35 +171,35 @@ class _CommandCenterScreenState extends ConsumerState<CommandCenterScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('Incidents', style: GoogleFonts.fredoka(fontWeight: FontWeight.bold, fontSize: r.sp(15), color: LitColors.bone)),
+                  Text('Incidents', style: GoogleFonts.inter(fontWeight: FontWeight.w800, fontSize: r.sp(15), color: p.textPrimary)),
                   IconButton(
-                    icon: Icon(Icons.add, color: LitColors.coral, size: r.icon(20)),
+                    icon: Icon(Icons.add, color: p.redFg, size: r.icon(20)),
                     onPressed: _addIncident,
                   ),
                 ],
               ),
               SizedBox(height: r.h(8)),
               if (_incidents.isEmpty)
-                Text('No incident reports.', style: GoogleFonts.plusJakartaSans(color: LitColors.ash, fontSize: r.sp(12))),
+                Text('No incident reports.', style: GoogleFonts.inter(color: p.textSecondary, fontSize: r.sp(12))),
               ..._incidents.map((i) => ClayCard(
                     margin: EdgeInsets.only(bottom: r.h(10)),
-                    borderColor: i.resolved ? LitColors.moss.withValues(alpha: 0.4) : LitColors.coral.withValues(alpha: 0.4),
+                    borderColor: i.resolved ? p.greenFg.withValues(alpha: 0.4) : p.redFg.withValues(alpha: 0.4),
                     child: ListTile(
                       contentPadding: EdgeInsets.zero,
                       leading: Icon(
                         i.resolved ? Icons.check_circle_outline_rounded : Icons.warning_amber_rounded,
-                        color: i.resolved ? LitColors.moss : LitColors.coral,
+                        color: i.resolved ? p.greenFg : p.redFg,
                         size: r.icon(24),
                       ),
-                      title: Text(i.title, style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold, color: LitColors.bone, fontSize: r.sp(13.5))),
+                      title: Text(i.title, style: GoogleFonts.inter(fontWeight: FontWeight.w700, color: p.textPrimary, fontSize: r.sp(13.5))),
                       subtitle: Text(
                         '${i.description}\nSeverity: ${i.severity}/5',
-                        style: GoogleFonts.plusJakartaSans(color: LitColors.ash, fontSize: r.sp(11.5)),
+                        style: GoogleFonts.inter(color: p.textSecondary, fontSize: r.sp(11.5)),
                       ),
                       trailing: i.resolved
                           ? const StatusChip(label: 'Resolved')
                           : IconButton(
-                              icon: const Icon(Icons.check, color: LitColors.moss),
+                              icon: Icon(Icons.check, color: p.greenFg),
                               onPressed: () async {
                                 await SupabaseConfig.client.from(SupabaseTables.incidents).update({'resolved': true}).eq('id', i.id);
                                 _loadData();
@@ -221,15 +218,17 @@ class _CommandCenterScreenState extends ConsumerState<CommandCenterScreen> {
     final titleCtrl = TextEditingController();
     final msgCtrl = TextEditingController();
     final r = context.r;
+    final p = context.palette;
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: LitColors.clay,
+        backgroundColor: p.card,
+        surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(r.radius(20)),
-          side: const BorderSide(color: LitColors.border, width: 1.3),
+          borderRadius: BorderRadius.circular(r.radius(22)),
+          side: BorderSide(color: p.borderSoft, width: 1.2),
         ),
-        title: Text('New Announcement', style: GoogleFonts.fredoka(color: LitColors.bone, fontSize: r.sp(16))),
+        title: Text('New Announcement', style: GoogleFonts.inter(color: p.textPrimary, fontSize: r.sp(16), fontWeight: FontWeight.w800)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -241,7 +240,7 @@ class _CommandCenterScreenState extends ConsumerState<CommandCenterScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: Text('Cancel', style: TextStyle(color: LitColors.ash)),
+            child: Text('Cancel', style: TextStyle(color: p.textSecondary)),
           ),
           ClayButton(
             width: r.w(80),
@@ -267,16 +266,18 @@ class _CommandCenterScreenState extends ConsumerState<CommandCenterScreen> {
     final descCtrl = TextEditingController();
     int severity = 3;
     final r = context.r;
+    final p = context.palette;
     showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setS) => AlertDialog(
-          backgroundColor: LitColors.clay,
+          backgroundColor: p.card,
+          surfaceTintColor: Colors.transparent,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(r.radius(20)),
-            side: const BorderSide(color: LitColors.border, width: 1.3),
+            borderRadius: BorderRadius.circular(r.radius(22)),
+            side: BorderSide(color: p.borderSoft, width: 1.2),
           ),
-          title: Text('Report Incident', style: GoogleFonts.fredoka(color: LitColors.bone, fontSize: r.sp(16))),
+          title: Text('Report Incident', style: GoogleFonts.inter(color: p.textPrimary, fontSize: r.sp(16), fontWeight: FontWeight.w800)),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -286,7 +287,7 @@ class _CommandCenterScreenState extends ConsumerState<CommandCenterScreen> {
               SizedBox(height: r.h(12)),
               Row(
                 children: [
-                  Text('Severity:', style: GoogleFonts.plusJakartaSans(color: LitColors.ash, fontSize: r.sp(12))),
+                  Text('Severity:', style: GoogleFonts.inter(color: p.textSecondary, fontSize: r.sp(12))),
                   SizedBox(width: r.w(8)),
                   Expanded(
                     child: Slider(
@@ -294,13 +295,13 @@ class _CommandCenterScreenState extends ConsumerState<CommandCenterScreen> {
                       min: 1,
                       max: 5,
                       divisions: 4,
-                      activeColor: LitColors.coral,
-                      inactiveColor: LitColors.clay3,
+                      activeColor: p.redFg,
+                      inactiveColor: p.subtle,
                       label: 'Severity: $severity',
                       onChanged: (v) => setS(() => severity = v.round()),
                     ),
                   ),
-                  Text('$severity', style: GoogleFonts.fredoka(color: LitColors.bone, fontSize: r.sp(12))),
+                  Text('$severity', style: GoogleFonts.inter(color: p.textPrimary, fontSize: r.sp(12), fontWeight: FontWeight.w700)),
                 ],
               ),
             ],
@@ -308,7 +309,7 @@ class _CommandCenterScreenState extends ConsumerState<CommandCenterScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: Text('Cancel', style: TextStyle(color: LitColors.ash)),
+              child: Text('Cancel', style: TextStyle(color: p.textSecondary)),
             ),
             ClayButton(
               width: r.w(90),

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../core/models/models.dart';
 import '../../../core/widgets/common_widgets.dart';
+import '../../../core/theme/theme.dart';
 import '../../../core/supabase/supabase_config.dart';
 import '../../../core/supabase/supabase_tables.dart';
 import '../../auth/providers/auth_provider.dart';
@@ -63,21 +64,14 @@ class AttendanceScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final role = ref.watch(currentUserRoleProvider);
     final eventsAsync = ref.watch(attendanceEventsProvider);
+    final p = context.palette;
     return Scaffold(
-      backgroundColor: LitColors.void_,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        title: Text(
-          'Attendance',
-          style: GoogleFonts.fredoka(fontWeight: FontWeight.w600, fontSize: 16, color: LitColors.bone),
-        ),
-      ),
+      backgroundColor: p.canvas,
+      appBar: const LitLifeAppBar(title: 'Attendance', showBack: true),
       body: role.canMarkAttendance
           ? eventsAsync.when(
               loading: () => const LoadingView(),
-              error: (err, _) => Center(child: Text('Error loading events: $err', style: const TextStyle(color: LitColors.coral))),
+              error: (err, _) => Center(child: Text('Error loading events: $err', style: TextStyle(color: p.redFg))),
               data: (events) {
                 if (events.isEmpty) return const EmptyView(icon: Icons.event_busy, title: 'No events available');
                 return ListView.builder(
@@ -92,23 +86,23 @@ class AttendanceScreen extends ConsumerWidget {
                         contentPadding: EdgeInsets.zero,
                         title: Text(
                           e.name,
-                          style: GoogleFonts.fredoka(fontWeight: FontWeight.bold, color: LitColors.bone, fontSize: 14),
+                          style: GoogleFonts.inter(fontWeight: FontWeight.w700, color: p.textPrimary, fontSize: 14.5),
                         ),
                         subtitle: Text(
                           e.venue ?? 'TBA',
-                          style: GoogleFonts.plusJakartaSans(color: LitColors.ash, fontSize: 12),
+                          style: GoogleFonts.inter(color: p.textSecondary, fontSize: 12),
                         ),
-                        trailing: const Icon(Icons.qr_code_scanner, color: LitColors.amber),
+                        trailing: Icon(Icons.qr_code_scanner, color: p.iosBlue),
                       ),
                     );
                   },
                 );
               },
             )
-          : const Center(
+          : Center(
               child: Text(
                 'You do not have permission to mark attendance',
-                style: TextStyle(color: LitColors.ash),
+                style: TextStyle(color: p.textSecondary),
               ),
             ),
       floatingActionButton: role.canMarkAttendance

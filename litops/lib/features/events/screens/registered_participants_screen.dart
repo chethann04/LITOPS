@@ -5,6 +5,7 @@ import '../../../core/models/models.dart';
 import '../../../core/supabase/supabase_config.dart';
 import '../../../core/supabase/supabase_tables.dart';
 import '../../../core/widgets/common_widgets.dart';
+import '../../../core/theme/theme.dart';
 import '../../../core/utils/responsive.dart';
 
 final registeredParticipantsProvider = FutureProvider.family<List<Map<String, dynamic>>, String>((ref, eventId) async {
@@ -68,9 +69,10 @@ class RegisteredParticipantsScreen extends ConsumerWidget {
     return eventAsync.when(
       data: (eventData) {
         final isTeamEvent = eventData.isTeamEvent || eventData.teamSize > 1;
+        final p = context.palette;
         
         return Scaffold(
-          backgroundColor: LitColors.void_,
+          backgroundColor: p.canvas,
           appBar: LitLifeAppBar(
             showBack: true,
             title: isTeamEvent ? 'Registered Teams' : 'Registered Participants',
@@ -108,12 +110,12 @@ class RegisteredParticipantsScreen extends ConsumerWidget {
           ),
         );
       },
-      loading: () => const Scaffold(
-        backgroundColor: LitColors.void_,
-        body: LoadingView(),
+      loading: () => Scaffold(
+        backgroundColor: context.palette.canvas,
+        body: const LoadingView(),
       ),
       error: (e, s) => Scaffold(
-        backgroundColor: LitColors.void_,
+        backgroundColor: context.palette.canvas,
         body: ErrorView(message: e.toString()),
       ),
     );
@@ -125,6 +127,7 @@ class RegisteredParticipantsScreen extends ConsumerWidget {
     final memberCount = (membersData != null && membersData.isNotEmpty) 
         ? (membersData[0]['count'] ?? 0)
         : 0;
+    final p = context.palette;
 
     return ClayCard(
       margin: const EdgeInsets.only(bottom: 12),
@@ -138,10 +141,10 @@ class RegisteredParticipantsScreen extends ConsumerWidget {
               Expanded(
                 child: Text(
                   team['team_name'] ?? 'Unnamed Team',
-                  style: GoogleFonts.fredoka(
+                  style: GoogleFonts.inter(
                     fontSize: 15,
-                    fontWeight: FontWeight.bold,
-                    color: LitColors.bone,
+                    fontWeight: FontWeight.w700,
+                    color: p.textPrimary,
                   ),
                 ),
               ),
@@ -151,13 +154,13 @@ class RegisteredParticipantsScreen extends ConsumerWidget {
           const SizedBox(height: 12),
           Row(
             children: [
-              const Icon(Icons.person_outline, size: 14, color: LitColors.ash),
+              Icon(Icons.person_outline, size: 14, color: p.textSecondary),
               const SizedBox(width: 8),
               Text(
                 'Captain: ${captain?.name ?? 'Unknown'}',
-                style: GoogleFonts.plusJakartaSans(
+                style: GoogleFonts.inter(
                   fontSize: 12.5,
-                  color: LitColors.ash,
+                  color: p.textSecondary,
                 ),
               ),
             ],
@@ -165,13 +168,13 @@ class RegisteredParticipantsScreen extends ConsumerWidget {
           const SizedBox(height: 6),
           Row(
             children: [
-              const Icon(Icons.groups_outlined, size: 14, color: LitColors.ash),
+              Icon(Icons.groups_outlined, size: 14, color: p.textSecondary),
               const SizedBox(width: 8),
               Text(
                 'Members: $memberCount',
-                style: GoogleFonts.plusJakartaSans(
+                style: GoogleFonts.inter(
                   fontSize: 12.5,
-                  color: LitColors.ash,
+                  color: p.textSecondary,
                 ),
               ),
             ],
@@ -191,6 +194,7 @@ class RegisteredParticipantsScreen extends ConsumerWidget {
     final String friendlyYear = (year >= 1 && year <= 4) 
         ? ['First Year', 'Second Year', 'Third Year', 'Fourth Year'][year - 1]
         : 'Year $year';
+    final p = context.palette;
 
     return ClayCard(
       margin: const EdgeInsets.only(bottom: 12),
@@ -205,31 +209,32 @@ class RegisteredParticipantsScreen extends ConsumerWidget {
               children: [
                 Text(
                   student.name,
-                  style: GoogleFonts.fredoka(
+                  style: GoogleFonts.inter(
                     fontSize: 14.5,
-                    fontWeight: FontWeight.bold,
-                    color: LitColors.bone,
+                    fontWeight: FontWeight.w700,
+                    color: p.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   '${student.branch} • $friendlyYear',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: GoogleFonts.inter(
                     fontSize: 11.5,
-                    color: LitColors.ash,
+                    color: p.textSecondary,
                   ),
                 ),
                 Text(
                   student.usn,
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 10,
-                    color: LitColors.ash.withValues(alpha: 0.7),
+                  style: GoogleFonts.inter(
+                    fontSize: 10.5,
+                    color: p.textMuted,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
               ],
             ),
           ),
-          const Icon(Icons.check_circle, color: LitColors.moss, size: 18),
+          Icon(Icons.check_circle, color: p.greenFg, size: 18),
         ],
       ),
     );

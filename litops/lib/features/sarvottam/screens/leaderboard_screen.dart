@@ -7,6 +7,7 @@ import '../../../core/supabase/supabase_config.dart';
 import '../../../core/supabase/supabase_tables.dart';
 import '../../../core/models/models.dart';
 import '../../../core/widgets/common_widgets.dart';
+import '../../../core/theme/theme.dart';
 import '../../../core/enums/enums.dart';
 import '../../../core/utils/app_utils.dart';
 import '../../dashboard/screens/dashboard_screen.dart';
@@ -299,22 +300,24 @@ class LeaderboardScreen extends ConsumerWidget {
     final profile = roleConfig.profile;
     final userBranch = _getUserBranch(profile);
     final isJunior = roleConfig.isJunior;
+    final p = context.palette;
 
     return DefaultTabController(
       length: isJunior ? 1 : 2,
       child: Scaffold(
-        backgroundColor: LitColors.void_,
+        backgroundColor: p.canvas,
         appBar: LitLifeAppBar(
           title: isJunior ? 'Club Members' : 'Leaderboard',
           showBack: Navigator.canPop(context),
           bottom: isJunior
               ? null
               : TabBar(
-                  indicatorColor: LitColors.ember,
-                  labelColor: LitColors.bone,
-                  unselectedLabelColor: LitColors.ash,
-                  labelStyle: GoogleFonts.plusJakartaSans(
-                    fontWeight: FontWeight.bold,
+                  indicatorColor: p.iosBlue,
+                  labelColor: p.textPrimary,
+                  unselectedLabelColor: p.textMuted,
+                  dividerColor: p.borderSoft,
+                  labelStyle: GoogleFonts.inter(
+                    fontWeight: FontWeight.w700,
                     fontSize: 13.5,
                   ),
                   tabs: const [
@@ -349,15 +352,15 @@ class LeaderboardScreen extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
             children: [
               const SizedBox(height: 12),
-              _buildMottoCard(),
+              _buildMottoCard(context),
               const SizedBox(height: 16),
-              const ClayInsetCard(
+              ClayInsetCard(
                 width: double.infinity,
-                padding: EdgeInsets.all(20),
+                padding: const EdgeInsets.all(20),
                 child: Center(
                   child: Text(
                     'No active club members found.',
-                    style: TextStyle(color: LitColors.ash, fontSize: 13),
+                    style: TextStyle(color: context.palette.textSecondary, fontSize: 13),
                   ),
                 ),
               ),
@@ -403,16 +406,17 @@ class LeaderboardScreen extends ConsumerWidget {
           return a.hierarchyLevel.compareTo(b.hierarchyLevel);
         });
 
+        final p = context.palette;
         return RefreshIndicator(
           onRefresh: () async => ref.invalidate(activeProfilesStreamProvider),
-          color: LitColors.ember,
-          backgroundColor: LitColors.clay,
+          color: p.iosBlue,
+          backgroundColor: p.card,
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
             children: [
               const SizedBox(height: 12),
-              _buildMottoCard(),
+              _buildMottoCard(context),
               const SizedBox(height: 16),
               ...orderedRoles.map((role) {
                 final roleMembers = grouped[role]!;
@@ -425,11 +429,12 @@ class LeaderboardScreen extends ConsumerWidget {
                       Padding(
                         padding: const EdgeInsets.only(left: 4, bottom: 8),
                         child: Text(
-                          role.label,
-                          style: GoogleFonts.dancingScript(
-                            fontSize: 15,
-                            fontWeight: FontWeight.bold,
-                            color: LitColors.amber,
+                          role.label.toUpperCase(),
+                          style: GoogleFonts.inter(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 1.0,
+                            color: p.iosBlue,
                           ),
                         ),
                       ),
@@ -450,10 +455,10 @@ class LeaderboardScreen extends ConsumerWidget {
                               Expanded(
                                 child: Text(
                                   member.fullName,
-                                  style: GoogleFonts.plusJakartaSans(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 13,
-                                    color: LitColors.bone,
+                                  style: GoogleFonts.inter(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 13.5,
+                                    color: p.textPrimary,
                                   ),
                                 ),
                               ),
@@ -462,15 +467,15 @@ class LeaderboardScreen extends ConsumerWidget {
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 8, vertical: 4),
                                   decoration: BoxDecoration(
-                                    color: LitColors.clay2,
+                                    color: p.subtle,
                                     borderRadius: BorderRadius.circular(12),
                                   ),
                                   child: Text(
                                     'Year ${member.academicYear}',
-                                    style: GoogleFonts.plusJakartaSans(
-                                      fontSize: 9.5,
-                                      fontWeight: FontWeight.bold,
-                                      color: LitColors.ash,
+                                    style: GoogleFonts.inter(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w700,
+                                      color: p.textSecondary,
                                     ),
                                   ),
                                 ),
@@ -487,14 +492,14 @@ class LeaderboardScreen extends ConsumerWidget {
           ),
         );
       },
-      loading: () => const Center(
+      loading: () => Center(
         child: Padding(
-          padding: EdgeInsets.symmetric(vertical: 24),
+          padding: const EdgeInsets.symmetric(vertical: 24),
           child: SizedBox(
             height: 20,
             width: 20,
             child: CircularProgressIndicator(
-                strokeWidth: 2, color: LitColors.ember),
+                strokeWidth: 2, color: context.palette.iosBlue),
           ),
         ),
       ),
@@ -503,7 +508,7 @@ class LeaderboardScreen extends ConsumerWidget {
           padding: const EdgeInsets.symmetric(vertical: 24),
           child: Text(
             'Failed to load members: $e',
-            style: GoogleFonts.plusJakartaSans(color: LitColors.coral),
+            style: GoogleFonts.inter(color: context.palette.redFg),
           ),
         ),
       ),
@@ -518,11 +523,12 @@ class LeaderboardScreen extends ConsumerWidget {
   ) {
     return leaderboardAsync.when(
       data: (departments) {
+        final p = context.palette;
         if (departments.isEmpty) {
           return RefreshIndicator(
             onRefresh: () async => ref.invalidate(leaderboardProvider),
-            color: LitColors.ember,
-            backgroundColor: LitColors.clay,
+            color: p.iosBlue,
+            backgroundColor: p.card,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
               children: [
@@ -545,8 +551,8 @@ class LeaderboardScreen extends ConsumerWidget {
             3 + departments.length; // header + legend + list + bottom
         return RefreshIndicator(
           onRefresh: () async => ref.invalidate(leaderboardProvider),
-          color: LitColors.ember,
-          backgroundColor: LitColors.clay,
+          color: p.iosBlue,
+          backgroundColor: p.card,
           child: ListView.builder(
             physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
             cacheExtent: 600,
@@ -555,21 +561,28 @@ class LeaderboardScreen extends ConsumerWidget {
             itemBuilder: (context, index) {
               if (index == 0) {
                 // Header section
-                return const Padding(
-                  padding: EdgeInsets.only(bottom: 16),
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 16),
                   child: Center(
                     child: Column(
                       children: [
-                        SizedBox(height: 12),
-                        Icon(
-                          Icons.emoji_events_rounded,
-                          size: 48,
-                          color: LitColors.ember,
+                        const SizedBox(height: 12),
+                        Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: p.accentDark,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.emoji_events_rounded,
+                            size: 32,
+                            color: p.accentDarkFg,
+                          ),
                         ),
-                        SizedBox(height: 8),
-                        _SarvottamTitle(),
-                        SizedBox(height: 4),
-                        _LiveStandingsText(),
+                        const SizedBox(height: 10),
+                        const _SarvottamTitle(),
+                        const SizedBox(height: 4),
+                        const _LiveStandingsText(),
                       ],
                     ),
                   ),
@@ -624,10 +637,11 @@ class LeaderboardScreen extends ConsumerWidget {
           );
         }
 
+        final p = context.palette;
         return RefreshIndicator(
           onRefresh: () async => ref.invalidate(publishedEventsProvider),
-          color: LitColors.ember,
-          backgroundColor: LitColors.clay,
+          color: p.iosBlue,
+          backgroundColor: p.card,
           child: ListView.builder(
             physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
             cacheExtent: 600,
@@ -648,13 +662,13 @@ class LeaderboardScreen extends ConsumerWidget {
                       width: 44,
                       height: 44,
                       decoration: BoxDecoration(
-                        color: LitColors.clay2,
+                        color: p.amberBg,
                         borderRadius: BorderRadius.circular(12),
                       ),
                       alignment: Alignment.center,
-                      child: const Icon(
+                      child: Icon(
                         Icons.emoji_events_rounded,
-                        color: LitColors.amber,
+                        color: p.amberFg,
                         size: 22,
                       ),
                     ),
@@ -665,17 +679,17 @@ class LeaderboardScreen extends ConsumerWidget {
                         children: [
                           Text(
                             event.name,
-                            style: GoogleFonts.fredoka(
-                              fontWeight: FontWeight.bold,
+                            style: GoogleFonts.inter(
+                              fontWeight: FontWeight.w700,
                               fontSize: 14.5,
-                              color: LitColors.bone,
+                              color: p.textPrimary,
                             ),
                           ),
                           const SizedBox(height: 4),
                           Text(
                             '${event.category.label} • Published ${AppUtils.formatDate(event.updatedAt)}',
-                            style: GoogleFonts.plusJakartaSans(
-                              color: LitColors.ash,
+                            style: GoogleFonts.inter(
+                              color: p.textSecondary,
                               fontSize: 11,
                             ),
                           ),
@@ -686,7 +700,7 @@ class LeaderboardScreen extends ConsumerWidget {
                     ClayButton(
                       padding: const EdgeInsets.symmetric(
                           horizontal: 12, vertical: 8),
-                      borderRadius: 8,
+                      borderRadius: 10,
                       onPressed: () {
                         showModalBottomSheet(
                           context: context,
@@ -698,10 +712,10 @@ class LeaderboardScreen extends ConsumerWidget {
                       },
                       child: Text(
                         'Rankings',
-                        style: GoogleFonts.plusJakartaSans(
-                          fontWeight: FontWeight.bold,
+                        style: GoogleFonts.inter(
+                          fontWeight: FontWeight.w700,
                           fontSize: 11,
-                          color: LitColors.bone,
+                          color: p.accentDarkFg,
                         ),
                       ),
                     ),
@@ -717,26 +731,26 @@ class LeaderboardScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildMottoCard() {
+  Widget _buildMottoCard(BuildContext context) {
+    final p = context.palette;
     return ClayCard(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
-      borderColor: LitColors.ember.withValues(alpha: 0.2),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Icon(Icons.format_quote_rounded,
-                  color: LitColors.ember, size: 20),
+              Icon(Icons.format_quote_rounded,
+                  color: p.iosBlue, size: 20),
               const SizedBox(width: 8),
               Text(
                 'Motto',
-                style: GoogleFonts.fredoka(
-                  fontWeight: FontWeight.bold,
+                style: GoogleFonts.inter(
+                  fontWeight: FontWeight.w800,
                   fontSize: 13.5,
-                  color: LitColors.ember,
-                  letterSpacing: 0.5,
+                  color: p.textPrimary,
+                  letterSpacing: 0.4,
                 ),
               ),
             ],
@@ -744,11 +758,11 @@ class LeaderboardScreen extends ConsumerWidget {
           const SizedBox(height: 10),
           Text(
             '"To foster the talents and assorted interests of blooming Engineers with creative skills and a penchant for literature."',
-            style: GoogleFonts.plusJakartaSans(
+            style: GoogleFonts.inter(
               fontSize: 12.5,
               fontStyle: FontStyle.italic,
               height: 1.5,
-              color: LitColors.bone.withValues(alpha: 0.9),
+              color: p.textSecondary,
             ),
           ),
         ],
@@ -764,10 +778,11 @@ class _SarvottamTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       'Sarvottam Trophy',
-      style: GoogleFonts.fredoka(
+      style: GoogleFonts.inter(
         fontSize: 24,
-        fontWeight: FontWeight.bold,
-        color: LitColors.bone,
+        fontWeight: FontWeight.w800,
+        color: context.palette.textPrimary,
+        letterSpacing: -0.5,
       ),
     );
   }
@@ -780,9 +795,9 @@ class _LiveStandingsText extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       'Live branch standings',
-      style: GoogleFonts.plusJakartaSans(
+      style: GoogleFonts.inter(
         fontSize: 13,
-        color: LitColors.ash,
+        color: context.palette.textSecondary,
       ),
     );
   }
@@ -814,15 +829,16 @@ class _LegendChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     return ClayInsetCard(
       borderRadius: 20,
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       child: Text(
         text,
-        style: GoogleFonts.plusJakartaSans(
-          color: LitColors.ash,
+        style: GoogleFonts.inter(
+          color: p.textSecondary,
           fontSize: 10.5,
-          fontWeight: FontWeight.bold,
+          fontWeight: FontWeight.w700,
         ),
       ),
     );
@@ -844,10 +860,11 @@ class _DepartmentCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     return ClayCard(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
-      borderColor: isUserBranch ? LitColors.ember : Colors.transparent,
+      borderColor: isUserBranch ? p.iosBlue : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -857,7 +874,10 @@ class _DepartmentCard extends StatelessWidget {
             totalPoints: dept.totalPoints,
           ),
           const SizedBox(height: 10),
-          ClayProgressBar(progress: ratio),
+          ClayProgressBar(
+            progress: ratio,
+            color: isUserBranch ? p.iosBlue : p.accentDark,
+          ),
           if (isUserBranch) ...[
             const SizedBox(height: 8),
             const _YourBranchText(),
@@ -885,23 +905,25 @@ class _DepartmentHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(
           '$rank · $department',
-          style: GoogleFonts.plusJakartaSans(
-            color: LitColors.bone,
+          style: GoogleFonts.inter(
+            color: p.textPrimary,
             fontSize: 14,
-            fontWeight: FontWeight.bold,
+            fontWeight: FontWeight.w700,
           ),
         ),
         Text(
           '$totalPoints pts',
-          style: GoogleFonts.jetBrainsMono(
-            color: LitColors.bone,
-            fontSize: 13,
-            fontWeight: FontWeight.bold,
+          style: GoogleFonts.inter(
+            color: p.textPrimary,
+            fontSize: 13.5,
+            fontWeight: FontWeight.w800,
+            fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),
       ],
@@ -916,10 +938,10 @@ class _YourBranchText extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       'Your branch',
-      style: GoogleFonts.plusJakartaSans(
-        color: LitColors.ember,
-        fontSize: 10,
-        fontWeight: FontWeight.bold,
+      style: GoogleFonts.inter(
+        color: context.palette.iosBlue,
+        fontSize: 10.5,
+        fontWeight: FontWeight.w700,
       ),
     );
   }
@@ -932,6 +954,7 @@ class _EventResultsTable extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     return ClayInsetCard(
       borderRadius: 12,
       padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
@@ -943,13 +966,12 @@ class _EventResultsTable extends StatelessWidget {
           3: FlexColumnWidth(1),
         },
         border: TableBorder.symmetric(
-          inside:
-              BorderSide(color: LitColors.ash.withValues(alpha: 0.2), width: 1),
+          inside: BorderSide(color: p.borderSoft, width: 1),
         ),
         children: [
           TableRow(
             decoration: BoxDecoration(
-              color: LitColors.clay.withValues(alpha: 0.5),
+              color: p.strip,
             ),
             children: const [
               Padding(
@@ -978,9 +1000,9 @@ class _EventResultsTable extends StatelessWidget {
                       const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
                   child: Text(
                     result.eventName,
-                    style: GoogleFonts.plusJakartaSans(
-                      color: LitColors.bone,
-                      fontSize: 10,
+                    style: GoogleFonts.inter(
+                      color: p.textPrimary,
+                      fontSize: 10.5,
                     ),
                     textAlign: TextAlign.center,
                   ),
@@ -990,9 +1012,9 @@ class _EventResultsTable extends StatelessWidget {
                       const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
                   child: Text(
                     _getPositionText(result.position),
-                    style: GoogleFonts.plusJakartaSans(
-                      color: LitColors.ash,
-                      fontSize: 10,
+                    style: GoogleFonts.inter(
+                      color: p.textSecondary,
+                      fontSize: 10.5,
                       fontWeight: FontWeight.w500,
                     ),
                     textAlign: TextAlign.center,
@@ -1003,10 +1025,11 @@ class _EventResultsTable extends StatelessWidget {
                       const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
                   child: Text(
                     '${result.points}',
-                    style: GoogleFonts.jetBrainsMono(
-                      color: LitColors.moss,
+                    style: GoogleFonts.inter(
+                      color: p.greenFg,
                       fontSize: 11,
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w700,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                     textAlign: TextAlign.center,
                   ),
@@ -1045,10 +1068,10 @@ class _TableHeaderText extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       text,
-      style: GoogleFonts.fredoka(
-        color: LitColors.bone,
+      style: GoogleFonts.inter(
+        color: context.palette.textPrimary,
         fontSize: 11,
-        fontWeight: FontWeight.bold,
+        fontWeight: FontWeight.w700,
       ),
       textAlign: TextAlign.center,
     );
@@ -1062,20 +1085,21 @@ class _ViewEventButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     return GestureDetector(
       onTap: () => context.push('/events/$eventId'),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: BoxDecoration(
-          color: LitColors.ember,
+          color: p.accentDark,
           borderRadius: BorderRadius.circular(8),
         ),
-        child: const Text(
+        child: Text(
           'View',
           style: TextStyle(
-            color: Colors.white,
-            fontSize: 9,
-            fontWeight: FontWeight.bold,
+            color: p.accentDarkFg,
+            fontSize: 9.5,
+            fontWeight: FontWeight.w700,
           ),
           textAlign: TextAlign.center,
         ),

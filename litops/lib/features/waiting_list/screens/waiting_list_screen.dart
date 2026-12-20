@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/widgets/common_widgets.dart';
+import '../../../core/theme/theme.dart';
 import '../../../core/supabase/supabase_config.dart';
 import '../../../core/supabase/supabase_tables.dart';
 
@@ -27,14 +28,10 @@ class _WaitingListScreenState extends ConsumerState<WaitingListScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0A0A),
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        title: const Text('Waiting List', style: TextStyle(color: Color(0xFFF3ECE2), fontWeight: FontWeight.bold)),
-      ),
+      backgroundColor: p.canvas,
+      appBar: const LitLifeAppBar(title: 'Waiting List', showBack: true),
       body: _loading ? const LoadingView() : _entries.isEmpty
           ? const EmptyView(icon: Icons.hourglass_empty, title: 'Waiting list is empty')
           : RefreshIndicator(
@@ -45,13 +42,54 @@ class _WaitingListScreenState extends ConsumerState<WaitingListScreen> {
                 itemBuilder: (ctx, i) {
                   final entry = _entries[i];
                   final student = entry['student_master'] as Map<String, dynamic>?;
-                  return Card(
-                    margin: const EdgeInsets.only(bottom: 8),
-                    child: ListTile(
-                      leading: CircleAvatar(backgroundColor: Colors.orange.shade100, child: Text('${entry['position']}', style: const TextStyle(fontWeight: FontWeight.bold))),
-                      title: Text(student?['name'] ?? 'Unknown', style: const TextStyle(fontWeight: FontWeight.bold)),
-                      subtitle: Text('${student?['usn'] ?? ''} • ${student?['branch'] ?? ''}'),
-                      trailing: const Icon(Icons.hourglass_empty, color: Colors.orange),
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: ClayCard(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 36,
+                            height: 36,
+                            decoration: BoxDecoration(
+                              color: p.amberBg,
+                              shape: BoxShape.circle,
+                            ),
+                            alignment: Alignment.center,
+                            child: Text(
+                              '${entry['position']}',
+                              style: TextStyle(
+                                color: p.amberFg,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  student?['name'] ?? 'Unknown',
+                                  style: TextStyle(
+                                    color: p.textPrimary,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  '${student?['usn'] ?? ''} • ${student?['branch'] ?? ''}',
+                                  style: TextStyle(
+                                    color: p.textSecondary,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Icon(Icons.hourglass_empty, color: p.amberFg, size: 18),
+                        ],
+                      ),
                     ),
                   );
                 },

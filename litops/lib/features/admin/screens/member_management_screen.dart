@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import '../../../core/enums/enums.dart';
 import '../../../core/models/models.dart';
+import '../../../core/theme/theme.dart';
 import '../../../core/widgets/common_widgets.dart';
 import '../../../core/widgets/top_notification.dart';
 import '../../../core/supabase/supabase_config.dart';
@@ -36,33 +37,23 @@ class _MemberManagementScreenState extends ConsumerState<MemberManagementScreen>
   Widget build(BuildContext context) {
     final membersAsync = ref.watch(memberListProvider);
     final r = context.r;
+    final p = context.palette;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0A0A),
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        title: Text(
-          'Member Governance',
-          style: GoogleFonts.fredoka(
-            fontSize: r.sp(16),
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        foregroundColor: const Color(0xFFF3ECE2),
-        elevation: 0,
+      backgroundColor: p.canvas,
+      appBar: LitLifeAppBar(
+        title: 'Member Governance',
+        showBack: true,
       ),
       body: Column(
         children: [
           // Search Bar
           Padding(
             padding: EdgeInsets.all(r.w(16.0)),
-            child: TextField(
+            child: ClayTextField(
               controller: _searchCtrl,
-              style: const TextStyle(color: Color(0xFFF3ECE2)),
-              decoration: const InputDecoration(
-                hintText: 'Search by name, email or USN...',
-                prefixIcon: Icon(Icons.search),
-              ),
+              hintText: 'Search by name, email or USN...',
+              prefixIcon: const Icon(Icons.search_rounded),
               onChanged: (val) {
                 setState(() {
                   _searchQuery = val.toLowerCase();
@@ -119,175 +110,126 @@ class _MemberManagementScreenState extends ConsumerState<MemberManagementScreen>
   Widget _buildMemberCard(ClubMember member) {
     final isSuspended = member.status == MemberStatus.suspended;
     final r = context.r;
-    
+    final p = context.palette;
+
     Color statusColor;
     switch (member.status) {
       case MemberStatus.active:
-        statusColor = const Color(0xFF10B981);
+        statusColor = p.greenFg;
         break;
       case MemberStatus.suspended:
-        statusColor = const Color(0xFFEF4444);
+        statusColor = p.redFg;
         break;
       case MemberStatus.inactive:
-        statusColor = Colors.grey;
+        statusColor = p.textMuted;
         break;
     }
 
-    return Container(
+    return ClayCard(
       margin: EdgeInsets.only(bottom: r.h(12)),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(r.radius(24)),
-        border: Border.all(
-          color: const Color(0xFF262220),
-          width: 1.2,
-        ),
-      ),
-      child: Padding(
-        padding: EdgeInsets.all(r.w(16.0)),
-        child: Row(
-          children: [
-            UserAvatar(
-              name: member.memberName ?? '?',
-              radius: r.radius(24),
-            ),
-            SizedBox(width: r.w(16)),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    member.memberName ?? 'Unknown User',
-                    style: GoogleFonts.plusJakartaSans(
-                      color: const Color(0xFFF3ECE2),
-                      fontSize: r.sp(16),
-                      fontWeight: FontWeight.bold,
-                    ),
+      padding: EdgeInsets.all(r.w(16.0)),
+      borderRadius: r.radius(22),
+      child: Row(
+        children: [
+          UserAvatar(
+            name: member.memberName ?? '?',
+            radius: r.radius(24),
+          ),
+          SizedBox(width: r.w(16)),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  member.memberName ?? 'Unknown User',
+                  style: GoogleFonts.inter(
+                    color: p.textPrimary,
+                    fontSize: r.sp(15.5),
+                    fontWeight: FontWeight.w700,
                   ),
+                ),
+                SizedBox(height: r.h(4)),
+                Text(
+                  member.memberEmail ?? '',
+                  style: GoogleFonts.inter(
+                    color: p.textSecondary,
+                    fontSize: r.sp(12),
+                  ),
+                ),
+                if (member.memberPhone != null && member.memberPhone!.isNotEmpty) ...[
                   SizedBox(height: r.h(4)),
-                  Text(
-                    member.memberEmail ?? '',
-                    style: GoogleFonts.plusJakartaSans(
-                      color: const Color(0xFF8C857C),
-                      fontSize: r.sp(12),
-                    ),
-                  ),
-                  if (member.memberPhone != null && member.memberPhone!.isNotEmpty) ...[
-                    SizedBox(height: r.h(4)),
-                    Row(
-                      children: [
-                        Icon(Icons.phone_outlined, size: r.icon(12), color: const Color(0xFF8C857C)),
-                        SizedBox(width: r.w(4)),
-                        Text(
-                          member.memberPhone!,
-                          style: GoogleFonts.plusJakartaSans(
-                            color: const Color(0xFF8C857C),
-                            fontSize: r.sp(12),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                  SizedBox(height: r.h(8)),
                   Row(
                     children: [
-                      Container(
-                        padding: EdgeInsets.symmetric(horizontal: r.w(10), vertical: r.h(4)),
-                        decoration: BoxDecoration(
-                          color: LitColors.amber.withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(r.radius(8)),
-                        ),
-                        child: Text(
-                          member.role.label,
-                          style: GoogleFonts.dancingScript(
-                            color: LitColors.amber,
-                            fontSize: r.sp(14),
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                      SizedBox(width: r.w(8)),
-                      Container(
-                        padding: EdgeInsets.symmetric(horizontal: r.w(10), vertical: r.h(4)),
-                        decoration: BoxDecoration(
-                          color: statusColor.withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(r.radius(8)),
-                        ),
-                        child: Text(
-                          member.status.label,
-                          style: GoogleFonts.plusJakartaSans(
-                            color: statusColor,
-                            fontSize: r.sp(11),
-                            fontWeight: FontWeight.w600,
-                          ),
+                      Icon(Icons.phone_outlined, size: r.icon(12), color: p.textMuted),
+                      SizedBox(width: r.w(4)),
+                      Text(
+                        member.memberPhone!,
+                        style: GoogleFonts.inter(
+                          color: p.textMuted,
+                          fontSize: r.sp(12),
                         ),
                       ),
                     ],
                   ),
                 ],
-              ),
+                SizedBox(height: r.h(8)),
+                Wrap(
+                  spacing: r.w(8),
+                  runSpacing: r.h(4),
+                  children: [
+                    StatusChip(
+                      label: member.role.label,
+                      color: p.blueFg,
+                    ),
+                    StatusChip(
+                      label: member.status.label,
+                      color: statusColor,
+                    ),
+                  ],
+                ),
+              ],
             ),
-            PopupMenuButton<String>(
-              icon: Icon(Icons.more_vert, color: const Color(0xFF8C857C), size: r.icon(20)),
-              color: const Color(0xFF1D1A18),
-              onSelected: (action) => _handleMenuAction(action, member),
-              itemBuilder: (context) {
-                final currentUserRole = ref.read(currentUserRoleProvider);
-                final isSuperAdmin = currentUserRole.isSuperAdmin;
-                return [
-                  if (isSuperAdmin)
-                    PopupMenuItem(
-                      value: 'edit_details',
-                      child: Row(
-                        children: [
-                          Icon(Icons.edit_rounded, color: const Color(0xFF6FAE8F), size: r.icon(20)),
-                          SizedBox(width: r.w(8)),
-                          const Text('Edit Details', style: TextStyle(color: Color(0xFFF3ECE2))),
-                        ],
-                      ),
-                    ),
-                  PopupMenuItem(
-                    value: 'change_role',
-                    child: Row(
-                      children: [
-                        Icon(Icons.manage_accounts_rounded, color: const Color(0xFFFFB14D), size: r.icon(20)),
-                        SizedBox(width: r.w(8)),
-                        const Text('Change Role', style: TextStyle(color: Color(0xFFF3ECE2))),
-                      ],
-                    ),
+          ),
+          IosMoreButton(
+            size: r.w(36),
+            tooltip: 'Member Actions',
+            actionsBuilder: (menuCtx) {
+              final currentUserRole = ref.read(currentUserRoleProvider);
+              final isSuperAdmin = currentUserRole.isSuperAdmin;
+              return [
+                if (isSuperAdmin)
+                  IosMenuAction(
+                    label: 'Edit Details',
+                    subtitle: 'Name, USN, branch & year',
+                    icon: Icons.edit_outlined,
+                    hasChevron: true,
+                    onTap: () => _handleMenuAction('edit_details', member),
                   ),
-                  PopupMenuItem(
-                    value: isSuspended ? 'activate' : 'suspend',
-                    child: Row(
-                      children: [
-                        Icon(
-                          isSuspended ? Icons.play_arrow_rounded : Icons.pause_rounded,
-                          color: isSuspended ? const Color(0xFF6FAE8F) : const Color(0xFFFFB14D),
-                          size: r.icon(20),
-                        ),
-                        SizedBox(width: r.w(8)),
-                        Text(
-                          isSuspended ? 'Reactivate' : 'Suspend Member',
-                          style: const TextStyle(color: Color(0xFFF3ECE2)),
-                        ),
-                      ],
-                    ),
-                  ),
-                  PopupMenuItem(
-                    value: 'remove',
-                    child: Row(
-                      children: [
-                        Icon(Icons.person_remove_rounded, color: const Color(0xFFFF5C5C), size: r.icon(20)),
-                        SizedBox(width: r.w(8)),
-                        const Text('Remove Member', style: TextStyle(color: Color(0xFFF3ECE2))),
-                      ],
-                    ),
-                  ),
-                ];
-              },
-            ),
-          ],
-        ),
+                IosMenuAction(
+                  label: 'Change Role',
+                  subtitle: 'Promote or reassign club role',
+                  icon: Icons.manage_accounts_outlined,
+                  hasChevron: true,
+                  onTap: () => _handleMenuAction('change_role', member),
+                ),
+                IosMenuAction(
+                  label: isSuspended ? 'Reactivate Member' : 'Suspend Member',
+                  icon: isSuspended
+                      ? Icons.play_arrow_rounded
+                      : Icons.pause_circle_outline_rounded,
+                  onTap: () => _handleMenuAction(
+                      isSuspended ? 'activate' : 'suspend', member),
+                ),
+                IosMenuAction(
+                  label: 'Remove Member',
+                  icon: Icons.delete_outline_rounded,
+                  isDestructive: true,
+                  onTap: () => _handleMenuAction('remove', member),
+                ),
+              ];
+            },
+          ),
+        ],
       ),
     );
   }
@@ -313,27 +255,28 @@ class _MemberManagementScreenState extends ConsumerState<MemberManagementScreen>
 
   Future<String?> _pickAndEditPhotoForUser(BuildContext context, String targetUserId) async {
     final ImagePicker picker = ImagePicker();
+    final p = context.palette;
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
-      backgroundColor: const Color(0xFF1D1A18),
+      backgroundColor: p.card,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (context) => Material(
-        color: const Color(0xFF1D1A18),
+        color: p.card,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
         clipBehavior: Clip.antiAlias,
         child: SafeArea(
           child: Wrap(
             children: [
               ListTile(
-                leading: const Icon(Icons.photo_library, color: Color(0xFFF3ECE2)),
-                title: const Text('Choose from Gallery', style: TextStyle(color: Color(0xFFF3ECE2))),
+                leading: Icon(Icons.photo_library_rounded, color: p.textPrimary),
+                title: Text('Choose from Gallery', style: GoogleFonts.inter(color: p.textPrimary)),
                 onTap: () => Navigator.pop(context, ImageSource.gallery),
               ),
               ListTile(
-                leading: const Icon(Icons.camera_alt, color: Color(0xFFF3ECE2)),
-                title: const Text('Take Photo', style: TextStyle(color: Color(0xFFF3ECE2))),
+                leading: Icon(Icons.camera_alt_rounded, color: p.textPrimary),
+                title: Text('Take Photo', style: GoogleFonts.inter(color: p.textPrimary)),
                 onTap: () => Navigator.pop(context, ImageSource.camera),
               ),
             ],
@@ -358,7 +301,7 @@ class _MemberManagementScreenState extends ConsumerState<MemberManagementScreen>
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) => const Center(
+      builder: (context) => Center(
         child: CircularProgressIndicator(color: LitColors.ember),
       ),
     );
@@ -372,9 +315,7 @@ class _MemberManagementScreenState extends ConsumerState<MemberManagementScreen>
     } catch (e) {
       if (context.mounted) {
         Navigator.pop(context); // close loader
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to upload photo: $e')),
-        );
+        AppToast.error(context, 'Failed to upload photo: $e');
       }
       return null;
     }
@@ -425,15 +366,17 @@ class _MemberManagementScreenState extends ConsumerState<MemberManagementScreen>
               });
             }
 
+            final p = context.palette;
             if (isLoading) {
-              return const AlertDialog(
-                backgroundColor: Color(0xFF1D1A18),
+              return AlertDialog(
+                backgroundColor: p.card,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: p.borderStrong)),
                 content: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    CircularProgressIndicator(color: LitColors.ember),
-                    SizedBox(height: 16),
-                    Text('Fetching profile details...', style: TextStyle(color: Color(0xFFF3ECE2))),
+                    CircularProgressIndicator(color: p.iosBlue),
+                    const SizedBox(height: 16),
+                    Text('Fetching profile details...', style: GoogleFonts.inter(color: p.textPrimary)),
                   ],
                 ),
               );
@@ -441,40 +384,41 @@ class _MemberManagementScreenState extends ConsumerState<MemberManagementScreen>
 
             if (fetchError != null) {
               return AlertDialog(
-                backgroundColor: const Color(0xFF1D1A18),
-                title: const Text('Error', style: TextStyle(color: Color(0xFFFF5C5C))),
-                content: Text(fetchError!, style: const TextStyle(color: Color(0xFFF3ECE2))),
+                backgroundColor: p.card,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: p.borderStrong)),
+                title: Text('Error', style: GoogleFonts.inter(color: p.redFg, fontWeight: FontWeight.w700)),
+                content: Text(fetchError!, style: GoogleFonts.inter(color: p.textSecondary)),
                 actions: [
                   TextButton(
                     onPressed: () => Navigator.pop(context),
-                    child: const Text('Close', style: TextStyle(color: Color(0xFF8C857C))),
+                    child: Text('Close', style: GoogleFonts.inter(color: p.textSecondary)),
                   ),
                 ],
               );
             }
 
             if (loadedProfile != null && nameCtrl == null) {
-              final p = loadedProfile!;
-              nameCtrl = TextEditingController(text: p.fullName);
-              emailCtrl = TextEditingController(text: p.email);
-              phoneCtrl = TextEditingController(text: p.phone ?? '');
-              usnCtrl = TextEditingController(text: p.usn ?? '');
-              branchCtrl = TextEditingController(text: p.branch ?? '');
-              deptCtrl = TextEditingController(text: p.department ?? '');
-              permCtrl = TextEditingController(text: p.customPermissions.join(', '));
-              selectedDob = p.dateOfBirth;
-              selectedYear = p.year;
-              selectedRole = p.role;
-              selectedIsActive = p.isActive;
-              newPhotoUrl = p.photoUrl;
+              final prof = loadedProfile!;
+              nameCtrl = TextEditingController(text: prof.fullName);
+              emailCtrl = TextEditingController(text: prof.email);
+              phoneCtrl = TextEditingController(text: prof.phone ?? '');
+              usnCtrl = TextEditingController(text: prof.usn ?? '');
+              branchCtrl = TextEditingController(text: prof.branch ?? '');
+              deptCtrl = TextEditingController(text: prof.department ?? '');
+              permCtrl = TextEditingController(text: prof.customPermissions.join(', '));
+              selectedDob = prof.dateOfBirth;
+              selectedYear = prof.year;
+              selectedRole = prof.role;
+              selectedIsActive = prof.isActive;
+              newPhotoUrl = prof.photoUrl;
             }
 
             return AlertDialog(
-              backgroundColor: const Color(0xFF1D1A18),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+              backgroundColor: p.card,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: BorderSide(color: p.borderStrong)),
               title: Text(
                 'Edit Member Details',
-                style: GoogleFonts.plusJakartaSans(color: const Color(0xFFF3ECE2), fontWeight: FontWeight.bold),
+                style: GoogleFonts.inter(color: p.textPrimary, fontWeight: FontWeight.w700),
               ),
               content: SingleChildScrollView(
                 child: Column(
@@ -489,9 +433,9 @@ class _MemberManagementScreenState extends ConsumerState<MemberManagementScreen>
                             width: 80,
                             height: 80,
                             decoration: BoxDecoration(
-                              color: Colors.grey.shade900,
+                              color: p.subtle,
                               shape: BoxShape.circle,
-                              border: Border.all(color: LitColors.border, width: 2),
+                              border: Border.all(color: p.borderStrong, width: 2),
                               image: (newPhotoUrl != null && !newPhotoUrl!.startsWith('avatar:'))
                                   ? DecorationImage(
                                       image: NetworkImage(newPhotoUrl!),
@@ -500,7 +444,7 @@ class _MemberManagementScreenState extends ConsumerState<MemberManagementScreen>
                                   : null,
                             ),
                             child: (newPhotoUrl == null || newPhotoUrl!.startsWith('avatar:'))
-                                ? const Icon(Icons.person, size: 40, color: Colors.white)
+                                ? Icon(Icons.person_rounded, size: 40, color: p.textMuted)
                                 : null,
                           ),
                           GestureDetector(
@@ -514,12 +458,12 @@ class _MemberManagementScreenState extends ConsumerState<MemberManagementScreen>
                             },
                             child: Container(
                               padding: const EdgeInsets.all(6),
-                              decoration: const BoxDecoration(
-                                color: LitColors.ember,
+                              decoration: BoxDecoration(
+                                color: p.iosBlue,
                                 shape: BoxShape.circle,
                               ),
                               child: const Icon(
-                                Icons.edit,
+                                Icons.edit_rounded,
                                 size: 14,
                                 color: Colors.white,
                               ),
@@ -532,64 +476,64 @@ class _MemberManagementScreenState extends ConsumerState<MemberManagementScreen>
 
                     TextField(
                       controller: nameCtrl,
-                      style: const TextStyle(color: Color(0xFFF3ECE2)),
-                      decoration: const InputDecoration(
+                      style: GoogleFonts.inter(color: p.textPrimary),
+                      decoration: InputDecoration(
                         labelText: 'Name',
-                        labelStyle: TextStyle(color: Color(0xFF8C857C)),
+                        labelStyle: GoogleFonts.inter(color: p.textMuted),
                       ),
                     ),
                     const SizedBox(height: 12),
                     TextField(
                       controller: emailCtrl,
-                      style: const TextStyle(color: Color(0xFFF3ECE2)),
-                      decoration: const InputDecoration(
+                      style: GoogleFonts.inter(color: p.textPrimary),
+                      decoration: InputDecoration(
                         labelText: 'Email',
-                        labelStyle: TextStyle(color: Color(0xFF8C857C)),
+                        labelStyle: GoogleFonts.inter(color: p.textMuted),
                       ),
                     ),
                     const SizedBox(height: 12),
                     TextField(
                       controller: phoneCtrl,
-                      style: const TextStyle(color: Color(0xFFF3ECE2)),
-                      decoration: const InputDecoration(
+                      style: GoogleFonts.inter(color: p.textPrimary),
+                      decoration: InputDecoration(
                         labelText: 'Phone',
-                        labelStyle: TextStyle(color: Color(0xFF8C857C)),
+                        labelStyle: GoogleFonts.inter(color: p.textMuted),
                       ),
                     ),
                     const SizedBox(height: 12),
                     TextField(
                       controller: usnCtrl,
-                      style: const TextStyle(color: Color(0xFFF3ECE2)),
-                      decoration: const InputDecoration(
+                      style: GoogleFonts.inter(color: p.textPrimary),
+                      decoration: InputDecoration(
                         labelText: 'USN',
-                        labelStyle: TextStyle(color: Color(0xFF8C857C)),
+                        labelStyle: GoogleFonts.inter(color: p.textMuted),
                       ),
                     ),
                     const SizedBox(height: 12),
                     TextField(
                       controller: branchCtrl,
-                      style: const TextStyle(color: Color(0xFFF3ECE2)),
-                      decoration: const InputDecoration(
+                      style: GoogleFonts.inter(color: p.textPrimary),
+                      decoration: InputDecoration(
                         labelText: 'Branch',
-                        labelStyle: TextStyle(color: Color(0xFF8C857C)),
+                        labelStyle: GoogleFonts.inter(color: p.textMuted),
                       ),
                     ),
                     const SizedBox(height: 12),
                     TextField(
                       controller: deptCtrl,
-                      style: const TextStyle(color: Color(0xFFF3ECE2)),
-                      decoration: const InputDecoration(
+                      style: GoogleFonts.inter(color: p.textPrimary),
+                      decoration: InputDecoration(
                         labelText: 'Department',
-                        labelStyle: TextStyle(color: Color(0xFF8C857C)),
+                        labelStyle: GoogleFonts.inter(color: p.textMuted),
                       ),
                     ),
                     const SizedBox(height: 12),
                     TextField(
                       controller: permCtrl,
-                      style: const TextStyle(color: Color(0xFFF3ECE2)),
-                      decoration: const InputDecoration(
+                      style: GoogleFonts.inter(color: p.textPrimary),
+                      decoration: InputDecoration(
                         labelText: 'Permissions (comma separated)',
-                        labelStyle: TextStyle(color: Color(0xFF8C857C)),
+                        labelStyle: GoogleFonts.inter(color: p.textMuted),
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -597,12 +541,12 @@ class _MemberManagementScreenState extends ConsumerState<MemberManagementScreen>
                     // DOB Picker
                     ListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('Date of Birth', style: TextStyle(color: Color(0xFF8C857C), fontSize: 12)),
+                      title: Text('Date of Birth', style: GoogleFonts.inter(color: p.textMuted, fontSize: 12)),
                       subtitle: Text(
                         selectedDob != null ? DateFormat('yyyy-MM-dd').format(selectedDob!) : 'Not set',
-                        style: const TextStyle(color: Color(0xFFF3ECE2), fontSize: 15),
+                        style: GoogleFonts.inter(color: p.textPrimary, fontSize: 15),
                       ),
-                      trailing: const Icon(Icons.calendar_month, color: LitColors.ember),
+                      trailing: Icon(Icons.calendar_month_rounded, color: p.iosBlue),
                       onTap: () async {
                         final picked = await showDatePicker(
                           context: context,
@@ -612,12 +556,19 @@ class _MemberManagementScreenState extends ConsumerState<MemberManagementScreen>
                           builder: (context, child) {
                             return Theme(
                               data: Theme.of(context).copyWith(
-                                colorScheme: const ColorScheme.dark(
-                                  primary: LitColors.ember,
-                                  onPrimary: Colors.white,
-                                  surface: Color(0xFF1D1A18),
-                                  onSurface: Color(0xFFF3ECE2),
-                                ),
+                                colorScheme: Theme.of(context).brightness == Brightness.dark
+                                    ? ColorScheme.dark(
+                                        primary: p.iosBlue,
+                                        onPrimary: Colors.white,
+                                        surface: p.card,
+                                        onSurface: p.textPrimary,
+                                      )
+                                    : ColorScheme.light(
+                                        primary: p.iosBlue,
+                                        onPrimary: Colors.white,
+                                        surface: p.card,
+                                        onSurface: p.textPrimary,
+                                      ),
                               ),
                               child: child!,
                             );
@@ -630,16 +581,16 @@ class _MemberManagementScreenState extends ConsumerState<MemberManagementScreen>
                         }
                       },
                     ),
-                    const Divider(color: Color(0xFF262220)),
+                    Divider(color: p.borderSoft),
 
                     // Year Dropdown
                     DropdownButtonFormField<int>(
                       initialValue: selectedYear,
-                      dropdownColor: const Color(0xFF1D1A18),
-                      style: const TextStyle(color: Color(0xFFF3ECE2)),
-                      decoration: const InputDecoration(
+                      dropdownColor: p.card,
+                      style: GoogleFonts.inter(color: p.textPrimary),
+                      decoration: InputDecoration(
                         labelText: 'Academic Year',
-                        labelStyle: TextStyle(color: Color(0xFF8C857C)),
+                        labelStyle: GoogleFonts.inter(color: p.textMuted),
                       ),
                       items: [1, 2, 3, 4].map((y) {
                         return DropdownMenuItem<int>(
@@ -658,11 +609,11 @@ class _MemberManagementScreenState extends ConsumerState<MemberManagementScreen>
                     // Role Dropdown
                     DropdownButtonFormField<String>(
                       initialValue: selectedRole?.value,
-                      dropdownColor: const Color(0xFF1D1A18),
-                      style: const TextStyle(color: Color(0xFFF3ECE2)),
-                      decoration: const InputDecoration(
+                      dropdownColor: p.card,
+                      style: GoogleFonts.inter(color: p.textPrimary),
+                      decoration: InputDecoration(
                         labelText: 'Role/Post',
-                        labelStyle: TextStyle(color: Color(0xFF8C857C)),
+                        labelStyle: GoogleFonts.inter(color: p.textMuted),
                       ),
                       items: UserRole.values.map((r) {
                         return DropdownMenuItem<String>(
@@ -683,13 +634,13 @@ class _MemberManagementScreenState extends ConsumerState<MemberManagementScreen>
                     // Account Status Toggle
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('Account Status', style: TextStyle(color: Color(0xFFF3ECE2), fontSize: 14)),
+                      title: Text('Account Status', style: GoogleFonts.inter(color: p.textPrimary, fontSize: 14)),
                       subtitle: Text(
                         selectedIsActive == true ? 'Enabled' : 'Disabled',
-                        style: TextStyle(color: selectedIsActive == true ? Colors.green : Colors.red, fontSize: 12),
+                        style: GoogleFonts.inter(color: selectedIsActive == true ? p.greenFg : p.redFg, fontSize: 12),
                       ),
                       value: selectedIsActive ?? true,
-                      activeThumbColor: LitColors.ember,
+                      activeThumbColor: p.iosBlue,
                       onChanged: (val) {
                         setDialogState(() {
                           selectedIsActive = val;
@@ -702,7 +653,7 @@ class _MemberManagementScreenState extends ConsumerState<MemberManagementScreen>
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(context),
-                  child: const Text('Cancel', style: TextStyle(color: Color(0xFF8C857C))),
+                  child: Text('Cancel', style: GoogleFonts.inter(color: p.textSecondary)),
                 ),
                 ElevatedButton(
                   onPressed: () async {
@@ -749,14 +700,16 @@ class _MemberManagementScreenState extends ConsumerState<MemberManagementScreen>
     final currentUserRole = ref.read(currentUserRoleProvider);
     final isSuperAdmin = currentUserRole.isSuperAdmin;
     
+    final p = context.palette;
     showDialog(
       context: context,
       builder: (context) {
         return AlertDialog(
-          backgroundColor: const Color(0xFF1D1A18),
+          backgroundColor: p.card,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: p.borderStrong)),
           title: Text(
             'Change Member Role',
-            style: GoogleFonts.plusJakartaSans(color: const Color(0xFFF3ECE2), fontWeight: FontWeight.bold),
+            style: GoogleFonts.inter(color: p.textPrimary, fontWeight: FontWeight.w700),
           ),
           content: StatefulBuilder(
             builder: (context, setDialogState) {
@@ -766,21 +719,22 @@ class _MemberManagementScreenState extends ConsumerState<MemberManagementScreen>
                 children: [
                   Text(
                     'Update role for ${member.memberName ?? "user"}',
-                    style: const TextStyle(color: Color(0xFF8C857C), fontSize: 13),
+                    style: GoogleFonts.inter(color: p.textSecondary, fontSize: 13),
                   ),
                   const SizedBox(height: 16),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.05),
+                      color: p.subtle,
                       borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: p.borderSoft),
                     ),
                     child: DropdownButtonHideUnderline(
                       child: DropdownButton<String>(
                         value: selectedRole.value,
-                        dropdownColor: const Color(0xFF1D1A18),
+                        dropdownColor: p.card,
                         isExpanded: true,
-                        style: const TextStyle(color: Color(0xFFF3ECE2)),
+                        style: GoogleFonts.inter(color: p.textPrimary),
                         onChanged: (String? newVal) {
                           if (newVal != null) {
                             setDialogState(() {
@@ -794,7 +748,7 @@ class _MemberManagementScreenState extends ConsumerState<MemberManagementScreen>
                             return UserRole.values.map((r) => DropdownMenuItem<String>(
                               key: ValueKey(r.value),
                               value: r.value,
-                              child: Text(r.label, style: const TextStyle(color: Color(0xFFF3ECE2))),
+                              child: Text(r.label, style: GoogleFonts.inter(color: p.textPrimary)),
                             )).toList();
                           } else {
                             // Regular admin logic
@@ -813,7 +767,7 @@ class _MemberManagementScreenState extends ConsumerState<MemberManagementScreen>
                             return availableRoles.map((r) => DropdownMenuItem<String>(
                               key: ValueKey(r.value),
                               value: r.value,
-                              child: Text(r.label, style: const TextStyle(color: Color(0xFFF3ECE2))),
+                              child: Text(r.label, style: GoogleFonts.inter(color: p.textPrimary)),
                             )).toList();
                           }
                         }(),
@@ -827,7 +781,7 @@ class _MemberManagementScreenState extends ConsumerState<MemberManagementScreen>
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel', style: TextStyle(color: Color(0xFF8C857C))),
+              child: Text('Cancel', style: GoogleFonts.inter(color: p.textSecondary)),
             ),
             ElevatedButton(
               onPressed: () async {
@@ -853,29 +807,28 @@ class _MemberManagementScreenState extends ConsumerState<MemberManagementScreen>
 
   void _showSuspendDialog(ClubMember member) {
     final reasonCtrl = TextEditingController();
+    final p = context.palette;
     showDialog(
       context: context,
       builder: (context) {
         return AlertDialog(
-          backgroundColor: const Color(0xFF1D1A18),
+          backgroundColor: p.card,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: p.borderStrong)),
           title: Text(
             'Suspend Member',
-            style: GoogleFonts.plusJakartaSans(color: const Color(0xFFF3ECE2), fontWeight: FontWeight.bold),
+            style: GoogleFonts.inter(color: p.textPrimary, fontWeight: FontWeight.w700),
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
                 'Provide suspension details for ${member.memberName}',
-                style: const TextStyle(color: Color(0xFF8C857C), fontSize: 13),
+                style: GoogleFonts.inter(color: p.textSecondary, fontSize: 13),
               ),
               const SizedBox(height: 16),
-              TextField(
+              ClayTextField(
                 controller: reasonCtrl,
-                style: const TextStyle(color: Color(0xFFF3ECE2)),
-                decoration: const InputDecoration(
-                  hintText: 'Enter reason for suspension...',
-                ),
+                hintText: 'Enter reason for suspension...',
                 maxLines: 3,
               ),
             ],
@@ -883,7 +836,7 @@ class _MemberManagementScreenState extends ConsumerState<MemberManagementScreen>
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel', style: TextStyle(color: Color(0xFF8C857C))),
+              child: Text('Cancel', style: GoogleFonts.inter(color: p.textSecondary)),
             ),
             ElevatedButton(
               onPressed: () async {
@@ -903,8 +856,8 @@ class _MemberManagementScreenState extends ConsumerState<MemberManagementScreen>
                 }
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFFF5C5C),
-                foregroundColor: const Color(0xFF1A0D05),
+                backgroundColor: p.redFg,
+                foregroundColor: Colors.white,
               ),
               child: const Text('Suspend'),
             ),

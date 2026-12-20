@@ -556,7 +556,7 @@ CREATE POLICY "Super admin can manage member assignments" ON member_assignments 
 -- YEARLY_ARCHIVES
 ALTER TABLE yearly_archives ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "Authenticated users can view archives" ON yearly_archives FOR SELECT TO authenticated USING (true);
-CREATE POLICY "Super admin can manage archives" ON yearly_archives FOR ALL TO authenticated USING (is_super_admin());
+CREATE POLICY "Super admin can manage archives" ON yearly_archives FOR ALL TO authenticated USING (is_admin()) WITH CHECK (is_admin());
 
 -- YEARLY_IMPORTS
 ALTER TABLE yearly_imports ENABLE ROW LEVEL SECURITY;

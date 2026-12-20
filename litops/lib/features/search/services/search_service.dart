@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import '../../../core/supabase/supabase_config.dart';
 import '../../../core/supabase/supabase_tables.dart';
 import '../../../core/models/models.dart';
@@ -28,7 +29,7 @@ class SearchService {
 
       return results;
     } catch (e) {
-      print('executeGlobalSearch error: $e');
+      debugPrint('executeGlobalSearch error: $e');
       return [];
     }
   }

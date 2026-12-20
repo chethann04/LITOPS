@@ -38,20 +38,6 @@ class IsolateParseResult {
 }
 
 class ImportService {
-  final List<String> _validBranches = [
-    'CSE',
-    'ISE',
-    'CI',
-    'CB',
-    'RI',
-    'ECE',
-    'VL',
-    'EI',
-    'EE',
-    'CV',
-    'ME'
-  ];
-
   /// VTU USN format: 1 digit + 2 letters + 2 digits + 2-3 letters + 2-3 digits
   /// e.g., 4MC22CS001, 4MC23IS045, 4MC24EC110
   static final _vtuUsnRegex = RegExp(r'^\d[A-Z]{2}\d{2}[A-Z]{2,3}\d{2,3}$');
@@ -192,7 +178,6 @@ class ImportService {
     final SendPort sendPort = params['sendPort'] as SendPort;
     final List<int> bytes = params['bytes'] as List<int>;
     final String fileType = params['fileType'] as String;
-    final String? defaultAcadYear = params['defaultAcadYear'] as String?;
 
     try {
       List<List<dynamic>> rows = [];

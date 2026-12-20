@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../core/widgets/common_widgets.dart';
+import '../../../core/widgets/top_notification.dart';
 
 class ProfilePictureEditor extends StatefulWidget {
   final XFile imageFile;
@@ -117,13 +118,7 @@ class _ProfilePictureEditorState extends State<ProfilePictureEditor> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error cropping image: $e'),
-            backgroundColor: LitColors.coral,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+        AppToast.error(context, 'Error cropping image: $e');
       }
     } finally {
       if (mounted) {
@@ -144,12 +139,13 @@ class _ProfilePictureEditorState extends State<ProfilePictureEditor> {
         backgroundColor: Colors.black,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.close, color: LitColors.bone),
+          icon: const Icon(Icons.close, color: Colors.white),
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
           'Crop Profile Image',
-          style: GoogleFonts.fredoka(color: LitColors.bone, fontWeight: FontWeight.bold),
+          style: GoogleFonts.inter(
+              color: Colors.white, fontWeight: FontWeight.w700),
         ),
         actions: [
           if (_isSaving)
@@ -159,13 +155,14 @@ class _ProfilePictureEditorState extends State<ProfilePictureEditor> {
                 child: SizedBox(
                   width: 20,
                   height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: LitColors.ember),
+                  child: CircularProgressIndicator(
+                      strokeWidth: 2, color: Colors.white),
                 ),
               ),
             )
           else
             IconButton(
-              icon: const Icon(Icons.check, color: LitColors.moss, size: 28),
+              icon: const Icon(Icons.check, color: Color(0xFF10B981), size: 28),
               onPressed: _cropAndSave,
             ),
         ],
@@ -216,9 +213,10 @@ class _ProfilePictureEditorState extends State<ProfilePictureEditor> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
                 decoration: BoxDecoration(
-                  color: LitColors.clay.withValues(alpha: 0.85),
+                  color: const Color(0xFF16161A).withValues(alpha: 0.9),
                   borderRadius: BorderRadius.circular(30),
-                  border: Border.all(color: LitColors.border, width: 1.5),
+                  border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.14), width: 1),
                   boxShadow: const [
                     BoxShadow(color: Colors.black54, blurRadius: 15, offset: Offset(0, 6)),
                   ],
@@ -227,25 +225,25 @@ class _ProfilePictureEditorState extends State<ProfilePictureEditor> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     IconButton(
-                      icon: const Icon(Icons.zoom_in, color: LitColors.bone),
+                      icon: const Icon(Icons.zoom_in, color: Colors.white),
                       onPressed: () => _zoom(1.2),
                       tooltip: 'Zoom In',
                     ),
                     const SizedBox(width: 8),
                     IconButton(
-                      icon: const Icon(Icons.zoom_out, color: LitColors.bone),
+                      icon: const Icon(Icons.zoom_out, color: Colors.white),
                       onPressed: () => _zoom(0.8),
                       tooltip: 'Zoom Out',
                     ),
                     const SizedBox(width: 8),
                     IconButton(
-                      icon: const Icon(Icons.rotate_right, color: LitColors.bone),
+                      icon: const Icon(Icons.rotate_right, color: Colors.white),
                       onPressed: _rotate,
                       tooltip: 'Rotate 90°',
                     ),
                     const SizedBox(width: 8),
                     IconButton(
-                      icon: const Icon(Icons.refresh, color: LitColors.bone),
+                      icon: const Icon(Icons.refresh, color: Colors.white),
                       onPressed: _reset,
                       tooltip: 'Reset',
                     ),

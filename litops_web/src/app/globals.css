@@ -1,0 +1,191 @@
+@import "tailwindcss";
+
+:root {
+  --bg-phone: #F6F6F8;
+  --bg-card: #FFFFFF;
+  --bg-strip: #ECECEF;
+  --bg-subtle: #F2F2F5;
+  --text-primary: #111114;
+  --text-secondary: #646973;
+  --text-muted: #9398A3;
+  --accent-dark: #111114;
+  --accent-dark-fg: #FFFFFF;
+  --border-soft: rgba(17, 17, 20, 0.075);
+  --border-strong: rgba(17, 17, 20, 0.14);
+  --shadow-card: 0 1px 2px rgba(17, 17, 20, 0.03), 0 6px 20px rgba(17, 17, 20, 0.045);
+  --shadow-nav: 0 6px 16px rgba(0, 0, 0, 0.10);
+  --fade-bottom: linear-gradient(to top, rgba(246, 246, 248, 0.12) 0%, rgba(246, 246, 248, 0.03) 55%, rgba(246, 246, 248, 0) 100%);
+  --ios-blue: #111114;
+  --ios-green: #34C759;
+  --ios-red: #FF3B30;
+  --ios-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --green-bg: #ECFDF3;
+  --green-fg: #15803D;
+  --amber-bg: #FFFBEB;
+  --amber-fg: #B45309;
+  --red-bg: #FEF2F2;
+  --red-fg: #DC2626;
+  --blue-bg: #ECECEF;
+  --blue-fg: #111114;
+}
+
+.theme-dark {
+  --bg-phone: #0B0B0D;
+  --bg-card: #16161A;
+  --bg-strip: #1F1F24;
+  --bg-subtle: #1D1D22;
+  --text-primary: #F5F5F7;
+  --text-secondary: #A1A1AA;
+  --text-muted: #71717A;
+  --accent-dark: #F5F5F7;
+  --accent-dark-fg: #111114;
+  --border-soft: rgba(255, 255, 255, 0.085);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 24px rgba(0, 0, 0, 0.32);
+  --shadow-nav: 0 6px 16px rgba(0, 0, 0, 0.38);
+  --fade-bottom: linear-gradient(to top, rgba(11, 11, 13, 0.22) 0%, rgba(11, 11, 13, 0.06) 55%, rgba(11, 11, 13, 0) 100%);
+  --ios-blue: #F5F5F7;
+  --green-bg: rgba(22, 163, 74, 0.16);
+  --green-fg: #4ADE80;
+  --amber-bg: rgba(217, 119, 6, 0.16);
+  --amber-fg: #FBBF24;
+  --red-bg: rgba(220, 38, 38, 0.18);
+  --red-fg: #F87171;
+  --blue-bg: rgba(255, 255, 255, 0.14);
+  --blue-fg: #F5F5F7;
+}
+
+body {
+  font-family: var(--font-inter), 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: var(--bg-phone);
+  color: var(--text-primary);
+  margin: 0;
+  -webkit-font-smoothing: antialiased;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.tracking-tight-pro {
+  letter-spacing: -0.028em;
+}
+
+.surface-card {
+  background: var(--bg-card);
+  border-radius: 22px;
+  box-shadow: var(--shadow-card);
+  border: 1px solid var(--border-soft);
+}
+
+.surface-strip {
+  background: var(--bg-strip);
+  border-radius: 22px;
+  border: 1px solid var(--border-soft);
+  transition: transform 220ms var(--ios-spring), box-shadow 220ms var(--ios-spring), border-color 180ms ease;
+}
+
+.surface-card:active {
+  transform: scale(0.985);
+}
+
+.surface-subtle {
+  background: var(--bg-subtle);
+  border-radius: 15px;
+  border: 1px solid var(--border-soft);
+}
+
+.circle-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  border: 1px solid var(--border-soft);
+  box-shadow: var(--shadow-card);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+  flex-shrink: 0;
+}
+
+.circle-btn:hover {
+  border-color: var(--border-strong);
+}
+
+.circle-btn:active {
+  transform: scale(0.94);
+}
+
+.pill-dark {
+  background: var(--accent-dark);
+  color: var(--accent-dark-fg);
+}
+
+.glass-surface {
+  background: rgba(255, 255, 255, 0.76);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  box-shadow: var(--shadow-nav);
+}
+
+.theme-dark .glass-surface {
+  background: rgba(34, 34, 40, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: var(--shadow-nav);
+}
+
+.status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.status-green {
+  background: var(--green-bg);
+  color: var(--green-fg);
+}
+
+.status-amber {
+  background: var(--amber-bg);
+  color: var(--amber-fg);
+}
+
+.status-red {
+  background: var(--red-bg);
+  color: var(--red-fg);
+}
+
+.status-blue {
+  background: var(--blue-bg);
+  color: var(--blue-fg);
+}
+
+.status-neutral {
+  background: var(--bg-strip);
+  color: var(--text-secondary);
+}
+
+@keyframes iosEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.ios-enter {
+  animation: iosEnter 320ms var(--ios-spring) both;
+}

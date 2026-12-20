@@ -4,6 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/supabase/supabase_config.dart';
 import '../../../core/supabase/supabase_tables.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../../core/theme/theme.dart';
+import '../../../core/widgets/common_widgets.dart';
+import '../../../core/widgets/top_notification.dart';
 
 class DatabaseManagementScreen extends ConsumerWidget {
   const DatabaseManagementScreen({super.key});
@@ -12,65 +15,66 @@ class DatabaseManagementScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final role = ref.watch(currentUserRoleProvider);
     final canReset = role.canResetDatabase;
+    final p = context.palette;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0A0A),
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        title: const Text('Database Management',
-            style: TextStyle(
-                color: Color(0xFFF3ECE2), fontWeight: FontWeight.bold)),
-      ),
+      backgroundColor: p.canvas,
+      appBar: const LitLifeAppBar(title: 'Database Management', showBack: true),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Card(
+          ClayCard(
+            margin: const EdgeInsets.only(bottom: 10),
+            onTap: () => _backupDatabase(context, ref),
             child: ListTile(
-              leading: const Icon(Icons.backup, color: Colors.green),
-              title: const Text('Backup Database'),
-              subtitle: const Text('Create a full backup of student database'),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => _backupDatabase(context, ref),
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.backup, color: p.greenFg),
+              title: Text('Backup Database', style: TextStyle(color: p.textPrimary, fontWeight: FontWeight.w600)),
+              subtitle: Text('Create a full backup of student database', style: TextStyle(color: p.textSecondary, fontSize: 12)),
+              trailing: Icon(Icons.chevron_right, color: p.textMuted),
             ),
           ),
-          const SizedBox(height: 8),
-          Card(
+          ClayCard(
+            margin: const EdgeInsets.only(bottom: 10),
+            onTap: () => _showRestoreDialog(context, ref),
             child: ListTile(
-              leading: const Icon(Icons.restore, color: Colors.blue),
-              title: const Text('Restore from Backup'),
-              subtitle: const Text('Restore student database from a backup'),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => _showRestoreDialog(context, ref),
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.restore, color: p.iosBlue),
+              title: Text('Restore from Backup', style: TextStyle(color: p.textPrimary, fontWeight: FontWeight.w600)),
+              subtitle: Text('Restore student database from a backup', style: TextStyle(color: p.textSecondary, fontSize: 12)),
+              trailing: Icon(Icons.chevron_right, color: p.textMuted),
             ),
           ),
-          const SizedBox(height: 8),
-          Card(
+          ClayCard(
+            margin: const EdgeInsets.only(bottom: 10),
+            onTap: () => _showImportHistory(context),
             child: ListTile(
-              leading: const Icon(Icons.history, color: Colors.orange),
-              title: const Text('Import History'),
-              subtitle: const Text('View past CSV/Excel imports'),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => _showImportHistory(context),
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.history, color: p.amberFg),
+              title: Text('Import History', style: TextStyle(color: p.textPrimary, fontWeight: FontWeight.w600)),
+              subtitle: Text('View past CSV/Excel imports', style: TextStyle(color: p.textSecondary, fontSize: 12)),
+              trailing: Icon(Icons.chevron_right, color: p.textMuted),
             ),
           ),
           if (canReset) ...[
-            const SizedBox(height: 24),
-            const Divider(),
             const SizedBox(height: 16),
-            Card(
-              color: Colors.red.shade50,
+            Divider(color: p.borderSoft),
+            const SizedBox(height: 16),
+            ClayCard(
+              color: p.redBg,
+              borderColor: p.redFg.withValues(alpha: 0.35),
+              onTap: () => _resetDatabase(context, ref),
               child: ListTile(
-                leading: Icon(Icons.delete_forever, color: Colors.red.shade700),
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(Icons.delete_forever, color: p.redFg),
                 title: Text('Reset Student Database',
                     style: TextStyle(
-                        color: Colors.red.shade700,
-                        fontWeight: FontWeight.bold)),
-                subtitle: const Text(
-                    'This will delete ALL student records. Only Student President can perform this action.'),
-                trailing: const Icon(Icons.warning, color: Colors.red),
-                onTap: () => _resetDatabase(context, ref),
+                        color: p.redFg,
+                        fontWeight: FontWeight.w700)),
+                subtitle: Text(
+                    'This will delete ALL student records. Only Student President can perform this action.',
+                    style: TextStyle(color: p.redFg.withValues(alpha: 0.85), fontSize: 12)),
+                trailing: Icon(Icons.warning, color: p.redFg),
               ),
             ),
           ],
@@ -90,8 +94,7 @@ class DatabaseManagementScreen extends ConsumerWidget {
       final list = students as List;
       if (list.isEmpty) {
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-              content: Text('Database is empty, no backup created.')));
+          AppToast.info(context, 'Database is empty, no backup created.');
         }
         return true;
       }
@@ -107,14 +110,12 @@ class DatabaseManagementScreen extends ConsumerWidget {
       });
 
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Backup created: ${list.length} records')));
+        AppToast.success(context, 'Backup created: ${list.length} records');
       }
       return true;
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text('Backup failed: $e'), backgroundColor: Colors.red));
+        AppToast.error(context, 'Backup failed: $e');
       }
       return false;
     }
@@ -179,13 +180,11 @@ class DatabaseManagementScreen extends ConsumerWidget {
       }
       if (context.mounted) {
         Navigator.pop(context);
-        ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Database restored successfully')));
+        AppToast.success(context, 'Database restored successfully');
       }
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text('Restore error: $e'), backgroundColor: Colors.red));
+        AppToast.error(context, 'Restore error: $e');
       }
     }
   }
@@ -264,8 +263,8 @@ class DatabaseManagementScreen extends ConsumerWidget {
             onPressed: () => Navigator.pop(
                 ctx, confirmCtrl.text == 'DELETE STUDENT DATABASE'),
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.white,
-              foregroundColor: const Color(0xFF1A0D05),
+              backgroundColor: context.palette.redFg,
+              foregroundColor: Colors.white,
             ),
             child: const Text('DELETE'),
           ),
@@ -278,9 +277,7 @@ class DatabaseManagementScreen extends ConsumerWidget {
       final backupSuccess = await _backupDatabase(context, ref);
       if (!backupSuccess) {
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-              content: Text('Database reset aborted: backup failed.'),
-              backgroundColor: Colors.red));
+          AppToast.error(context, 'Database reset aborted: backup failed.');
         }
         return;
       }
@@ -291,14 +288,14 @@ class DatabaseManagementScreen extends ConsumerWidget {
             .delete()
             .neq('id', '00000000-0000-0000-0000-000000000000');
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-              content: Text(
-                  'Student database has been reset. A backup was created.')));
+          AppToast.success(
+            context,
+            'Student database has been reset. A backup was created.',
+          );
         }
       } catch (e) {
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-              content: Text('Error: $e'), backgroundColor: Colors.red));
+          AppToast.error(context, 'Error: $e');
         }
       }
     }

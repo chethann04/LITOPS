@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../core/widgets/common_widgets.dart';
+import '../../../core/widgets/top_notification.dart';
+import '../../../core/theme/theme.dart';
 import '../../../core/supabase/supabase_config.dart';
 import '../../../core/supabase/supabase_tables.dart';
 import '../../../core/models/models.dart';
@@ -87,9 +89,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
     if (profile == null) return;
 
     if (_events.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No events available to rate.')),
-      );
+      AppToast.warning(context, 'No events available to rate.');
       return;
     }
 
@@ -102,17 +102,19 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
     final commentCtrl = TextEditingController();
     bool submitting = false;
 
+    final p = context.palette;
     showModalBottomSheet(
       context: context,
       useRootNavigator: true,
       isScrollControlled: true,
-      backgroundColor: LitColors.clay,
+      backgroundColor: p.card,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setS) {
           final r = Responsive(ctx);
+          final bp = ctx.palette;
           return Padding(
             padding: EdgeInsets.only(
               bottom: MediaQuery.of(ctx).viewInsets.bottom + r.bottomSafeArea + 24,
@@ -130,36 +132,36 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                     children: [
                       Text(
                         'Rate this Event',
-                        style: GoogleFonts.fredoka(
+                        style: GoogleFonts.inter(
                           fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                          color: LitColors.bone,
+                          fontWeight: FontWeight.w800,
+                          color: bp.textPrimary,
                         ),
                       ),
-                      IconButton(
-                        icon: const Icon(Icons.close, color: LitColors.ash),
-                        onPressed: () => Navigator.pop(ctx),
+                      CircleIconButton(
+                        icon: Icons.close,
+                        onTap: () => Navigator.pop(ctx),
                       ),
                     ],
                   ),
                   const SizedBox(height: 12),
                   Text(
                     'Select Event',
-                    style: GoogleFonts.plusJakartaSans(color: LitColors.ash, fontSize: 12, fontWeight: FontWeight.bold),
+                    style: GoogleFonts.inter(color: bp.textSecondary, fontSize: 12, fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 6),
                   ClayInsetCard(
                     borderRadius: 14,
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     child: DropdownButtonFormField<Event>(
-                      dropdownColor: LitColors.clay,
+                      dropdownColor: bp.card,
                       initialValue: localSelectedEvent,
-                      style: GoogleFonts.plusJakartaSans(color: LitColors.bone),
+                      style: GoogleFonts.inter(color: bp.textPrimary),
                       decoration: const InputDecoration(border: InputBorder.none),
                       items: _events
                           .map((e) => DropdownMenuItem(
                                 value: e,
-                                child: Text(e.name, style: GoogleFonts.plusJakartaSans(color: LitColors.bone)),
+                                child: Text(e.name, style: GoogleFonts.inter(color: bp.textPrimary)),
                               ))
                           .toList(),
                       onChanged: (v) => setS(() => localSelectedEvent = v),
@@ -186,7 +188,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                   const SizedBox(height: 16),
                   Text(
                     'What did you think?',
-                    style: GoogleFonts.plusJakartaSans(color: LitColors.ash, fontSize: 12, fontWeight: FontWeight.bold),
+                    style: GoogleFonts.inter(color: bp.textSecondary, fontSize: 12, fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 8),
                   Wrap(
@@ -195,11 +197,11 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                     children: availableTags.map((tag) {
                       final isSelected = selectedTags.contains(tag);
                       return ChoiceChip(
-                        label: Text(tag, style: GoogleFonts.plusJakartaSans(color: isSelected ? const Color(0xFF1A0D05) : LitColors.bone)),
+                        label: Text(tag, style: GoogleFonts.inter(color: isSelected ? bp.accentDarkFg : bp.textPrimary, fontWeight: FontWeight.w600)),
                         selected: isSelected,
-                        selectedColor: LitColors.amber,
-                        backgroundColor: LitColors.clay2,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10), side: BorderSide.none),
+                        selectedColor: bp.accentDark,
+                        backgroundColor: bp.subtle,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10), side: BorderSide(color: isSelected ? bp.accentDark : bp.borderSoft)),
                         onSelected: (selected) {
                           setS(() {
                             if (selected) {
@@ -215,7 +217,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                   const SizedBox(height: 16),
                   Text(
                     'Comments (Optional)',
-                    style: GoogleFonts.plusJakartaSans(color: LitColors.ash, fontSize: 12, fontWeight: FontWeight.bold),
+                    style: GoogleFonts.inter(color: bp.textSecondary, fontSize: 12, fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 6),
                   ClayTextField(
@@ -272,12 +274,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                               });
 
                               if (mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text('Feedback submitted! Thank you.'),
-                                    backgroundColor: LitColors.moss,
-                                  ),
-                                );
+                                AppToast.success(context, 'Feedback submitted! Thank you.');
                                 Navigator.pop(ctx);
                                 _loadFeedback(localSelectedEvent!.id);
                               }
@@ -286,23 +283,18 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                               if (errorMsg.contains('duplicate key value violates unique constraint')) {
                                 errorMsg = 'You have already submitted feedback for this event.';
                               }
-                              ScaffoldMessenger.of(ctx).showSnackBar(
-                                SnackBar(
-                                  content: Text(errorMsg),
-                                  backgroundColor: LitColors.coral,
-                                ),
-                              );
+                              AppToast.error(ctx, errorMsg);
                             } finally {
                               setS(() => submitting = false);
                             }
                           },
                     child: submitting
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 20,
                             height: 20,
-                            child: CircularProgressIndicator(color: Color(0xFF1A0D05), strokeWidth: 2),
+                            child: CircularProgressIndicator(color: bp.accentDarkFg, strokeWidth: 2),
                           )
-                        : Text('Submit Feedback', style: GoogleFonts.fredoka(fontWeight: FontWeight.bold)),
+                        : Text('Submit Feedback', style: GoogleFonts.inter(fontWeight: FontWeight.w700)),
                   ),
                 ],
               ),
@@ -318,12 +310,13 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
     required int currentRating,
     required ValueChanged<int> onChanged,
   }) {
+    final p = context.palette;
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(
           label,
-          style: GoogleFonts.plusJakartaSans(color: LitColors.bone, fontSize: 13, fontWeight: FontWeight.w600),
+          style: GoogleFonts.inter(color: p.textPrimary, fontSize: 13, fontWeight: FontWeight.w600),
         ),
         Row(
           children: List.generate(5, (index) {
@@ -332,7 +325,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
             return IconButton(
               icon: Icon(
                 isLit ? Icons.star_rounded : Icons.star_outline_rounded,
-                color: isLit ? LitColors.amber : LitColors.ash,
+                color: isLit ? p.amberFg : p.textMuted,
                 size: 28,
               ),
               onPressed: () => onChanged(starVal),
@@ -345,6 +338,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     final avgQuality = _feedback.isNotEmpty
         ? (_feedback.where((f) => f.eventQuality != null).fold(0, (s, f) => s + (f.eventQuality ?? 0)) /
             _feedback.where((f) => f.eventQuality != null).length)
@@ -361,16 +355,8 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
     final overallAverage = (avgQuality + avgVenue + avgOrg) / 3.0;
 
     return Scaffold(
-      backgroundColor: LitColors.void_,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        title: Text(
-          'Event Feedback',
-          style: GoogleFonts.fredoka(color: LitColors.bone, fontWeight: FontWeight.bold, fontSize: 16),
-        ),
-      ),
+      backgroundColor: p.canvas,
+      appBar: const LitLifeAppBar(title: 'Event Feedback', showBack: true),
       body: Column(
         children: [
           Padding(
@@ -382,10 +368,10 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                 children: [
                   Text(
                     'Select Event',
-                    style: GoogleFonts.fredoka(
+                    style: GoogleFonts.inter(
                       fontSize: 13.5,
-                      fontWeight: FontWeight.bold,
-                      color: LitColors.bone,
+                      fontWeight: FontWeight.w700,
+                      color: p.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -394,15 +380,15 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     child: DropdownButtonFormField<Event>(
                       initialValue: _selectedEvent,
-                      dropdownColor: LitColors.clay,
+                      dropdownColor: p.card,
                       decoration: const InputDecoration(border: InputBorder.none),
                       items: _events
                           .map((e) => DropdownMenuItem(
                                 value: e,
                                 child: Text(
                                   e.name,
-                                  style: GoogleFonts.plusJakartaSans(
-                                    color: LitColors.bone,
+                                  style: GoogleFonts.inter(
+                                    color: p.textPrimary,
                                     fontSize: 13,
                                   ),
                                 ),
@@ -433,15 +419,15 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                           children: [
                             Text(
                               overallAverage > 0 ? overallAverage.toStringAsFixed(1) : 'N/A',
-                              style: GoogleFonts.fredoka(fontSize: 32, fontWeight: FontWeight.bold, color: LitColors.amber),
+                              style: GoogleFonts.inter(fontSize: 32, fontWeight: FontWeight.w800, color: p.amberFg),
                             ),
                             Text(
                               'Average Rating',
-                              style: GoogleFonts.plusJakartaSans(fontSize: 12, fontWeight: FontWeight.w600, color: LitColors.bone),
+                              style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w600, color: p.textPrimary),
                             ),
                             Text(
                               '${_feedback.length} responses',
-                              style: GoogleFonts.plusJakartaSans(fontSize: 10, color: LitColors.ash),
+                              style: GoogleFonts.inter(fontSize: 10.5, color: p.textMuted),
                             ),
                           ],
                         ),
@@ -457,13 +443,13 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                       ],
                     ),
                     const SizedBox(height: 16),
-                    Container(height: 1, color: LitColors.clay3),
+                    Container(height: 1, color: p.borderSoft),
                     const SizedBox(height: 16),
                     Align(
                       alignment: Alignment.centerLeft,
                       child: Text(
                         'Rating Distribution',
-                        style: GoogleFonts.plusJakartaSans(fontSize: 11, fontWeight: FontWeight.bold, color: LitColors.ash),
+                        style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w700, color: p.textMuted),
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -477,7 +463,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                         final double pct = total > 0 ? (count / total) : 0.0;
                         return Column(
                           children: [
-                            Text('$count', style: GoogleFonts.plusJakartaSans(fontSize: 10, color: LitColors.ash)),
+                            Text('$count', style: GoogleFonts.inter(fontSize: 10, color: p.textMuted)),
                             const SizedBox(height: 4),
                             Stack(
                               alignment: Alignment.bottomCenter,
@@ -486,7 +472,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                                   width: 24,
                                   height: 60,
                                   decoration: BoxDecoration(
-                                    color: LitColors.clay,
+                                    color: p.subtle,
                                     borderRadius: BorderRadius.circular(6),
                                   ),
                                 ),
@@ -494,18 +480,14 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                                   width: 24,
                                   height: 60 * pct + 4,
                                   decoration: BoxDecoration(
-                                    gradient: const LinearGradient(
-                                      colors: [LitColors.amber, LitColors.ember],
-                                      begin: Alignment.topCenter,
-                                      end: Alignment.bottomCenter,
-                                    ),
+                                    color: p.iosBlue,
                                     borderRadius: BorderRadius.circular(6),
                                   ),
                                 ),
                               ],
                             ),
                             const SizedBox(height: 6),
-                            Text('$stars★', style: GoogleFonts.plusJakartaSans(fontSize: 11, color: LitColors.ash)),
+                            Text('$stars★', style: GoogleFonts.inter(fontSize: 11, color: p.textSecondary)),
                           ],
                         );
                       }),
@@ -537,20 +519,20 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                               title: Row(
                                 children: [
                                   if (f.eventQuality != null) ...[
-                                    const Icon(Icons.star_rounded, color: LitColors.amber, size: 16),
+                                    Icon(Icons.star_rounded, color: p.amberFg, size: 16),
                                     const SizedBox(width: 4),
                                     Text(
                                       'Quality: ${f.eventQuality}/5',
-                                      style: GoogleFonts.plusJakartaSans(fontSize: 12, fontWeight: FontWeight.bold, color: LitColors.bone),
+                                      style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w700, color: p.textPrimary),
                                     ),
                                   ],
                                   const SizedBox(width: 12),
                                   if (f.venueRating != null) ...[
-                                    const Icon(Icons.location_on_rounded, color: LitColors.ember, size: 14),
+                                    Icon(Icons.location_on_rounded, color: p.iosBlue, size: 14),
                                     const SizedBox(width: 4),
                                     Text(
                                       'Venue: ${f.venueRating}/5',
-                                      style: GoogleFonts.plusJakartaSans(fontSize: 12, color: LitColors.ash),
+                                      style: GoogleFonts.inter(fontSize: 12, color: p.textSecondary),
                                     ),
                                   ],
                                 ],
@@ -560,7 +542,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                                       padding: const EdgeInsets.only(top: 6),
                                       child: Text(
                                         f.comments!,
-                                        style: GoogleFonts.plusJakartaSans(color: LitColors.bone, fontSize: 12.5),
+                                        style: GoogleFonts.inter(color: p.textPrimary, fontSize: 12.5),
                                       ),
                                     )
                                   : null,
@@ -574,18 +556,18 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
       floatingActionButton: Padding(
         padding: EdgeInsets.only(bottom: context.r.bottomSpacing(), right: context.r.w(8)),
         child: ClayButton(
-          width: 140,
+          width: 148,
           height: 48,
           borderRadius: 24,
           onPressed: _showRateEventSheet,
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.star_rate_rounded),
+              const Icon(Icons.star_rate_rounded, size: 18),
               const SizedBox(width: 6),
               Text(
                 'Rate Event',
-                style: GoogleFonts.fredoka(fontWeight: FontWeight.bold),
+                style: GoogleFonts.inter(fontWeight: FontWeight.w700),
               ),
             ],
           ),
@@ -595,6 +577,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
   }
 
   Widget _ratingStatMini(String label, double val) {
+    final p = context.palette;
     return ClayInsetCard(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
       borderRadius: 10,
@@ -602,9 +585,9 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
         children: [
           Text(
             val > 0 ? val.toStringAsFixed(1) : 'N/A',
-            style: GoogleFonts.fredoka(color: LitColors.amber, fontSize: 13, fontWeight: FontWeight.bold),
+            style: GoogleFonts.inter(color: p.amberFg, fontSize: 13, fontWeight: FontWeight.w800),
           ),
-          Text(label, style: GoogleFonts.plusJakartaSans(color: LitColors.ash, fontSize: 9)),
+          Text(label, style: GoogleFonts.inter(color: p.textMuted, fontSize: 9.5)),
         ],
       ),
     );

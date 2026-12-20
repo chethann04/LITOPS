@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../core/widgets/common_widgets.dart';
+import '../../../core/theme/theme.dart';
 import '../../../core/utils/responsive.dart';
 import '../providers/student_providers.dart';
 import '../../admin/providers/admin_providers.dart';
@@ -75,30 +76,78 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
     final roleConfig = ref.watch(roleConfigProvider);
     final bool isSuperAdmin = roleConfig.isSuperAdmin;
 
+    final p = context.palette;
+
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0A0A),
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        title: Text(
-          'Student Database',
-          style: GoogleFonts.fredoka(
-            fontWeight: FontWeight.bold,
-            color: const Color(0xFFF3ECE2),
-            fontSize: r.sp(20),
-          ),
-        ),
+      backgroundColor: p.canvas,
+      appBar: LitLifeAppBar(
+        title: 'Student Database',
+        showBack: true,
         actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh, color: Color(0xFF8C857C)),
-            onPressed: () {
+          CircleIconButton(
+            icon: Icons.refresh_rounded,
+            tooltip: 'Refresh Database',
+            onTap: () {
               ref.invalidate(studentMasterListProvider);
               ref.invalidate(registrationsListProvider);
               ref.invalidate(distinctAcademicYearsProvider);
               ref.invalidate(distinctSectionsProvider);
             },
-            tooltip: 'Refresh Database',
+          ),
+          SizedBox(width: 6),
+          IosMoreButton(
+            tooltip: 'Student Database Actions',
+            quickSegmentsBuilder: (menuCtx) => [
+              IosMenuQuickSegment(
+                icon: _isFilterExpanded
+                    ? Icons.filter_list_off_rounded
+                    : Icons.filter_list_rounded,
+                tooltip: 'Filter',
+                onTap: () =>
+                    setState(() => _isFilterExpanded = !_isFilterExpanded),
+              ),
+              IosMenuQuickSegment(
+                icon: Icons.refresh_rounded,
+                tooltip: 'Sync',
+                onTap: () {
+                  ref.invalidate(studentMasterListProvider);
+                  ref.invalidate(registrationsListProvider);
+                  ref.invalidate(distinctAcademicYearsProvider);
+                  ref.invalidate(distinctSectionsProvider);
+                },
+              ),
+              if (isSuperAdmin)
+                IosMenuQuickSegment(
+                  icon: Icons.storage_rounded,
+                  tooltip: 'Manage',
+                  onTap: () => context.push('/students/manage'),
+                ),
+            ],
+            actionsBuilder: (menuCtx) => [
+              IosMenuAction(
+                label: _isFilterExpanded ? 'Hide Filters' : 'Filter Students',
+                subtitle: 'Branch, year, section & status',
+                icon: Icons.tune_rounded,
+                onTap: () =>
+                    setState(() => _isFilterExpanded = !_isFilterExpanded),
+              ),
+              if (isSuperAdmin)
+                IosMenuAction(
+                  label: 'Database Management',
+                  subtitle: 'Bulk import & archive controls',
+                  icon: Icons.storage_rounded,
+                  hasChevron: true,
+                  onTap: () => context.push('/students/manage'),
+                ),
+              IosMenuAction(
+                label: 'Clear Active Filters',
+                icon: Icons.clear_all_rounded,
+                onTap: () {
+                  _searchCtrl.clear();
+                  ref.read(studentFilterProvider.notifier).reset();
+                },
+              ),
+            ],
           ),
         ],
       ),
@@ -117,16 +166,17 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                           .read(studentFilterProvider.notifier)
                           .setSearchQuery(val.trim());
                     },
-                    style: GoogleFonts.plusJakartaSans(
-                        color: const Color(0xFFF3ECE2), fontSize: 14),
+                    style: GoogleFonts.inter(
+                        color: p.textPrimary, fontSize: 14),
                     decoration: InputDecoration(
                       hintText: 'Search by USN or Name...',
+                      hintStyle: GoogleFonts.inter(color: p.textMuted),
                       prefixIcon:
-                          const Icon(Icons.search, color: Color(0xFF8C857C)),
+                          Icon(Icons.search, color: p.textMuted),
                       suffixIcon: _searchCtrl.text.isNotEmpty
                           ? IconButton(
-                              icon: const Icon(Icons.clear,
-                                  color: Color(0xFF8C857C)),
+                              icon: Icon(Icons.clear,
+                                  color: p.textMuted),
                               onPressed: () {
                                 _searchCtrl.clear();
                                 ref
@@ -136,22 +186,22 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                             )
                           : null,
                       filled: true,
-                      fillColor: const Color(0xFF1D1A18),
+                      fillColor: p.card,
                       contentPadding: const EdgeInsets.symmetric(vertical: 12),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(16),
-                        borderSide: const BorderSide(
-                            color: Color(0xFF262220), width: 1.2),
+                        borderSide: BorderSide(
+                            color: p.borderSoft, width: 1),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(16),
-                        borderSide: const BorderSide(
-                            color: Color(0xFF262220), width: 1.2),
+                        borderSide: BorderSide(
+                            color: p.borderSoft, width: 1),
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(16),
                         borderSide: BorderSide(
-                            color: Theme.of(context).primaryColor, width: 1.2),
+                            color: p.iosBlue, width: 1.4),
                       ),
                     ),
                   ),
@@ -266,14 +316,14 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
           color: _isFilterExpanded
-              ? Theme.of(context).primaryColor.withValues(alpha: 0.1)
-              : const Color(0xFF1D1A18),
+              ? context.palette.blueBg
+              : context.palette.card,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: _isFilterExpanded
-                ? Theme.of(context).primaryColor
-                : const Color(0xFF262220),
-            width: 1.2,
+                ? context.palette.iosBlue
+                : context.palette.borderSoft,
+            width: 1,
           ),
         ),
         child: Stack(
@@ -285,18 +335,18 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                 Icon(
                   _isFilterExpanded ? Icons.filter_list_off : Icons.filter_list,
                   color: _isFilterExpanded
-                      ? Theme.of(context).primaryColor
-                      : const Color(0xFFF3ECE2),
+                      ? context.palette.iosBlue
+                      : context.palette.textPrimary,
                   size: 18,
                 ),
                 const SizedBox(width: 6),
                 Text(
                   'Filters',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: GoogleFonts.inter(
                     color: _isFilterExpanded
-                        ? Theme.of(context).primaryColor
-                        : const Color(0xFFF3ECE2),
-                    fontWeight: FontWeight.bold,
+                        ? context.palette.iosBlue
+                        : context.palette.textPrimary,
+                    fontWeight: FontWeight.w700,
                     fontSize: 12,
                   ),
                 ),
@@ -309,7 +359,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                 child: Container(
                   padding: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
-                    color: Theme.of(context).primaryColor,
+                    color: context.palette.iosBlue,
                     shape: BoxShape.circle,
                   ),
                   constraints:
@@ -317,7 +367,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                   child: Text(
                     activeFilters.toString(),
                     style: const TextStyle(
-                        color: Color(0xFF1A0D05),
+                        color: Colors.white,
                         fontSize: 9,
                         fontWeight: FontWeight.bold),
                     textAlign: TextAlign.center,
@@ -337,6 +387,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
     List<String> academicYears,
     List<String> sections,
   ) {
+    final p = context.palette;
     final List<String> dropdownAcademicYears = ['All'] + academicYears;
     final List<String> dropdownSections = ['All'] + sections;
 
@@ -344,9 +395,10 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF1D1A18),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFF262220), width: 1.2),
+        color: p.card,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: p.borderSoft, width: 1),
+        boxShadow: p.cardShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -356,16 +408,16 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
             children: [
               Text(
                 'Filter Database',
-                style: GoogleFonts.plusJakartaSans(
-                  color: const Color(0xFFF3ECE2),
-                  fontWeight: FontWeight.bold,
+                style: GoogleFonts.inter(
+                  color: p.textPrimary,
+                  fontWeight: FontWeight.w700,
                   fontSize: 14,
                 ),
               ),
               TextButton(
                 onPressed: _resetFilters,
-                child: const Text('Reset All',
-                    style: TextStyle(color: Color(0xFFFF5C5C), fontSize: 12)),
+                child: Text('Reset All',
+                    style: TextStyle(color: p.redFg, fontSize: 12, fontWeight: FontWeight.w600)),
               ),
             ],
           ),
@@ -449,14 +501,15 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
     required List<String> items,
     required ValueChanged<String?> onChanged,
   }) {
+    final p = context.palette;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           label,
-          style: GoogleFonts.plusJakartaSans(
-            color: const Color(0xFF8C857C),
-            fontWeight: FontWeight.bold,
+          style: GoogleFonts.inter(
+            color: p.textMuted,
+            fontWeight: FontWeight.w700,
             fontSize: 11,
           ),
         ),
@@ -465,21 +518,21 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
           initialValue: items.contains(value) ? value : items.first,
           onChanged: onChanged,
           isExpanded: true,
-          style: GoogleFonts.plusJakartaSans(
-              color: const Color(0xFFF3ECE2), fontSize: 13),
-          dropdownColor: const Color(0xFF1D1A18),
+          style: GoogleFonts.inter(
+              color: p.textPrimary, fontSize: 13),
+          dropdownColor: p.card,
           decoration: InputDecoration(
             contentPadding:
                 const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             filled: true,
-            fillColor: const Color(0xFF131110),
+            fillColor: p.subtle,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: Color(0xFF262220)),
+              borderSide: BorderSide(color: p.borderSoft),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: Color(0xFF262220)),
+              borderSide: BorderSide(color: p.borderSoft),
             ),
           ),
           items: items.map((i) {
@@ -494,6 +547,7 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
   }
 
   Widget _buildResultsSummaryBanner(StudentFilterState filters) {
+    final p = context.palette;
     final List<String> activeLabels = [];
     if (filters.academicYear != 'All') activeLabels.add(filters.academicYear);
     if (filters.department != 'All') activeLabels.add(filters.department);
@@ -512,9 +566,9 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       decoration: BoxDecoration(
-        color: const Color(0xFF131110),
+        color: p.strip,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFF262220)),
+        border: Border.all(color: p.borderSoft),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -524,9 +578,9 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
             children: [
               Text(
                 'Student Database Cohort',
-                style: GoogleFonts.plusJakartaSans(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
+                style: GoogleFonts.inter(
+                  color: p.textPrimary,
+                  fontWeight: FontWeight.w700,
                   fontSize: 13,
                 ),
               ),
@@ -538,12 +592,12 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                     minimumSize: Size.zero,
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
-                  child: const Text(
+                  child: Text(
                     'Clear Filters',
                     style: TextStyle(
-                        color: Color(0xFFFF5C5C),
+                        color: p.redFg,
                         fontSize: 11,
-                        fontWeight: FontWeight.bold),
+                        fontWeight: FontWeight.w700),
                   ),
                 ),
             ],
@@ -552,8 +606,8 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
             const SizedBox(height: 4),
             Text(
               showingText,
-              style: GoogleFonts.plusJakartaSans(
-                color: const Color(0xFF8C857C),
+              style: GoogleFonts.inter(
+                color: p.textSecondary,
                 fontSize: 11,
                 fontWeight: FontWeight.w500,
               ),
@@ -566,38 +620,39 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
 
   Widget _buildStudentCard(Student s, bool isRegistered, bool isHistorical,
       bool isSuperAdmin, Responsive r) {
+    final p = context.palette;
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: const Color(0xFF1D1A18),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFF262220), width: 1.2),
+        color: p.card,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: p.borderSoft, width: 1),
+        boxShadow: p.cardShadow,
       ),
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(22),
         child: InkWell(
           onTap: () => context.push('/students/${s.id}'),
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(22),
           child: Padding(
             padding: const EdgeInsets.all(16.0),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 CircleAvatar(
-                  radius: 24,
-                  backgroundColor:
-                      Theme.of(context).primaryColor.withValues(alpha: 0.1),
+                  radius: 22,
+                  backgroundColor: p.blueBg,
                   child: Text(
                     s.name.isNotEmpty ? s.name[0].toUpperCase() : '?',
-                    style: GoogleFonts.plusJakartaSans(
-                      color: Theme.of(context).primaryColor,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
+                    style: GoogleFonts.inter(
+                      color: p.blueFg,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 15,
                     ),
                   ),
                 ),
-                const SizedBox(width: 16),
+                const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -608,9 +663,9 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                           Expanded(
                             child: Text(
                               s.name,
-                              style: GoogleFonts.plusJakartaSans(
-                                color: const Color(0xFFF3ECE2),
-                                fontWeight: FontWeight.bold,
+                              style: GoogleFonts.inter(
+                                color: p.textPrimary,
+                                fontWeight: FontWeight.w700,
                                 fontSize: 14,
                               ),
                               maxLines: 1,
@@ -624,16 +679,17 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                       const SizedBox(height: 4),
                       Text(
                         '${s.usn} • ${s.branch} • Year ${s.year}',
-                        style: GoogleFonts.plusJakartaSans(
-                          color: const Color(0xFF8C857C),
+                        style: GoogleFonts.inter(
+                          color: p.textSecondary,
                           fontSize: 12,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         'Academic Year: ${s.academicYear ?? 'N/A'} • Sec ${s.section ?? 'N/A'}',
-                        style: GoogleFonts.plusJakartaSans(
-                          color: const Color(0xFF8C857C),
+                        style: GoogleFonts.inter(
+                          color: p.textMuted,
                           fontSize: 11,
                           fontWeight: FontWeight.w500,
                         ),
@@ -646,16 +702,16 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                           Row(
                             children: [
                               if (s.phone != null && s.phone!.isNotEmpty)
-                                const Padding(
-                                  padding: EdgeInsets.only(left: 8.0),
+                                Padding(
+                                  padding: const EdgeInsets.only(left: 8.0),
                                   child: Icon(Icons.phone_outlined,
-                                      size: 14, color: Color(0xFF8C857C)),
+                                      size: 14, color: p.textMuted),
                                 ),
                               if (s.email != null && s.email!.isNotEmpty)
-                                const Padding(
-                                  padding: EdgeInsets.only(left: 8.0),
+                                Padding(
+                                  padding: const EdgeInsets.only(left: 8.0),
                                   child: Icon(Icons.mail_outline,
-                                      size: 14, color: Color(0xFF8C857C)),
+                                      size: 14, color: p.textMuted),
                                 ),
                             ],
                           ),
@@ -665,8 +721,8 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                const Icon(Icons.chevron_right,
-                    color: Color(0xFF8C857C), size: 20),
+                Icon(Icons.chevron_right,
+                    color: p.textMuted, size: 20),
               ],
             ),
           ),
@@ -676,17 +732,16 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
   }
 
   Widget _buildStatusChip(bool isReg) {
+    final p = context.palette;
+    final fg = isReg ? p.greenFg : p.redFg;
+    final bg = isReg ? p.greenBg : p.redBg;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: isReg
-            ? const Color(0xFF6FAE8F).withValues(alpha: 0.15)
-            : const Color(0xFFFF5C5C).withValues(alpha: 0.15),
+        color: bg,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
-          color: isReg
-              ? const Color(0xFF6FAE8F).withValues(alpha: 0.3)
-              : const Color(0xFFFF5C5C).withValues(alpha: 0.3),
+          color: fg.withValues(alpha: 0.25),
         ),
       ),
       child: Row(
@@ -696,17 +751,17 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
             width: 6,
             height: 6,
             decoration: BoxDecoration(
-              color: isReg ? const Color(0xFF6FAE8F) : const Color(0xFFFF5C5C),
+              color: fg,
               shape: BoxShape.circle,
             ),
           ),
           const SizedBox(width: 6),
           Text(
             isReg ? 'Registered' : 'Not Registered',
-            style: GoogleFonts.plusJakartaSans(
-              color: isReg ? const Color(0xFF6FAE8F) : const Color(0xFFFF5C5C),
+            style: GoogleFonts.inter(
+              color: fg,
               fontSize: 10,
-              fontWeight: FontWeight.bold,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ],
@@ -715,32 +770,31 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
   }
 
   Widget _buildSourceBadge(bool isHistorical) {
+    final p = context.palette;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
-        color: !isHistorical
-            ? const Color(0xFFFFB14D).withValues(alpha: 0.1)
-            : const Color(0xFF8C857C).withValues(alpha: 0.1),
+        color: !isHistorical ? p.blueBg : p.subtle,
         borderRadius: BorderRadius.circular(6),
         border: Border.all(
           color: !isHistorical
-              ? const Color(0xFFFFB14D).withValues(alpha: 0.3)
-              : const Color(0xFF8C857C).withValues(alpha: 0.3),
+              ? p.iosBlue.withValues(alpha: 0.25)
+              : p.borderSoft,
         ),
       ),
       child: Text(
         !isHistorical ? 'Current' : 'Historical',
-        style: GoogleFonts.plusJakartaSans(
-          color:
-              !isHistorical ? const Color(0xFFFFB14D) : const Color(0xFF8C857C),
-          fontSize: 9,
-          fontWeight: FontWeight.bold,
+        style: GoogleFonts.inter(
+          color: !isHistorical ? p.blueFg : p.textMuted,
+          fontSize: 9.5,
+          fontWeight: FontWeight.w700,
         ),
       ),
     );
   }
 
   Widget _buildPaginationFooter(StudentFilterState filters, int totalCount) {
+    final p = context.palette;
     final fromIndex = (filters.page - 1) * filters.pageSize + 1;
     final toIndex = (fromIndex + filters.pageSize - 1) > totalCount
         ? totalCount
@@ -752,11 +806,11 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: const Color(0xFF1D1A18),
-        borderRadius: BorderRadius.circular(16),
+        color: p.card,
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: const Color(0xFF262220),
-          width: 1.2,
+          color: p.borderSoft,
+          width: 1,
         ),
       ),
       child: Row(
@@ -766,10 +820,10 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
             totalCount == 0
                 ? 'Showing 0 students'
                 : 'Showing $fromIndex-$toIndex of $totalCount',
-            style: GoogleFonts.plusJakartaSans(
-                color: const Color(0xFF8C857C),
+            style: GoogleFonts.inter(
+                color: p.textSecondary,
                 fontSize: 11,
-                fontWeight: FontWeight.bold),
+                fontWeight: FontWeight.w700),
           ),
           Row(
             mainAxisSize: MainAxisSize.min,
@@ -783,8 +837,8 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                 style: OutlinedButton.styleFrom(
                   side: BorderSide(
                       color: hasPrevious
-                          ? Theme.of(context).primaryColor
-                          : const Color(0xFF262220)),
+                          ? p.iosBlue
+                          : p.borderSoft),
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(8)),
                   padding:
@@ -793,8 +847,8 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                 child: Text('Prev',
                     style: TextStyle(
                         color: hasPrevious
-                            ? Theme.of(context).primaryColor
-                            : Colors.grey,
+                            ? p.iosBlue
+                            : p.textMuted,
                         fontSize: 11)),
               ),
               const SizedBox(width: 8),
@@ -807,8 +861,8 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                 style: OutlinedButton.styleFrom(
                   side: BorderSide(
                       color: hasNext
-                          ? Theme.of(context).primaryColor
-                          : const Color(0xFF262220)),
+                          ? p.iosBlue
+                          : p.borderSoft),
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(8)),
                   padding:
@@ -817,8 +871,8 @@ class _StudentListScreenState extends ConsumerState<StudentListScreen> {
                 child: Text('Next',
                     style: TextStyle(
                         color: hasNext
-                            ? Theme.of(context).primaryColor
-                            : Colors.grey,
+                            ? p.iosBlue
+                            : p.textMuted,
                         fontSize: 11)),
               ),
             ],

@@ -56,7 +56,6 @@ class AuthNotifier extends StateNotifier<AuthState> {
   final AuthRepository _authRepository;
   StreamSubscription? _authSubscription;
   StreamSubscription<List<Map<String, dynamic>>>? _profileSubscription;
-  final Ref _ref;
   static const _secureStorage = FlutterSecureStorage();
 
   // Super Admin credentials (real Supabase account - change these later)
@@ -72,7 +71,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
   String? _loadingProfileId;
 
-  AuthNotifier(this._authRepository, this._ref) : super(const AuthState()) {
+  AuthNotifier(this._authRepository, [Ref? _]) : super(const AuthState()) {
     _initialize();
   }
 

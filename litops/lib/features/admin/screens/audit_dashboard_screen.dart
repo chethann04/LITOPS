@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../../core/models/models.dart';
+import '../../../core/theme/theme.dart';
 import '../../../core/widgets/common_widgets.dart';
 import '../providers/admin_providers.dart';
 
@@ -34,15 +35,11 @@ class _AuditDashboardScreenState extends ConsumerState<AuditDashboardScreen> {
   @override
   Widget build(BuildContext context) {
     final auditLogsAsync = ref.watch(auditLogsProvider);
+    final p = context.palette;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Governance Audit Logs'),
-        backgroundColor: const Color(0xFF0A0A0A),
-        foregroundColor: const Color(0xFFF3ECE2),
-        elevation: 0,
-      ),
-      backgroundColor: const Color(0xFF0A0A0A),
+      appBar: const LitLifeAppBar(title: 'Governance Audit Logs', showBack: true),
+      backgroundColor: p.canvas,
       body: Column(
         children: [
           // Filter section
@@ -91,24 +88,32 @@ class _AuditDashboardScreenState extends ConsumerState<AuditDashboardScreen> {
   }
 
   Widget _buildFilters() {
+    final p = context.palette;
     return Container(
       padding: const EdgeInsets.all(16.0),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.02),
-        border: Border(bottom: BorderSide(color: Colors.white.withValues(alpha: 0.05))),
+        color: p.card,
+        border: Border(bottom: BorderSide(color: p.borderSoft)),
       ),
       child: Column(
         children: [
           // Search input
           TextField(
-            style: const TextStyle(color: Colors.white),
+            style: TextStyle(color: p.textPrimary),
             decoration: InputDecoration(
               hintText: 'Search by operator email...',
-              hintStyle: TextStyle(color: Colors.white.withValues(alpha: 0.4)),
-              prefixIcon: const Icon(Icons.search, color: Colors.white54),
+              hintStyle: TextStyle(color: p.textMuted),
+              prefixIcon: Icon(Icons.search, color: p.textSecondary),
               filled: true,
-              fillColor: Colors.white.withValues(alpha: 0.04),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+              fillColor: p.subtle,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide(color: p.borderSoft),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide(color: p.borderSoft),
+              ),
               contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             ),
             onChanged: (val) {
@@ -126,14 +131,15 @@ class _AuditDashboardScreenState extends ConsumerState<AuditDashboardScreen> {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.04),
-                    borderRadius: BorderRadius.circular(10),
+                    color: p.subtle,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: p.borderSoft),
                   ),
                   child: DropdownButtonHideUnderline(
                     child: DropdownButton<String>(
                       value: _actionFilter,
-                      dropdownColor: const Color(0xFF131324),
-                      style: const TextStyle(color: Colors.white),
+                      dropdownColor: p.card,
+                      style: TextStyle(color: p.textPrimary),
                       isExpanded: true,
                       onChanged: (val) {
                         if (val != null) setState(() => _actionFilter = val);
@@ -150,14 +156,15 @@ class _AuditDashboardScreenState extends ConsumerState<AuditDashboardScreen> {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.04),
-                    borderRadius: BorderRadius.circular(10),
+                    color: p.subtle,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: p.borderSoft),
                   ),
                   child: DropdownButtonHideUnderline(
                     child: DropdownButton<String>(
                       value: _entityFilter,
-                      dropdownColor: const Color(0xFF131324),
-                      style: const TextStyle(color: Colors.white, fontSize: 13),
+                      dropdownColor: p.card,
+                      style: TextStyle(color: p.textPrimary, fontSize: 13),
                       isExpanded: true,
                       onChanged: (val) {
                         if (val != null) setState(() => _entityFilter = val);
@@ -183,6 +190,7 @@ class _AuditDashboardScreenState extends ConsumerState<AuditDashboardScreen> {
   }
 
   Widget _buildAuditCard(AuditExtended log) {
+    final p = context.palette;
     final dateStr = DateFormat('MMM d, h:mm:ss a').format(log.createdAt);
 
     IconData actionIcon;
@@ -190,36 +198,37 @@ class _AuditDashboardScreenState extends ConsumerState<AuditDashboardScreen> {
     switch (log.action.toUpperCase()) {
       case 'CREATE':
         actionIcon = Icons.add_circle_outline_rounded;
-        iconColor = const Color(0xFF10B981);
+        iconColor = p.greenFg;
         break;
       case 'UPDATE':
         actionIcon = Icons.edit_note_rounded;
-        iconColor = const Color(0xFF3B82F6);
+        iconColor = p.iosBlue;
         break;
       case 'DELETE':
         actionIcon = Icons.remove_circle_outline_rounded;
-        iconColor = const Color(0xFFEF4444);
+        iconColor = p.redFg;
         break;
       default:
         actionIcon = Icons.history_rounded;
-        iconColor = Colors.grey;
+        iconColor = p.textSecondary;
     }
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.03),
-        borderRadius: BorderRadius.circular(20),
+        color: p.card,
+        borderRadius: BorderRadius.circular(22),
         border: Border.all(
-          color: Colors.white.withValues(alpha: 0.05),
+          color: p.borderSoft,
           width: 1,
         ),
+        boxShadow: p.cardShadow,
       ),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
           onTap: () => _showAuditDetails(log),
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(22),
           child: Padding(
             padding: const EdgeInsets.all(16.0),
             child: Row(
@@ -228,12 +237,12 @@ class _AuditDashboardScreenState extends ConsumerState<AuditDashboardScreen> {
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: iconColor.withValues(alpha: 0.15),
+                    color: iconColor.withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Icon(actionIcon, color: iconColor, size: 20),
                 ),
-                const SizedBox(width: 16),
+                const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -241,19 +250,23 @@ class _AuditDashboardScreenState extends ConsumerState<AuditDashboardScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(
-                            '${log.action} ${log.entityType.toUpperCase()}',
-                            style: GoogleFonts.plusJakartaSans(
-                              color: Colors.white,
-                              fontSize: 13,
-                              fontWeight: FontWeight.bold,
+                          Expanded(
+                            child: Text(
+                              '${log.action} ${log.entityType.toUpperCase()}',
+                              style: GoogleFonts.inter(
+                                color: p.textPrimary,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                              ),
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
+                          const SizedBox(width: 8),
                           Text(
                             dateStr,
-                            style: GoogleFonts.plusJakartaSans(
-                              color: Colors.white38,
-                              fontSize: 10,
+                            style: GoogleFonts.inter(
+                              color: p.textMuted,
+                              fontSize: 10.5,
                             ),
                           ),
                         ],
@@ -261,17 +274,17 @@ class _AuditDashboardScreenState extends ConsumerState<AuditDashboardScreen> {
                       const SizedBox(height: 6),
                       Text(
                         'Operator: ${log.userEmail ?? "System Trigger"}',
-                        style: GoogleFonts.plusJakartaSans(
-                          color: const Color(0xFF6366F1),
-                          fontSize: 11,
-                          fontWeight: FontWeight.w500,
+                        style: GoogleFonts.inter(
+                          color: p.iosBlue,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         'Entity ID: ${log.entityId ?? "N/A"}',
-                        style: GoogleFonts.plusJakartaSans(
-                          color: Colors.white.withValues(alpha: 0.5),
+                        style: GoogleFonts.inter(
+                          color: p.textSecondary,
                           fontSize: 11,
                         ),
                       ),
@@ -287,17 +300,22 @@ class _AuditDashboardScreenState extends ConsumerState<AuditDashboardScreen> {
   }
 
   void _showAuditDetails(AuditExtended log) {
+    final p = context.palette;
     showDialog(
       context: context,
       builder: (context) {
         return AlertDialog(
-          backgroundColor: const Color(0xFF131324),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+          backgroundColor: p.card,
+          surfaceTintColor: Colors.transparent,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(22),
+            side: BorderSide(color: p.borderSoft),
+          ),
           title: Text(
             'Audit Log Metadata',
-            style: GoogleFonts.plusJakartaSans(
-              color: Colors.white,
-              fontWeight: FontWeight.bold,
+            style: GoogleFonts.inter(
+              color: p.textPrimary,
+              fontWeight: FontWeight.w800,
             ),
           ),
           content: SizedBox(
@@ -313,26 +331,20 @@ class _AuditDashboardScreenState extends ConsumerState<AuditDashboardScreen> {
                 if (log.deviceInfo != null) _buildMetadataRow('Device Info', log.deviceInfo!),
                 const SizedBox(height: 16),
                 
-                // Diff Values
+                // Diff Values (Old red chip / New green chip matching prototype)
                 if (log.previousValue != null) ...[
-                  const Divider(color: Colors.white24),
+                  Divider(color: p.borderSoft),
                   const SizedBox(height: 8),
-                  const Text(
-                    'Previous State',
-                    style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold, fontSize: 13),
-                  ),
+                  StatusChip(label: 'OLD STATE', color: p.redFg),
                   const SizedBox(height: 6),
-                  _buildJsonBlock(log.previousValue!),
+                  _buildJsonBlock(log.previousValue!, bg: p.redBg, fg: p.redFg),
                 ],
                 if (log.newValue != null) ...[
-                  const Divider(color: Colors.white24),
+                  Divider(color: p.borderSoft),
                   const SizedBox(height: 8),
-                  const Text(
-                    'New State',
-                    style: TextStyle(color: Colors.greenAccent, fontWeight: FontWeight.bold, fontSize: 13),
-                  ),
+                  StatusChip(label: 'NEW STATE', color: p.greenFg),
                   const SizedBox(height: 6),
-                  _buildJsonBlock(log.newValue!),
+                  _buildJsonBlock(log.newValue!, bg: p.greenBg, fg: p.greenFg),
                 ],
               ],
             ),
@@ -340,7 +352,7 @@ class _AuditDashboardScreenState extends ConsumerState<AuditDashboardScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Close', style: TextStyle(color: Colors.white70)),
+              child: Text('Close', style: TextStyle(color: p.textSecondary)),
             ),
           ],
         );
@@ -349,6 +361,7 @@ class _AuditDashboardScreenState extends ConsumerState<AuditDashboardScreen> {
   }
 
   Widget _buildMetadataRow(String key, String val) {
+    final p = context.palette;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4.0),
       child: Row(
@@ -358,13 +371,13 @@ class _AuditDashboardScreenState extends ConsumerState<AuditDashboardScreen> {
             width: 100,
             child: Text(
               '$key:',
-              style: const TextStyle(color: Colors.white54, fontSize: 12, fontWeight: FontWeight.w600),
+              style: TextStyle(color: p.textMuted, fontSize: 12, fontWeight: FontWeight.w600),
             ),
           ),
           Expanded(
             child: Text(
               val,
-              style: const TextStyle(color: Colors.white, fontSize: 12),
+              style: TextStyle(color: p.textPrimary, fontSize: 12),
             ),
           ),
         ],
@@ -372,7 +385,8 @@ class _AuditDashboardScreenState extends ConsumerState<AuditDashboardScreen> {
     );
   }
 
-  Widget _buildJsonBlock(Map<String, dynamic> data) {
+  Widget _buildJsonBlock(Map<String, dynamic> data, {Color? bg, Color? fg}) {
+    final p = context.palette;
     const encoder = JsonEncoder.withIndent('  ');
     final formatted = encoder.convert(data);
 
@@ -380,14 +394,16 @@ class _AuditDashboardScreenState extends ConsumerState<AuditDashboardScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.3),
+        color: bg ?? p.subtle,
         borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: (fg ?? p.borderSoft).withValues(alpha: 0.2)),
       ),
       child: Text(
         formatted,
-        style: GoogleFonts.firaCode(
-          color: Colors.white70,
-          fontSize: 10,
+        style: GoogleFonts.inter(
+          color: fg ?? p.textPrimary,
+          fontSize: 10.5,
+          fontFeatures: const [FontFeature.tabularFigures()],
         ),
       ),
     );

@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/models/models.dart';
 import '../../../core/enums/enums.dart';
 import '../../../core/widgets/common_widgets.dart';
+import '../../../core/widgets/top_notification.dart';
+import '../../../core/theme/theme.dart';
 import '../../../core/supabase/supabase_config.dart';
 import '../../../core/supabase/supabase_tables.dart';
 import '../../../core/utils/app_utils.dart';
@@ -57,9 +59,7 @@ class _AppealsScreenState extends ConsumerState<AppealsScreen> {
     if (!mounted) return;
 
     if (events.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No events found to raise an appeal for.')),
-      );
+      AppToast.warning(context, 'No events found to raise an appeal for.');
       return;
     }
 
@@ -68,17 +68,19 @@ class _AppealsScreenState extends ConsumerState<AppealsScreen> {
     final descCtrl = TextEditingController();
     bool submitting = false;
 
+    final p = context.palette;
     showModalBottomSheet(
       context: context,
       useRootNavigator: true,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF1D1A18), // clay
+      backgroundColor: p.card,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setS) {
           final r = Responsive(ctx);
+          final bp = ctx.palette;
           return Padding(
             padding: EdgeInsets.only(
               bottom: MediaQuery.of(ctx).viewInsets.bottom + r.bottomSafeArea + 24,
@@ -93,34 +95,33 @@ class _AppealsScreenState extends ConsumerState<AppealsScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
+                    Text(
                       'Raise an Appeal',
                       style: TextStyle(
-                        fontFamily: 'Fredoka',
                         fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFFF3ECE2), // bone
+                        fontWeight: FontWeight.w800,
+                        color: bp.textPrimary,
                       ),
                     ),
-                    IconButton(
-                      icon: const Icon(Icons.close, color: Color(0xFF8C857C)),
-                      onPressed: () => Navigator.pop(ctx),
+                    CircleIconButton(
+                      icon: Icons.close,
+                      onTap: () => Navigator.pop(ctx),
                     ),
                   ],
                 ),
                 const SizedBox(height: 16),
-                const Text(
+                Text(
                   'Event',
-                  style: TextStyle(color: Color(0xFF8C857C), fontSize: 12, fontWeight: FontWeight.bold),
+                  style: TextStyle(color: bp.textSecondary, fontSize: 12, fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 6),
                 DropdownButtonFormField<Map<String, dynamic>>(
-                  dropdownColor: const Color(0xFF262220), // clay-2
+                  dropdownColor: bp.card,
                   initialValue: selectedEvent,
-                  style: const TextStyle(color: Color(0xFFF3ECE2)),
-                  decoration: const InputDecoration(
-                    fillColor: Color(0xFF262220),
-                    contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  style: TextStyle(color: bp.textPrimary),
+                  decoration: InputDecoration(
+                    fillColor: bp.subtle,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   ),
                   items: events
                       .map((e) => DropdownMenuItem(
@@ -131,18 +132,18 @@ class _AppealsScreenState extends ConsumerState<AppealsScreen> {
                   onChanged: (v) => setS(() => selectedEvent = v),
                 ),
                 const SizedBox(height: 16),
-                const Text(
+                Text(
                   'Appeal Type',
-                  style: TextStyle(color: Color(0xFF8C857C), fontSize: 12, fontWeight: FontWeight.bold),
+                  style: TextStyle(color: bp.textSecondary, fontSize: 12, fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 6),
                 DropdownButtonFormField<AppealType>(
-                  dropdownColor: const Color(0xFF262220),
+                  dropdownColor: bp.card,
                   initialValue: selectedType,
-                  style: const TextStyle(color: Color(0xFFF3ECE2)),
-                  decoration: const InputDecoration(
-                    fillColor: Color(0xFF262220),
-                    contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  style: TextStyle(color: bp.textPrimary),
+                  decoration: InputDecoration(
+                    fillColor: bp.subtle,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   ),
                   items: AppealType.values
                       .map((t) => DropdownMenuItem(
@@ -153,19 +154,19 @@ class _AppealsScreenState extends ConsumerState<AppealsScreen> {
                   onChanged: (v) => setS(() => selectedType = v!),
                 ),
                 const SizedBox(height: 16),
-                const Text(
+                Text(
                   'Describe the Issue',
-                  style: TextStyle(color: Color(0xFF8C857C), fontSize: 12, fontWeight: FontWeight.bold),
+                  style: TextStyle(color: bp.textSecondary, fontSize: 12, fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 6),
                 TextField(
                   controller: descCtrl,
                   maxLines: 3,
-                  style: const TextStyle(color: Color(0xFFF3ECE2)),
-                  decoration: const InputDecoration(
-                    fillColor: Color(0xFF262220),
+                  style: TextStyle(color: bp.textPrimary),
+                  decoration: InputDecoration(
+                    fillColor: bp.subtle,
                     hintText: 'Enter details of the dispute or issue...',
-                    hintStyle: TextStyle(color: Color(0xFF8C857C)),
+                    hintStyle: TextStyle(color: bp.textMuted),
                   ),
                 ),
                 const SizedBox(height: 24),
@@ -173,8 +174,8 @@ class _AppealsScreenState extends ConsumerState<AppealsScreen> {
                   width: double.infinity,
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFFF6A2C), // ember
-                      foregroundColor: const Color(0xFF1A0D05),
+                      backgroundColor: bp.accentDark,
+                      foregroundColor: bp.accentDarkFg,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16),
                       ),
@@ -183,9 +184,7 @@ class _AppealsScreenState extends ConsumerState<AppealsScreen> {
                         ? null
                         : () async {
                             if (selectedEvent == null || descCtrl.text.trim().isEmpty) {
-                              ScaffoldMessenger.of(ctx).showSnackBar(
-                                const SnackBar(content: Text('Please select an event and describe the issue')),
-                              );
+                              AppToast.warning(ctx, 'Please select an event and describe the issue');
                               return;
                             }
                             setS(() => submitting = true);
@@ -229,22 +228,12 @@ class _AppealsScreenState extends ConsumerState<AppealsScreen> {
                               });
 
                               if (mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text('Appeal raised successfully!'),
-                                    backgroundColor: Colors.green,
-                                  ),
-                                );
+                                AppToast.success(context, 'Appeal raised successfully!');
                                 Navigator.pop(ctx);
                                 _loadAppeals();
                               }
                             } catch (e) {
-                              ScaffoldMessenger.of(ctx).showSnackBar(
-                                SnackBar(
-                                  content: Text('Submission error: $e'),
-                                  backgroundColor: Colors.red,
-                                ),
-                              );
+                              AppToast.error(ctx, 'Submission error: $e');
                             } finally {
                               setS(() => submitting = false);
                             }
@@ -253,7 +242,7 @@ class _AppealsScreenState extends ConsumerState<AppealsScreen> {
                         ? const SizedBox(
                             width: 20,
                             height: 20,
-                            child: CircularProgressIndicator(color: Color(0xFF1A0D05), strokeWidth: 2),
+                            child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
                           )
                         : const Text('Submit Appeal', style: TextStyle(fontWeight: FontWeight.bold)),
                   ),
@@ -269,14 +258,10 @@ class _AppealsScreenState extends ConsumerState<AppealsScreen> {
   @override
   Widget build(BuildContext context) {
     final role = ref.watch(currentUserRoleProvider);
+    final p = context.palette;
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0A0A),
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        title: const Text('Appeals & Protests', style: TextStyle(color: Color(0xFFF3ECE2), fontWeight: FontWeight.bold)),
-      ),
+      backgroundColor: p.canvas,
+      appBar: const LitLifeAppBar(title: 'Appeals & Protests', showBack: true),
       body: _loading
           ? const LoadingView()
           : _appeals.isEmpty
@@ -285,7 +270,10 @@ class _AppealsScreenState extends ConsumerState<AppealsScreen> {
                   title: 'No appeals found',
                   subtitle: 'Have a dispute? Raise an appeal below.',
                   action: ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFFF6A2C)),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: p.accentDark,
+                      foregroundColor: p.accentDarkFg,
+                    ),
                     onPressed: _showRaiseAppealSheet,
                     icon: const Icon(Icons.add_alert_rounded),
                     label: const Text('Raise an Appeal'),
@@ -301,46 +289,47 @@ class _AppealsScreenState extends ConsumerState<AppealsScreen> {
                           itemCount: _appeals.length,
                           itemBuilder: (ctx, i) {
                             final a = _appeals[i];
-                            return Card(
+                            return ClayCard(
                               margin: const EdgeInsets.only(bottom: 12),
-                              child: Padding(
-                                padding: const EdgeInsets.all(12),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
+                              padding: const EdgeInsets.all(14),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      StatusChip(label: a.status.label),
+                                      const SizedBox(width: 8),
+                                      Text(a.appealType.label, style: TextStyle(color: p.textPrimary, fontWeight: FontWeight.w700)),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(a.description, style: TextStyle(color: p.textPrimary)),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    AppUtils.formatTimeAgo(a.submittedAt),
+                                    style: TextStyle(fontSize: 12, color: p.textMuted),
+                                  ),
+                                  if (role.canViewAppeals && a.status != AppealStatus.resolved) ...[
+                                    const SizedBox(height: 10),
                                     Row(
                                       children: [
-                                        StatusChip(label: a.status.label),
+                                        ElevatedButton(
+                                          onPressed: () => _updateStatus(a, AppealStatus.underReview),
+                                          child: const Text('Review'),
+                                        ),
                                         const SizedBox(width: 8),
-                                        Text(a.appealType.label, style: const TextStyle(fontWeight: FontWeight.bold)),
+                                        ElevatedButton(
+                                          onPressed: () => _updateStatus(a, AppealStatus.resolved),
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor: p.greenFg,
+                                            foregroundColor: Colors.white,
+                                          ),
+                                          child: const Text('Resolve'),
+                                        ),
                                       ],
                                     ),
-                                    const SizedBox(height: 8),
-                                    Text(a.description),
-                                    const SizedBox(height: 8),
-                                    Text(
-                                      AppUtils.formatTimeAgo(a.submittedAt),
-                                      style: const TextStyle(fontSize: 12, color: Colors.grey),
-                                    ),
-                                    if (role.canViewAppeals && a.status != AppealStatus.resolved) ...[
-                                      const SizedBox(height: 8),
-                                      Row(
-                                        children: [
-                                          ElevatedButton(
-                                            onPressed: () => _updateStatus(a, AppealStatus.underReview),
-                                            child: const Text('Review'),
-                                          ),
-                                          const SizedBox(width: 8),
-                                          ElevatedButton(
-                                            onPressed: () => _updateStatus(a, AppealStatus.resolved),
-                                            style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
-                                            child: const Text('Resolve'),
-                                          ),
-                                        ],
-                                      ),
-                                    ],
                                   ],
-                                ),
+                                ],
                               ),
                             );
                           },
@@ -354,33 +343,32 @@ class _AppealsScreenState extends ConsumerState<AppealsScreen> {
                             onTap: _showRaiseAppealSheet,
                             borderRadius: BorderRadius.circular(16),
                             child: Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.all(16),
-                            decoration: BoxDecoration(
-                              color: Colors.transparent,
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(
-                                color: const Color(0xFFFF6A2C).withValues(alpha: 0.4),
-                                style: BorderStyle.solid,
-                                width: 1.5,
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                color: p.blueBg,
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                  color: p.iosBlue.withValues(alpha: 0.35),
+                                  width: 1.5,
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(Icons.flag_rounded, color: p.blueFg, size: 16),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    'Raise an Appeal',
+                                    style: TextStyle(
+                                      color: p.blueFg,
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                            child: const Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(Icons.flag_rounded, color: Color(0xFFFFB14D), size: 16),
-                                SizedBox(width: 8),
-                                Text(
-                                  'Raise an Appeal',
-                                  style: TextStyle(
-                                    color: Color(0xFFFFB14D),
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 13,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
                           ),
                         ),
                       ),

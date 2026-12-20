@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../core/enums/enums.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/common_widgets.dart';
+import '../../../core/widgets/top_notification.dart';
 import '../../../core/supabase/supabase_config.dart';
 import '../../../core/supabase/supabase_tables.dart';
 import '../../../core/utils/app_utils.dart';
@@ -94,18 +96,11 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
 
       if (mounted) {
         Navigator.pop(context); // Close dialog
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-              content: Text('Student details updated successfully!')),
-        );
+        AppToast.success(context, 'Student details updated successfully!');
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-              content: Text('Failed to update student: $e'),
-              backgroundColor: Colors.red),
-        );
+        AppToast.error(context, 'Failed to update student: $e');
       }
     } finally {
       if (mounted) setState(() => _isSaving = false);
@@ -124,18 +119,12 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
       ref.invalidate(registrationsListProvider);
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Student record deleted successfully.')),
-        );
+        AppToast.success(context, 'Student record deleted successfully.');
         context.pop(); // Go back to list screen
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-              content: Text('Failed to delete student: $e'),
-              backgroundColor: Colors.red),
-        );
+        AppToast.error(context, 'Failed to delete student: $e');
       }
     } finally {
       if (mounted) setState(() => _isDeleting = false);
@@ -144,19 +133,22 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
 
   void _showEditDialog(Student s, Responsive r) {
     _initializeControllers(s);
+    final p = context.palette;
     showDialog(
       context: context,
       builder: (context) {
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return AlertDialog(
-              backgroundColor: const Color(0xFF131324),
+              backgroundColor: p.card,
+              surfaceTintColor: Colors.transparent,
               shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(24)),
+                  borderRadius: BorderRadius.circular(22),
+                  side: BorderSide(color: p.borderSoft)),
               title: Text(
                 'Edit Student Details',
-                style: GoogleFonts.plusJakartaSans(
-                    color: Colors.white, fontWeight: FontWeight.bold),
+                style: GoogleFonts.inter(
+                    color: p.textPrimary, fontWeight: FontWeight.w800),
               ),
               content: SingleChildScrollView(
                 child: Column(
@@ -164,28 +156,28 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                   children: [
                     TextFormField(
                       controller: _nameCtrl,
-                      style: const TextStyle(color: Colors.white, fontSize: 14),
-                      decoration: const InputDecoration(
+                      style: TextStyle(color: p.textPrimary, fontSize: 14),
+                      decoration: InputDecoration(
                           labelText: 'Name',
-                          labelStyle: TextStyle(color: Colors.white60)),
+                          labelStyle: TextStyle(color: p.textSecondary)),
                     ),
                     const SizedBox(height: 12),
                     TextFormField(
                       controller: _usnCtrl,
-                      style: const TextStyle(color: Colors.white, fontSize: 14),
+                      style: TextStyle(color: p.textPrimary, fontSize: 14),
                       textCapitalization: TextCapitalization.characters,
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                           labelText: 'USN',
-                          labelStyle: TextStyle(color: Colors.white60)),
+                          labelStyle: TextStyle(color: p.textSecondary)),
                     ),
                     const SizedBox(height: 12),
                     DropdownButtonFormField<String>(
                       initialValue: _branch,
-                      dropdownColor: const Color(0xFF131324),
-                      style: const TextStyle(color: Colors.white, fontSize: 14),
-                      decoration: const InputDecoration(
+                      dropdownColor: p.card,
+                      style: TextStyle(color: p.textPrimary, fontSize: 14),
+                      decoration: InputDecoration(
                           labelText: 'Branch',
-                          labelStyle: TextStyle(color: Colors.white60)),
+                          labelStyle: TextStyle(color: p.textSecondary)),
                       items: AppUtils.branches
                           .map(
                               (b) => DropdownMenuItem(value: b, child: Text(b)))
@@ -195,11 +187,11 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                     const SizedBox(height: 12),
                     DropdownButtonFormField<int>(
                       initialValue: _year,
-                      dropdownColor: const Color(0xFF131324),
-                      style: const TextStyle(color: Colors.white, fontSize: 14),
-                      decoration: const InputDecoration(
+                      dropdownColor: p.card,
+                      style: TextStyle(color: p.textPrimary, fontSize: 14),
+                      decoration: InputDecoration(
                           labelText: 'Year',
-                          labelStyle: TextStyle(color: Colors.white60)),
+                          labelStyle: TextStyle(color: p.textSecondary)),
                       items: AppUtils.years
                           .map((y) => DropdownMenuItem(
                               value: y, child: Text('Year $y')))
@@ -209,20 +201,20 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                     const SizedBox(height: 12),
                     TextFormField(
                       controller: _phoneCtrl,
-                      style: const TextStyle(color: Colors.white, fontSize: 14),
+                      style: TextStyle(color: p.textPrimary, fontSize: 14),
                       keyboardType: TextInputType.phone,
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                           labelText: 'Phone',
-                          labelStyle: TextStyle(color: Colors.white60)),
+                          labelStyle: TextStyle(color: p.textSecondary)),
                     ),
                     const SizedBox(height: 12),
                     TextFormField(
                       controller: _emailCtrl,
-                      style: const TextStyle(color: Colors.white, fontSize: 14),
+                      style: TextStyle(color: p.textPrimary, fontSize: 14),
                       keyboardType: TextInputType.emailAddress,
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                           labelText: 'Email',
-                          labelStyle: TextStyle(color: Colors.white60)),
+                          labelStyle: TextStyle(color: p.textSecondary)),
                     ),
                   ],
                 ),
@@ -230,8 +222,8 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(context),
-                  child: const Text('Cancel',
-                      style: TextStyle(color: Colors.white54)),
+                  child: Text('Cancel',
+                      style: TextStyle(color: p.textSecondary)),
                 ),
                 ElevatedButton(
                   onPressed: _isSaving ? null : () => _updateStudent(s),
@@ -272,23 +264,83 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
     // Check if the current user is an authorized admin (Super Admin, DB Manager, or President)
     final bool isAuthorizedAdmin = roleConfig.canManageDatabase;
 
+    final p = context.palette;
+
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0A0A),
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        title: const Text('Student Details',
-            style: TextStyle(
-                color: Color(0xFFF3ECE2), fontWeight: FontWeight.bold)),
-        foregroundColor: const Color(0xFFF3ECE2),
+      backgroundColor: p.canvas,
+      appBar: LitLifeAppBar(
+        title: 'Student Details',
+        showBack: true,
+        actions: [
+          if (studentAsync.valueOrNull != null)
+            Builder(
+              builder: (context) {
+                final student = studentAsync.valueOrNull!;
+                final activeArchive = activeArchiveAsync.value;
+                final currentFestYear = activeArchive?.festYear ?? 2026;
+                final currentAcadYear =
+                    '${currentFestYear - 1}-${currentFestYear.toString().substring(2)}';
+                final bool isHistorical =
+                    student.academicYear != currentAcadYear;
+                final bool canEdit = !isHistorical || isAuthorizedAdmin;
+                return IosMoreButton(
+                  tooltip: 'Student Actions',
+                  quickSegmentsBuilder: (menuCtx) => [
+                    IosMenuQuickSegment(
+                      icon: Icons.copy_rounded,
+                      tooltip: 'Copy USN',
+                      onTap: () {
+                        Clipboard.setData(ClipboardData(text: student.usn));
+                        if (context.mounted) {
+                          AppToast.success(context, 'Copied ${student.usn}');
+                        }
+                      },
+                    ),
+                    if (canEdit)
+                      IosMenuQuickSegment(
+                        icon: Icons.edit_outlined,
+                        tooltip: 'Edit',
+                        onTap: () => _showEditDialog(student, r),
+                      ),
+                  ],
+                  actionsBuilder: (menuCtx) => [
+                    if (canEdit)
+                      IosMenuAction(
+                        label: 'Edit Student Details',
+                        subtitle: 'Name, USN, branch, year & contact',
+                        icon: Icons.edit_outlined,
+                        hasChevron: true,
+                        onTap: () => _showEditDialog(student, r),
+                      ),
+                    IosMenuAction(
+                      label: 'Copy USN',
+                      icon: Icons.badge_outlined,
+                      onTap: () {
+                        Clipboard.setData(ClipboardData(text: student.usn));
+                        if (context.mounted) {
+                          AppToast.success(context, 'Copied ${student.usn}');
+                        }
+                      },
+                    ),
+                    if (isAuthorizedAdmin)
+                      IosMenuAction(
+                        label: 'Delete Student',
+                        icon: Icons.delete_outline_rounded,
+                        isDestructive: true,
+                        onTap: () => _showDeleteConfirmation(student),
+                      ),
+                  ],
+                );
+              },
+            ),
+        ],
       ),
       body: studentAsync.when(
         data: (student) {
           if (student == null) {
-            return const Center(
+            return Center(
                 child: Text('Student record not found.',
-                    style: TextStyle(color: Color(0xFFFF5C5C))));
+                    style: TextStyle(color: p.redFg)));
           }
 
           final activeArchive = activeArchiveAsync.value;
@@ -317,26 +369,25 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                         horizontal: 16, vertical: 12),
                     margin: const EdgeInsets.only(bottom: 16),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFFB14D).withValues(alpha: 0.1),
+                      color: p.amberBg,
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(
-                          color:
-                              const Color(0xFFFFB14D).withValues(alpha: 0.3)),
+                          color: p.amberFg.withValues(alpha: 0.3)),
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.info_outline,
-                            color: Color(0xFFFFB14D), size: 20),
+                        Icon(Icons.info_outline,
+                            color: p.amberFg, size: 20),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Text(
                             isAuthorizedAdmin
                                 ? 'Historical imported record for Academic Year ${student.academicYear}. (Editable by Admin)'
                                 : 'Read-only historical student record for Academic Year ${student.academicYear}.',
-                            style: GoogleFonts.plusJakartaSans(
-                                color: const Color(0xFFFFB14D),
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold),
+                            style: GoogleFonts.inter(
+                                color: p.amberFg,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700),
                           ),
                         ),
                       ],
@@ -348,49 +399,49 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                 Container(
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF1D1A18),
-                    borderRadius: BorderRadius.circular(24),
+                    color: p.card,
+                    borderRadius: BorderRadius.circular(22),
                     border:
-                        Border.all(color: const Color(0xFF262220), width: 1.2),
+                        Border.all(color: p.borderSoft, width: 1),
+                    boxShadow: p.cardShadow,
                   ),
                   child: Row(
                     children: [
                       CircleAvatar(
-                        radius: 36,
-                        backgroundColor: Theme.of(context)
-                            .primaryColor
-                            .withValues(alpha: 0.1),
+                        radius: 34,
+                        backgroundColor: p.blueBg,
                         child: Text(
                           student.name.isNotEmpty
                               ? student.name[0].toUpperCase()
                               : '?',
-                          style: GoogleFonts.plusJakartaSans(
-                            color: Theme.of(context).primaryColor,
-                            fontWeight: FontWeight.bold,
+                          style: GoogleFonts.inter(
+                            color: p.blueFg,
+                            fontWeight: FontWeight.w800,
                             fontSize: 24,
                           ),
                         ),
                       ),
-                      const SizedBox(width: 20),
+                      const SizedBox(width: 18),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
                               student.name,
-                              style: GoogleFonts.plusJakartaSans(
-                                color: const Color(0xFFF3ECE2),
-                                fontWeight: FontWeight.bold,
+                              style: GoogleFonts.inter(
+                                color: p.textPrimary,
+                                fontWeight: FontWeight.w800,
                                 fontSize: 18,
                               ),
                             ),
                             const SizedBox(height: 4),
                             Text(
                               student.usn,
-                              style: GoogleFonts.plusJakartaSans(
-                                color: const Color(0xFF8C857C),
-                                fontSize: 14,
-                                fontWeight: FontWeight.bold,
+                              style: GoogleFonts.inter(
+                                color: p.textSecondary,
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w700,
+                                fontFeatures: const [FontFeature.tabularFigures()],
                               ),
                             ),
                             const SizedBox(height: 8),
@@ -407,9 +458,9 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                 // General Information
                 Text(
                   'Student Information',
-                  style: GoogleFonts.plusJakartaSans(
-                    color: const Color(0xFF8C857C),
-                    fontWeight: FontWeight.bold,
+                  style: GoogleFonts.inter(
+                    color: p.textMuted,
+                    fontWeight: FontWeight.w700,
                     fontSize: 12,
                   ),
                 ),
@@ -418,10 +469,11 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF1D1A18),
-                    borderRadius: BorderRadius.circular(24),
+                    color: p.card,
+                    borderRadius: BorderRadius.circular(22),
                     border:
-                        Border.all(color: const Color(0xFF262220), width: 1.2),
+                        Border.all(color: p.borderSoft, width: 1),
+                    boxShadow: p.cardShadow,
                   ),
                   child: Column(
                     children: [
@@ -456,9 +508,9 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                 // Contact Details
                 Text(
                   'Contact Details',
-                  style: GoogleFonts.plusJakartaSans(
-                    color: const Color(0xFF8C857C),
-                    fontWeight: FontWeight.bold,
+                  style: GoogleFonts.inter(
+                    color: p.textMuted,
+                    fontWeight: FontWeight.w700,
                     fontSize: 12,
                   ),
                 ),
@@ -467,10 +519,11 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF1D1A18),
-                    borderRadius: BorderRadius.circular(24),
+                    color: p.card,
+                    borderRadius: BorderRadius.circular(22),
                     border:
-                        Border.all(color: const Color(0xFF262220), width: 1.2),
+                        Border.all(color: p.borderSoft, width: 1),
+                    boxShadow: p.cardShadow,
                   ),
                   child: Column(
                     children: [
@@ -487,9 +540,9 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                 // Event Registrations Section
                 Text(
                   'Event Registrations',
-                  style: GoogleFonts.plusJakartaSans(
-                    color: const Color(0xFF8C857C),
-                    fontWeight: FontWeight.bold,
+                  style: GoogleFonts.inter(
+                    color: p.textMuted,
+                    fontWeight: FontWeight.w700,
                     fontSize: 12,
                   ),
                 ),
@@ -501,20 +554,20 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                         width: double.infinity,
                         padding: const EdgeInsets.all(24),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF1D1A18),
-                          borderRadius: BorderRadius.circular(24),
+                          color: p.card,
+                          borderRadius: BorderRadius.circular(22),
                           border: Border.all(
-                              color: const Color(0xFF262220), width: 1.2),
+                              color: p.borderSoft, width: 1),
                         ),
                         child: Column(
                           children: [
-                            const Icon(Icons.event_busy_outlined,
-                                color: Color(0xFF8C857C), size: 36),
+                            Icon(Icons.event_busy_outlined,
+                                color: p.textMuted, size: 36),
                             const SizedBox(height: 12),
                             Text(
                               'Not registered for any events this year.',
-                              style: GoogleFonts.plusJakartaSans(
-                                  color: const Color(0xFF8C857C), fontSize: 13),
+                              style: GoogleFonts.inter(
+                                  color: p.textSecondary, fontSize: 13),
                               textAlign: TextAlign.center,
                             ),
                           ],
@@ -543,10 +596,11 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                           margin: const EdgeInsets.only(bottom: 12),
                           padding: const EdgeInsets.all(16),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF1D1A18),
-                            borderRadius: BorderRadius.circular(24),
+                            color: p.card,
+                            borderRadius: BorderRadius.circular(22),
                             border: Border.all(
-                                color: const Color(0xFF262220), width: 1.2),
+                                color: p.borderSoft, width: 1),
+                            boxShadow: p.cardShadow,
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -558,9 +612,9 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                                   Expanded(
                                     child: Text(
                                       eventName,
-                                      style: GoogleFonts.plusJakartaSans(
-                                        color: const Color(0xFFF3ECE2),
-                                        fontWeight: FontWeight.bold,
+                                      style: GoogleFonts.inter(
+                                        color: p.textPrimary,
+                                        fontWeight: FontWeight.w700,
                                         fontSize: 14,
                                       ),
                                     ),
@@ -593,7 +647,7 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                   ),
                   error: (e, _) => Center(
                       child: Text('Error loading registrations: $e',
-                          style: const TextStyle(color: Color(0xFFFF5C5C)))),
+                          style: TextStyle(color: p.redFg))),
                 ),
               ],
             ),
@@ -620,10 +674,10 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
           if (!canEdit && !isAuthorizedAdmin) return const SizedBox.shrink();
 
           return Container(
-            decoration: const BoxDecoration(
-              color: Color(0xFF0A0A0A),
+            decoration: BoxDecoration(
+              color: p.card,
               border:
-                  Border(top: BorderSide(color: Color(0xFF262220), width: 1.2)),
+                  Border(top: BorderSide(color: p.borderSoft, width: 1)),
             ),
             padding: EdgeInsets.only(
               left: 16,
@@ -638,13 +692,13 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                     child: ElevatedButton.icon(
                       onPressed: () => _showEditDialog(student, r),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Theme.of(context).primaryColor,
-                        foregroundColor: const Color(0xFF1A0D05),
+                        backgroundColor: p.accentDark,
+                        foregroundColor: p.accentDarkFg,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                       ),
                       icon: const Icon(Icons.edit_outlined),
                       label: const Text('Edit Student',
-                          style: TextStyle(fontWeight: FontWeight.bold)),
+                          style: TextStyle(fontWeight: FontWeight.w700)),
                     ),
                   ),
                 if (canEdit && isAuthorizedAdmin) const SizedBox(width: 12),
@@ -655,19 +709,19 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
                           ? null
                           : () => _showDeleteConfirmation(student),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.redAccent,
-                        side: const BorderSide(color: Colors.redAccent),
+                        foregroundColor: p.redFg,
+                        side: BorderSide(color: p.redFg),
                         padding: const EdgeInsets.symmetric(vertical: 14),
                       ),
                       icon: _isDeleting
-                          ? const SizedBox(
+                          ? SizedBox(
                               height: 16,
                               width: 16,
                               child: CircularProgressIndicator(
-                                  strokeWidth: 2, color: Colors.redAccent))
+                                  strokeWidth: 2, color: p.redFg))
                           : const Icon(Icons.delete_outline),
                       label: const Text('Delete Student',
-                          style: TextStyle(fontWeight: FontWeight.bold)),
+                          style: TextStyle(fontWeight: FontWeight.w700)),
                     ),
                   ),
               ],
@@ -681,39 +735,41 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
   }
 
   Widget _buildDetailRow(String label, String value) {
+    final p = context.palette;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(label,
-              style: GoogleFonts.plusJakartaSans(
-                  color: const Color(0xFF8C857C),
+              style: GoogleFonts.inter(
+                  color: p.textSecondary,
                   fontSize: 13,
                   fontWeight: FontWeight.w600)),
           Text(value,
-              style: GoogleFonts.plusJakartaSans(
-                  color: const Color(0xFFF3ECE2),
+              style: GoogleFonts.inter(
+                  color: p.textPrimary,
                   fontSize: 13,
-                  fontWeight: FontWeight.bold)),
+                  fontWeight: FontWeight.w700)),
         ],
       ),
     );
   }
 
   Widget _buildEventDetailItem(String label, String value) {
+    final p = context.palette;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(label,
-              style: GoogleFonts.plusJakartaSans(
-                  color: const Color(0xFF8C857C), fontSize: 11)),
+              style: GoogleFonts.inter(
+                  color: p.textSecondary, fontSize: 11.5)),
           Text(value,
-              style: GoogleFonts.plusJakartaSans(
-                  color: const Color(0xFFF3ECE2),
-                  fontSize: 11,
+              style: GoogleFonts.inter(
+                  color: p.textPrimary,
+                  fontSize: 11.5,
                   fontWeight: FontWeight.w600)),
         ],
       ),
@@ -721,21 +777,20 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
   }
 
   Widget _buildDivider() {
-    return const Divider(color: Color(0xFF262220), height: 1, thickness: 1);
+    return Divider(color: context.palette.borderSoft, height: 1, thickness: 1);
   }
 
   Widget _buildStatusChip(bool isReg) {
+    final p = context.palette;
+    final fg = isReg ? p.greenFg : p.redFg;
+    final bg = isReg ? p.greenBg : p.redBg;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: isReg
-            ? const Color(0xFF6FAE8F).withValues(alpha: 0.15)
-            : const Color(0xFFFF5C5C).withValues(alpha: 0.15),
+        color: bg,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: isReg
-              ? const Color(0xFF6FAE8F).withValues(alpha: 0.3)
-              : const Color(0xFFFF5C5C).withValues(alpha: 0.3),
+          color: fg.withValues(alpha: 0.25),
         ),
       ),
       child: Row(
@@ -745,17 +800,17 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
             width: 8,
             height: 8,
             decoration: BoxDecoration(
-              color: isReg ? const Color(0xFF6FAE8F) : const Color(0xFFFF5C5C),
+              color: fg,
               shape: BoxShape.circle,
             ),
           ),
           const SizedBox(width: 8),
           Text(
             isReg ? 'Registered' : 'Not Registered',
-            style: GoogleFonts.plusJakartaSans(
-              color: isReg ? const Color(0xFF6FAE8F) : const Color(0xFFFF5C5C),
+            style: GoogleFonts.inter(
+              color: fg,
               fontSize: 11,
-              fontWeight: FontWeight.bold,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ],
@@ -768,15 +823,15 @@ class _StudentDetailScreenState extends ConsumerState<StudentDetailScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: catColor.withValues(alpha: 0.1),
+        color: catColor.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: catColor.withValues(alpha: 0.3)),
       ),
       child: Text(
         catValue.toUpperCase(),
-        style: GoogleFonts.plusJakartaSans(
+        style: GoogleFonts.inter(
           color: catColor,
-          fontSize: 9,
+          fontSize: 9.5,
           fontWeight: FontWeight.w800,
         ),
       ),

@@ -489,7 +489,7 @@ class AdminController {
       'total_registrations': totalRegistrations,
       'total_participants': totalParticipants,
       'total_attendance': totalAttendance,
-      'created_by': createdBy,
+      'created_by': createdBy.isNotEmpty ? createdBy : null,
     });
 
     _ref.invalidate(yearlyArchivesProvider);

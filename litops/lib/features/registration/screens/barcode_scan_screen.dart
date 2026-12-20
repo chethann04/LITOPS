@@ -5,6 +5,9 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../core/models/models.dart';
 import '../../../core/enums/enums.dart';
+import '../../../core/theme/litops_tokens.dart';
+import '../../../core/theme/theme.dart';
+import '../../../core/widgets/common_widgets.dart';
 import '../../../core/supabase/supabase_config.dart';
 import '../../../core/supabase/supabase_tables.dart';
 import '../../../core/widgets/top_notification.dart';
@@ -341,11 +344,16 @@ class _BarcodeScanScreenState extends ConsumerState<BarcodeScanScreen> {
       builder: (context) {
         return StatefulBuilder(
           builder: (context, setDialogState) {
+            final p = context.palette;
             return AlertDialog(
-              backgroundColor: const Color(0xFF1D1A18),
+              backgroundColor: p.card,
+              surfaceTintColor: Colors.transparent,
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(22),
+                  side: BorderSide(color: p.borderSoft)),
               title: Text(
                 'Edit Details for ${student.name}',
-                style: GoogleFonts.fredoka(color: const Color(0xFFF3ECE2), fontWeight: FontWeight.bold, fontSize: 16),
+                style: GoogleFonts.inter(color: p.textPrimary, fontWeight: FontWeight.w800, fontSize: 16),
               ),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -353,18 +361,18 @@ class _BarcodeScanScreenState extends ConsumerState<BarcodeScanScreen> {
                   DropdownButtonFormField<String>(
                     isExpanded: true,
                     initialValue: selectedBranch,
-                    dropdownColor: const Color(0xFF1D1A18),
-                    decoration: const InputDecoration(
+                    dropdownColor: p.card,
+                    decoration: InputDecoration(
                       labelText: 'Branch',
-                      labelStyle: TextStyle(color: Color(0xFF8C857C)),
-                      enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: Color(0xFF262220))),
+                      labelStyle: TextStyle(color: p.textSecondary),
+                      enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: p.borderSoft)),
                     ),
                     items: _branches
                         .map((b) => DropdownMenuItem(
                               value: b,
                               child: Text(
                                 b,
-                                style: const TextStyle(color: Color(0xFFF3ECE2)),
+                                style: TextStyle(color: p.textPrimary),
                                 overflow: TextOverflow.ellipsis,
                                 maxLines: 1,
                               ),
@@ -380,18 +388,18 @@ class _BarcodeScanScreenState extends ConsumerState<BarcodeScanScreen> {
                   DropdownButtonFormField<int>(
                     isExpanded: true,
                     initialValue: selectedYear,
-                    dropdownColor: const Color(0xFF1D1A18),
-                    decoration: const InputDecoration(
+                    dropdownColor: p.card,
+                    decoration: InputDecoration(
                       labelText: 'Year',
-                      labelStyle: TextStyle(color: Color(0xFF8C857C)),
-                      enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: Color(0xFF262220))),
+                      labelStyle: TextStyle(color: p.textSecondary),
+                      enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: p.borderSoft)),
                     ),
                     items: [1, 2, 3, 4]
                         .map((y) => DropdownMenuItem(
                               value: y,
                               child: Text(
                                 '$y Year',
-                                style: const TextStyle(color: Color(0xFFF3ECE2)),
+                                style: TextStyle(color: p.textPrimary),
                                 overflow: TextOverflow.ellipsis,
                                 maxLines: 1,
                               ),
@@ -408,7 +416,7 @@ class _BarcodeScanScreenState extends ConsumerState<BarcodeScanScreen> {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(context),
-                  child: const Text('Cancel', style: TextStyle(color: Color(0xFF8C857C))),
+                  child: Text('Cancel', style: TextStyle(color: p.textSecondary)),
                 ),
                 ElevatedButton(
                   onPressed: () async {
@@ -436,8 +444,8 @@ class _BarcodeScanScreenState extends ConsumerState<BarcodeScanScreen> {
                     }
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF6FAE8F),
-                    foregroundColor: const Color(0xFF1A0D05),
+                    backgroundColor: p.accentDark,
+                    foregroundColor: p.accentDarkFg,
                   ),
                   child: const Text('Save'),
                 ),
@@ -761,50 +769,54 @@ class _BarcodeScanScreenState extends ConsumerState<BarcodeScanScreen> {
   Widget _buildSlotItem(int index) {
     final student = _participants[index];
     final isActive = index == _activeSlotIndex;
+    final p = context.palette;
     return Card(
       color: student != null
-          ? const Color(0xFF11261B)
-          : (isActive ? const Color(0xFF2B1C15) : Theme.of(context).cardColor),
+          ? p.greenBg
+          : (isActive ? p.blueBg : p.card),
+      elevation: 0,
       shape: RoundedRectangleBorder(
         side: BorderSide(
-            color: isActive
-                ? Theme.of(context).colorScheme.primary
-                : const Color(0xFF262220),
-            width: isActive ? 2 : 1.2),
-        borderRadius: BorderRadius.circular(12),
+            color: student != null
+                ? p.greenFg.withValues(alpha: 0.35)
+                : (isActive ? p.iosBlue : p.borderSoft),
+            width: isActive ? 1.8 : 1),
+        borderRadius: BorderRadius.circular(14),
       ),
       child: ListTile(
         leading: CircleAvatar(
           backgroundColor: student != null
-              ? const Color(0xFF6FAE8F)
-              : (isActive ? Theme.of(context).colorScheme.primary : const Color(0xFF262220)),
+              ? p.greenFg
+              : (isActive ? p.iosBlue : p.subtle),
           child: Text('${index + 1}',
-              style: const TextStyle(color: Color(0xFFF3ECE2), fontWeight: FontWeight.bold)),
+              style: TextStyle(
+                  color: (student != null || isActive) ? Colors.white : p.textSecondary,
+                  fontWeight: FontWeight.w700)),
         ),
         title: Text(
           student != null
               ? student.name
               : (isActive ? 'Waiting for scan...' : 'Empty Slot'),
-          style: GoogleFonts.plusJakartaSans(
-            fontWeight: FontWeight.bold,
+          style: GoogleFonts.inter(
+            fontWeight: FontWeight.w700,
             color: student != null
-                ? const Color(0xFF6FAE8F)
-                : (isActive ? Theme.of(context).colorScheme.primary : const Color(0xFF8C857C)),
+                ? p.greenFg
+                : (isActive ? p.blueFg : p.textSecondary),
           ),
         ),
         subtitle: student != null
-            ? Text('${student.usn} • ${student.branch} • ${student.year} Yr', style: const TextStyle(color: Color(0xFF8C857C)))
+            ? Text('${student.usn} • ${student.branch} • ${student.year} Yr', style: TextStyle(color: p.textSecondary))
             : null,
         trailing: student != null
             ? Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   IconButton(
-                    icon: const Icon(Icons.edit, color: Color(0xFF6FAE8F)),
+                    icon: Icon(Icons.edit, color: p.greenFg),
                     onPressed: () => _editStudentBranchAndYear(index),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close, color: Color(0xFFFF5C5C)),
+                    icon: Icon(Icons.close, color: p.redFg),
                     onPressed: () => _removeParticipant(index),
                   ),
                 ],
@@ -853,31 +865,32 @@ class _BarcodeScanScreenState extends ConsumerState<BarcodeScanScreen> {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Card(
-                  color: const Color(0xFF161413),
+                  color: context.palette.card,
+                  elevation: 0,
                   shape: RoundedRectangleBorder(
-                    side: const BorderSide(color: Color(0xFF262220), width: 1.2),
-                    borderRadius: BorderRadius.circular(12),
+                    side: BorderSide(color: context.palette.borderSoft, width: 1),
+                    borderRadius: BorderRadius.circular(18),
                   ),
                   child: Padding(
                     padding: const EdgeInsets.all(16),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           'Team Name (Department)',
-                          style: TextStyle(color: Color(0xFF8C857C), fontSize: 12),
+                          style: TextStyle(color: context.palette.textSecondary, fontSize: 12),
                         ),
                         const SizedBox(height: 8),
                         DropdownButtonFormField<String>(
                           isExpanded: true,
                           initialValue: _teamDepartment,
-                          dropdownColor: const Color(0xFF1D1A18),
-                          hint: const Text('Select Team Department', style: TextStyle(color: Color(0xFF8C857C), fontSize: 13)),
+                          dropdownColor: context.palette.card,
+                          hint: Text('Select Team Department', style: TextStyle(color: context.palette.textMuted, fontSize: 13)),
                           items: _branches.map((b) => DropdownMenuItem<String>(
                             value: b,
                             child: Text(
                               _branchDisplayNames[b] ?? b,
-                              style: const TextStyle(color: Color(0xFFF3ECE2), fontSize: 13),
+                              style: TextStyle(color: context.palette.textPrimary, fontSize: 13),
                               overflow: TextOverflow.ellipsis,
                               maxLines: 1,
                             ),
@@ -915,20 +928,21 @@ class _BarcodeScanScreenState extends ConsumerState<BarcodeScanScreen> {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Card(
-                  color: const Color(0xFF161413),
+                  color: context.palette.card,
+                  elevation: 0,
                   shape: RoundedRectangleBorder(
-                    side: const BorderSide(color: Color(0xFF262220), width: 1.2),
-                    borderRadius: BorderRadius.circular(16),
+                    side: BorderSide(color: context.palette.borderSoft, width: 1),
+                    borderRadius: BorderRadius.circular(18),
                   ),
                   child: _showManualFormForActiveSlot ? _buildManualForm() : _buildScannerAndSearch(isTablet: false),
                 ),
               )
             else
-              const Padding(
-                padding: EdgeInsets.all(24),
+              Padding(
+                padding: const EdgeInsets.all(24),
                 child: Center(
                   child: Text('All slots filled. Ready to register!',
-                      style: TextStyle(fontSize: 16, color: Color(0xFF6FAE8F), fontWeight: FontWeight.bold)),
+                      style: TextStyle(fontSize: 16, color: context.palette.greenFg, fontWeight: FontWeight.w700)),
                 ),
               ),
             const SizedBox(height: 16),
@@ -936,7 +950,7 @@ class _BarcodeScanScreenState extends ConsumerState<BarcodeScanScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Text(
                 'Participant Slots',
-                style: GoogleFonts.fredoka(color: const Color(0xFFF3ECE2), fontSize: 16, fontWeight: FontWeight.bold),
+                style: GoogleFonts.inter(color: context.palette.textPrimary, fontSize: 16, fontWeight: FontWeight.w800),
               ),
             ),
             ListView.builder(
@@ -953,26 +967,26 @@ class _BarcodeScanScreenState extends ConsumerState<BarcodeScanScreen> {
                 child: ElevatedButton.icon(
                   onPressed: (_isRegistering || !isAllFilled) ? null : _submitRegistration,
                   icon: _isRegistering
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 20,
                           height: 20,
-                          child: CircularProgressIndicator(color: Color(0xFF1A0D05), strokeWidth: 2))
+                          child: CircularProgressIndicator(color: context.palette.accentDarkFg, strokeWidth: 2))
                       : const Icon(Icons.check_circle),
                   label: Text(_selectedEvent!.isTeamEvent ? 'Register Team' : 'Register Participant',
-                      style: const TextStyle(fontSize: 18)),
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                   style: ElevatedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 16),
-                    backgroundColor: isAllFilled ? const Color(0xFF6FAE8F) : const Color(0xFF262220),
-                    foregroundColor: isAllFilled ? const Color(0xFF1A0D05) : const Color(0xFF8C857C),
+                    backgroundColor: isAllFilled ? context.palette.accentDark : context.palette.subtle,
+                    foregroundColor: isAllFilled ? context.palette.accentDarkFg : context.palette.textMuted,
                   ),
                 ),
               ),
             )
           ] else ...[
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 64, horizontal: 32),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 64, horizontal: 32),
               child: Center(
-                child: Text('Please select an event to start registering.', style: TextStyle(color: Color(0xFF8C857C))),
+                child: Text('Please select an event to start registering.', style: TextStyle(color: context.palette.textSecondary)),
               ),
             ),
           ]
@@ -1011,31 +1025,32 @@ class _BarcodeScanScreenState extends ConsumerState<BarcodeScanScreen> {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                     child: Card(
-                      color: const Color(0xFF161413),
+                      color: context.palette.card,
+                      elevation: 0,
                       shape: RoundedRectangleBorder(
-                        side: const BorderSide(color: Color(0xFF262220), width: 1.2),
-                        borderRadius: BorderRadius.circular(12),
+                        side: BorderSide(color: context.palette.borderSoft, width: 1),
+                        borderRadius: BorderRadius.circular(18),
                       ),
                       child: Padding(
                         padding: const EdgeInsets.all(16),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            Text(
                               'Team Name (Department)',
-                              style: TextStyle(color: Color(0xFF8C857C), fontSize: 12),
+                              style: TextStyle(color: context.palette.textSecondary, fontSize: 12),
                             ),
                             const SizedBox(height: 8),
                             DropdownButtonFormField<String>(
                               isExpanded: true,
                               initialValue: _teamDepartment,
-                              dropdownColor: const Color(0xFF1D1A18),
-                              hint: const Text('Select Team Department', style: TextStyle(color: Color(0xFF8C857C), fontSize: 13)),
+                              dropdownColor: context.palette.card,
+                              hint: Text('Select Team Department', style: TextStyle(color: context.palette.textMuted, fontSize: 13)),
                               items: _branches.map((b) => DropdownMenuItem<String>(
                                 value: b,
                                 child: Text(
                                   _branchDisplayNames[b] ?? b,
-                                  style: const TextStyle(color: Color(0xFFF3ECE2), fontSize: 13),
+                                  style: TextStyle(color: context.palette.textPrimary, fontSize: 13),
                                   overflow: TextOverflow.ellipsis,
                                   maxLines: 1,
                                 ),
@@ -1083,26 +1098,26 @@ class _BarcodeScanScreenState extends ConsumerState<BarcodeScanScreen> {
                     child: ElevatedButton.icon(
                       onPressed: (_isRegistering || !isAllFilled) ? null : _submitRegistration,
                       icon: _isRegistering
-                          ? const SizedBox(
+                          ? SizedBox(
                               width: 20,
                               height: 20,
-                              child: CircularProgressIndicator(color: Color(0xFF1A0D05), strokeWidth: 2))
+                              child: CircularProgressIndicator(color: context.palette.accentDarkFg, strokeWidth: 2))
                           : const Icon(Icons.check_circle),
                       label: Text(_selectedEvent!.isTeamEvent ? 'Register Team' : 'Register Participant',
-                          style: const TextStyle(fontSize: 18)),
+                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                       style: ElevatedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 16),
-                        backgroundColor: isAllFilled ? const Color(0xFF6FAE8F) : const Color(0xFF262220),
-                        foregroundColor: isAllFilled ? const Color(0xFF1A0D05) : const Color(0xFF8C857C),
+                        backgroundColor: isAllFilled ? context.palette.accentDark : context.palette.subtle,
+                        foregroundColor: isAllFilled ? context.palette.accentDarkFg : context.palette.textMuted,
                       ),
                     ),
                   ),
                 )
               ] else ...[
-                const Expanded(
+                Expanded(
                     child: Center(
                         child: Text('Please select an event to start registering.',
-                            style: TextStyle(color: Color(0xFF8C857C))))),
+                            style: TextStyle(color: context.palette.textSecondary)))),
               ]
             ],
           ),
@@ -1111,8 +1126,8 @@ class _BarcodeScanScreenState extends ConsumerState<BarcodeScanScreen> {
           Expanded(
             flex: 3,
             child: Container(
-              decoration: const BoxDecoration(
-                border: Border(left: BorderSide(color: Color(0xFF262220))),
+              decoration: BoxDecoration(
+                border: Border(left: BorderSide(color: context.palette.borderSoft)),
               ),
               child: _showManualFormForActiveSlot ? _buildManualForm() : _buildScannerAndSearch(isTablet: true),
             ),
@@ -1121,12 +1136,12 @@ class _BarcodeScanScreenState extends ConsumerState<BarcodeScanScreen> {
           Expanded(
             flex: 3,
             child: Container(
-              decoration: const BoxDecoration(
-                border: Border(left: BorderSide(color: Color(0xFF262220))),
+              decoration: BoxDecoration(
+                border: Border(left: BorderSide(color: context.palette.borderSoft)),
               ),
-              child: const Center(
+              child: Center(
                 child: Text('All slots filled. Ready to register!',
-                    style: TextStyle(fontSize: 18, color: Color(0xFF6FAE8F), fontWeight: FontWeight.bold)),
+                    style: TextStyle(fontSize: 18, color: context.palette.greenFg, fontWeight: FontWeight.w700)),
               ),
             ),
           )
@@ -1164,21 +1179,21 @@ class _BarcodeScanScreenState extends ConsumerState<BarcodeScanScreen> {
               if (!_scanEnabled)
                 Positioned.fill(
                   child: Container(
-                    color: const Color(0xFF1D1A18),
+                    color: context.palette.card,
                     padding: const EdgeInsets.all(16),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(Icons.qr_code_scanner, color: Color(0xFF8C857C), size: 48),
+                        Icon(Icons.qr_code_scanner, color: context.palette.textMuted, size: 48),
                         const SizedBox(height: 12),
                         Text(
                           'Scanner Stopped',
-                          style: GoogleFonts.fredoka(color: const Color(0xFFF3ECE2), fontSize: 16, fontWeight: FontWeight.bold),
+                          style: GoogleFonts.inter(color: context.palette.textPrimary, fontSize: 16, fontWeight: FontWeight.w800),
                         ),
                         const SizedBox(height: 6),
                         Text(
                           'Tap the button below to start scanning',
-                          style: GoogleFonts.plusJakartaSans(color: const Color(0xFF8C857C), fontSize: 12),
+                          style: GoogleFonts.inter(color: context.palette.textSecondary, fontSize: 12),
                           textAlign: TextAlign.center,
                         ),
                         const SizedBox(height: 16),
@@ -1187,8 +1202,8 @@ class _BarcodeScanScreenState extends ConsumerState<BarcodeScanScreen> {
                           icon: const Icon(Icons.play_arrow_rounded),
                           label: const Text('Open Scanner'),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF6FAE8F),
-                            foregroundColor: const Color(0xFF1A0D05),
+                            backgroundColor: context.palette.accentDark,
+                            foregroundColor: context.palette.accentDarkFg,
                           ),
                         ),
                       ],
@@ -1201,7 +1216,7 @@ class _BarcodeScanScreenState extends ConsumerState<BarcodeScanScreen> {
                   height: 140,
                   decoration: BoxDecoration(
                     border: Border.all(
-                      color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.55),
+                      color: LitOpsTokens.fabCoral.withValues(alpha: 0.85),
                       width: 2,
                     ),
                     borderRadius: BorderRadius.circular(24),
@@ -1210,11 +1225,11 @@ class _BarcodeScanScreenState extends ConsumerState<BarcodeScanScreen> {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.qr_code_scanner_rounded, color: Theme.of(context).colorScheme.primary, size: 32),
+                      const Icon(Icons.qr_code_scanner_rounded, color: LitOpsTokens.fabCoral, size: 32),
                       const SizedBox(height: 6),
                       Text(
                         'Align barcode in frame',
-                        style: GoogleFonts.plusJakartaSans(color: const Color(0xFFF3ECE2), fontSize: 11),
+                        style: GoogleFonts.inter(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600),
                       ),
                     ],
                   ),
@@ -1229,11 +1244,11 @@ class _BarcodeScanScreenState extends ConsumerState<BarcodeScanScreen> {
       children: [
         Container(
           width: double.infinity,
-          color: const Color(0xFF2B1C15),
+          color: context.palette.blueBg,
           padding: const EdgeInsets.all(8),
           child: Text('Scanning for Slot ${_activeSlotIndex + 1}',
               textAlign: TextAlign.center,
-              style: TextStyle(fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.primary)),
+              style: TextStyle(fontWeight: FontWeight.w700, color: context.palette.blueFg)),
         ),
         isTablet ? Expanded(child: scannerWidget) : scannerWidget,
         const Divider(height: 1),
@@ -1285,13 +1300,13 @@ class _BarcodeScanScreenState extends ConsumerState<BarcodeScanScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text('Manual Entry for Slot ${_activeSlotIndex + 1}',
-                  style: const TextStyle(
-                      fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFFF3ECE2))),
+                  style: TextStyle(
+                      fontSize: 16, fontWeight: FontWeight.w700, color: context.palette.textPrimary)),
               TextButton.icon(
                 onPressed: () =>
                     setState(() => _showManualFormForActiveSlot = false),
-                icon: Icon(Icons.qr_code_scanner, color: Theme.of(context).colorScheme.primary),
-                label: Text('Back to Scanner', style: TextStyle(color: Theme.of(context).colorScheme.primary)),
+                icon: Icon(Icons.qr_code_scanner, color: context.palette.iosBlue),
+                label: Text('Back to Scanner', style: TextStyle(color: context.palette.iosBlue)),
               ),
             ],
           ),
@@ -1395,7 +1410,7 @@ class _BarcodeScanScreenState extends ConsumerState<BarcodeScanScreen> {
                       width: 20,
                       height: 20,
                       child: CircularProgressIndicator(
-                          strokeWidth: 2, color: Color(0xFF1A0D05)))
+                          strokeWidth: 2, color: Colors.white))
                   : const Icon(Icons.check),
               label: const Text('Save Participant'),
             ),
@@ -1410,22 +1425,26 @@ class _BarcodeScanScreenState extends ConsumerState<BarcodeScanScreen> {
     final isTablet = context.r.isTablet;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0A0A),
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Color(0xFFF3ECE2)),
-          onPressed: () {
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go('/dashboard');
-            }
-          },
+      backgroundColor: context.palette.canvas,
+      appBar: LitLifeAppBar(
+        title: 'Unified Registration Panel',
+        showBack: true,
+        leading: Padding(
+          padding: const EdgeInsets.only(left: 12),
+          child: Center(
+            child: CircleIconButton(
+              icon: Icons.arrow_back_rounded,
+              tooltip: 'Back',
+              onTap: () {
+                if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go('/dashboard');
+                }
+              },
+            ),
+          ),
         ),
-        title: const Text('Unified Registration Panel', style: TextStyle(color: Color(0xFFF3ECE2), fontWeight: FontWeight.bold)),
       ),
       body: isTablet ? _buildTabletLayout() : _buildMobileLayout(),
     );

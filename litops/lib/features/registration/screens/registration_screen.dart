@@ -12,6 +12,7 @@ import '../../../core/widgets/common_widgets.dart';
 import '../../../core/widgets/top_notification.dart';
 import '../../../core/supabase/supabase_config.dart';
 import '../../../core/supabase/supabase_tables.dart';
+import '../../../core/theme/litops_tokens.dart';
 import '../../../core/theme/theme.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../events/screens/event_detail_screen.dart';
@@ -50,7 +51,7 @@ final activeEventsProvider = StreamProvider<List<Event>>((ref) async* {
         }).toList();
       }
 
-      final list = (data as List).map((e) => Event.fromJson(e)).toList();
+      final list = data.map((e) => Event.fromJson(e)).toList();
       list.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
       return list;
     } catch (e) {
@@ -107,7 +108,6 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
   List<Student> _searchSuggestions = [];
   Timer? _debounceTimer;
   final bool _searching = false;
-  bool _loadingSuggestions = false;
   
   // UI state
   int _currentStep = 0; // 0: select event, 1: add participants, 2: review & submit
@@ -121,7 +121,6 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
   String _branch = 'CSE';
   int _year = 1;
   Student? _selectedStudentFromSearch;
-  bool _isNewStudent = false;
   
   // Submission state
   bool _submitting = false;
@@ -197,7 +196,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
       }
 
       if (mounted) {
-        final eventsList = (data as List).map((e) => Event.fromJson(e)).toList();
+        final eventsList = data.map((e) => Event.fromJson(e)).toList();
         // Sort in Dart by name safely
         eventsList.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
 
@@ -260,7 +259,6 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
       _selectedStudentFromSearch = null;
       _branch = 'CSE';
       _year = 1;
-      _isNewStudent = false;
       _scanEnabled = true;
     });
   }
@@ -269,13 +267,11 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
     if (query.trim().isEmpty) {
       setState(() {
         _searchSuggestions = [];
-        _loadingSuggestions = false;
       });
       return;
     }
 
     final searchQuery = query.trim().toUpperCase();
-    setState(() => _loadingSuggestions = true);
 
     try {
       // First search in student_master
@@ -319,13 +315,11 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
 
       setState(() {
         _searchSuggestions = students;
-        _loadingSuggestions = false;
       });
     } catch (e) {
       debugPrint('Search error: $e');
       setState(() {
         _searchSuggestions = [];
-        _loadingSuggestions = false;
       });
     }
   }
@@ -356,7 +350,6 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
       // Use the DB-stored year for existing students, not the dynamically inferred one.
       // The inferred year is only an estimate and must not overwrite CSV-imported values.
       _year = student.year;
-      _isNewStudent = false;
     });
   }
 
@@ -592,13 +585,18 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
     showDialog(
       context: context,
       builder: (context) {
+        final p = context.palette;
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return AlertDialog(
-              backgroundColor: LitColors.clay,
+              backgroundColor: p.card,
+              surfaceTintColor: Colors.transparent,
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(22),
+                  side: BorderSide(color: p.borderSoft)),
               title: Text(
                 'Edit Details for ${student.name}',
-                style: GoogleFonts.fredoka(color: LitColors.bone, fontWeight: FontWeight.bold, fontSize: 16),
+                style: GoogleFonts.inter(color: p.textPrimary, fontWeight: FontWeight.w800, fontSize: 16),
               ),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -606,18 +604,18 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
                   DropdownButtonFormField<String>(
                     isExpanded: true,
                     initialValue: selectedBranch,
-                    dropdownColor: LitColors.clay,
-                    decoration: const InputDecoration(
+                    dropdownColor: p.card,
+                    decoration: InputDecoration(
                       labelText: 'Branch',
-                      labelStyle: TextStyle(color: LitColors.ash),
-                      enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: LitColors.clay2)),
+                      labelStyle: TextStyle(color: p.textSecondary),
+                      enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: p.borderSoft)),
                     ),
                     items: _branches
                         .map((b) => DropdownMenuItem(
                               value: b,
                               child: Text(
                                 _branchDisplayNames[b] ?? b,
-                                style: const TextStyle(color: LitColors.bone),
+                                style: TextStyle(color: p.textPrimary),
                                 overflow: TextOverflow.ellipsis,
                                 maxLines: 1,
                               ),
@@ -633,18 +631,18 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
                   DropdownButtonFormField<int>(
                     isExpanded: true,
                     initialValue: selectedYear,
-                    dropdownColor: LitColors.clay,
-                    decoration: const InputDecoration(
+                    dropdownColor: p.card,
+                    decoration: InputDecoration(
                       labelText: 'Year',
-                      labelStyle: TextStyle(color: LitColors.ash),
-                      enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: LitColors.clay2)),
+                      labelStyle: TextStyle(color: p.textSecondary),
+                      enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: p.borderSoft)),
                     ),
                     items: [1, 2, 3, 4]
                         .map((y) => DropdownMenuItem(
                               value: y,
                               child: Text(
                                 '$y Year',
-                                style: const TextStyle(color: LitColors.bone),
+                                style: TextStyle(color: p.textPrimary),
                                 overflow: TextOverflow.ellipsis,
                                 maxLines: 1,
                               ),
@@ -661,7 +659,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(context),
-                  child: const Text('Cancel', style: TextStyle(color: LitColors.ash)),
+                  child: Text('Cancel', style: TextStyle(color: p.textSecondary)),
                 ),
                 ElevatedButton(
                   onPressed: () async {
@@ -690,7 +688,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: LitColors.moss,
-                    foregroundColor: const Color(0xFF1A0D05),
+                    foregroundColor: Colors.white,
                   ),
                   child: const Text('Save'),
                 ),
@@ -939,26 +937,28 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
     final year = profile?.year;
     final isAllowed = role.canRegisterParticipants || role.canManualEntry || (year != null && year >= 1 && year <= 4);
     
+    final p = context.palette;
     if (!isAllowed) {
       return Scaffold(
-        backgroundColor: LitColors.void_,
-        appBar: AppBar(
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-          scrolledUnderElevation: 0,
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back, color: LitColors.bone),
-            onPressed: () {
-              if (context.canPop()) {
-                context.pop();
-              } else {
-                context.go('/dashboard');
-              }
-            },
-          ),
-          title: Text(
-            'Registration Center',
-            style: GoogleFonts.fredoka(fontWeight: FontWeight.w600, fontSize: 16, color: LitColors.bone),
+        backgroundColor: p.canvas,
+        appBar: LitLifeAppBar(
+          title: 'Registration Center',
+          showBack: true,
+          leading: Padding(
+            padding: const EdgeInsets.only(left: 12),
+            child: Center(
+              child: CircleIconButton(
+                icon: Icons.arrow_back_rounded,
+                tooltip: 'Back',
+                onTap: () {
+                  if (context.canPop()) {
+                    context.pop();
+                  } else {
+                    context.go('/dashboard');
+                  }
+                },
+              ),
+            ),
           ),
         ),
         body: const EmptyView(
@@ -970,24 +970,25 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
     }
 
     return Scaffold(
-      backgroundColor: LitColors.void_,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: LitColors.bone),
-          onPressed: () {
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go('/dashboard');
-            }
-          },
-        ),
-        title: Text(
-          'Registration Center',
-          style: GoogleFonts.fredoka(fontWeight: FontWeight.w600, fontSize: 16, color: LitColors.bone),
+      backgroundColor: p.canvas,
+      appBar: LitLifeAppBar(
+        title: 'Registration Center',
+        showBack: true,
+        leading: Padding(
+          padding: const EdgeInsets.only(left: 12),
+          child: Center(
+            child: CircleIconButton(
+              icon: Icons.arrow_back_rounded,
+              tooltip: 'Back',
+              onTap: () {
+                if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go('/dashboard');
+                }
+              },
+            ),
+          ),
         ),
       ),
       body: _loadingEvents
@@ -1007,6 +1008,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
   }
 
   Widget _buildStepSelectEvent() {
+    final p = context.palette;
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -1014,18 +1016,18 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
         children: [
           Text(
             'Step 1: Select Event',
-            style: GoogleFonts.fredoka(
-              fontWeight: FontWeight.bold,
+            style: GoogleFonts.inter(
+              fontWeight: FontWeight.w800,
               fontSize: 18,
-              color: LitColors.bone,
+              color: p.textPrimary,
             ),
           ),
           const SizedBox(height: 4),
           Text(
             'Choose an ongoing event to register for',
-            style: GoogleFonts.plusJakartaSans(
-              color: LitColors.ash,
-              fontSize: 12,
+            style: GoogleFonts.inter(
+              color: p.textSecondary,
+              fontSize: 12.5,
             ),
           ),
           const SizedBox(height: 20),
@@ -1072,9 +1074,9 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
                               ),
                               child: Text(
                                 event.category.label,
-                                style: GoogleFonts.plusJakartaSans(
+                                style: GoogleFonts.inter(
                                   color: categoryColor,
-                                  fontWeight: FontWeight.bold,
+                                  fontWeight: FontWeight.w700,
                                   fontSize: 10,
                                 ),
                               ),
@@ -1086,10 +1088,10 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
                         const SizedBox(height: 12),
                         Text(
                           event.name,
-                          style: GoogleFonts.fredoka(
-                            fontWeight: FontWeight.bold,
+                          style: GoogleFonts.inter(
+                            fontWeight: FontWeight.w800,
                             fontSize: 16,
-                            color: LitColors.bone,
+                            color: p.textPrimary,
                           ),
                         ),
                         const SizedBox(height: 8),
@@ -1099,17 +1101,17 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                               decoration: BoxDecoration(
                                 color: event.isTeamEvent 
-                                    ? LitColors.ember.withValues(alpha: 0.15)
-                                    : LitColors.moss.withValues(alpha: 0.15),
+                                    ? p.blueBg
+                                    : p.greenBg,
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: Text(
                                 event.isTeamEvent 
                                     ? 'Team Event (${event.teamSize})'
                                     : 'Individual Event',
-                                style: GoogleFonts.plusJakartaSans(
-                                  color: event.isTeamEvent ? LitColors.ember : LitColors.moss,
-                                  fontWeight: FontWeight.w600,
+                                style: GoogleFonts.inter(
+                                  color: event.isTeamEvent ? p.blueFg : p.greenFg,
+                                  fontWeight: FontWeight.w700,
                                   fontSize: 10,
                                 ),
                               ),
@@ -1118,12 +1120,12 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
                             Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.location_on_outlined, size: 14, color: LitColors.ash),
+                                Icon(Icons.location_on_outlined, size: 14, color: p.textMuted),
                                 const SizedBox(width: 4),
                                 Text(
                                   event.venue ?? 'TBA',
-                                  style: GoogleFonts.plusJakartaSans(
-                                    color: LitColors.ash,
+                                  style: GoogleFonts.inter(
+                                    color: p.textSecondary,
                                     fontSize: 11,
                                   ),
                                 ),
@@ -1134,12 +1136,12 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
                               Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(Icons.access_time_outlined, size: 14, color: LitColors.ash),
+                                  Icon(Icons.access_time_outlined, size: 14, color: p.textMuted),
                                   const SizedBox(width: 4),
                                   Text(
                                     AppUtils.formatDate(event.eventDate!),
-                                    style: GoogleFonts.plusJakartaSans(
-                                      color: LitColors.ash,
+                                    style: GoogleFonts.inter(
+                                      color: p.textSecondary,
                                       fontSize: 11,
                                     ),
                                   ),
@@ -1162,8 +1164,9 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
   }
 
   Widget _buildStepAddParticipants() {
+    final p = context.palette;
     final isTeam = _selectedEvent!.isTeamEvent;
-    final allSlotsFilled = _participants.every((p) => p != null);
+    final allSlotsFilled = _participants.every((pt) => pt != null);
     
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
@@ -1172,17 +1175,18 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
           children: [
             Row(
               children: [
-                IconButton(
-                  icon: const Icon(Icons.arrow_back_ios_new, color: LitColors.bone),
-                  onPressed: () => setState(() => _currentStep = 0),
+                CircleIconButton(
+                  icon: Icons.arrow_back_ios_new_rounded,
+                  onTap: () => setState(() => _currentStep = 0),
                 ),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     'Step 2: Add Participants',
-                    style: GoogleFonts.fredoka(
-                      fontWeight: FontWeight.bold,
+                    style: GoogleFonts.inter(
+                      fontWeight: FontWeight.w800,
                       fontSize: 18,
-                      color: LitColors.bone,
+                      color: p.textPrimary,
                     ),
                   ),
                 ),
@@ -1196,10 +1200,10 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
                 children: [
                   Text(
                     _selectedEvent!.name,
-                    style: GoogleFonts.fredoka(
-                      fontWeight: FontWeight.bold,
+                    style: GoogleFonts.inter(
+                      fontWeight: FontWeight.w800,
                       fontSize: 16,
-                      color: LitColors.bone,
+                      color: p.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -1207,8 +1211,8 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
                     children: [
                       Text(
                         isTeam ? 'Team Size: ${_participants.length}' : 'Individual Event',
-                        style: GoogleFonts.plusJakartaSans(
-                          color: LitColors.ash,
+                        style: GoogleFonts.inter(
+                          color: p.textSecondary,
                           fontSize: 11,
                         ),
                       ),
@@ -1217,14 +1221,15 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
                         width: 100,
                         height: 6,
                         decoration: BoxDecoration(
-                          color: LitColors.clay3,
+                          color: p.subtle,
                           borderRadius: BorderRadius.circular(3),
                         ),
                         child: FractionallySizedBox(
-                          widthFactor: _participants.where((p) => p != null).length / _participants.length,
+                          alignment: Alignment.centerLeft,
+                          widthFactor: _participants.where((pt) => pt != null).length / _participants.length,
                           child: Container(
                             decoration: BoxDecoration(
-                              color: LitColors.ember,
+                              color: p.iosBlue,
                               borderRadius: BorderRadius.circular(3),
                             ),
                           ),
@@ -1232,11 +1237,12 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        '${_participants.where((p) => p != null).length}/${_participants.length}',
-                        style: GoogleFonts.plusJakartaSans(
-                          color: LitColors.ember,
-                          fontWeight: FontWeight.bold,
+                        '${_participants.where((pt) => pt != null).length}/${_participants.length}',
+                        style: GoogleFonts.inter(
+                          color: p.iosBlue,
+                          fontWeight: FontWeight.w700,
                           fontSize: 11,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
                     ],
@@ -1247,15 +1253,15 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
             const SizedBox(height: 16),
             if (isTeam) ...[
               ClayCard(
-                borderColor: LitColors.moss,
+                borderColor: p.greenFg.withValues(alpha: 0.4),
                 padding: const EdgeInsets.all(16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       'Team Name (Department)',
-                      style: GoogleFonts.plusJakartaSans(
-                        color: LitColors.ash,
+                      style: GoogleFonts.inter(
+                        color: p.textSecondary,
                         fontSize: 11,
                       ),
                     ),
@@ -1266,8 +1272,8 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
                       child: DropdownButtonFormField<String>(
                         isExpanded: true,
                         initialValue: _teamDepartment,
-                        dropdownColor: LitColors.clay,
-                        hint: Text('Select Team Department', style: GoogleFonts.plusJakartaSans(color: LitColors.ash, fontSize: 12)),
+                        dropdownColor: p.card,
+                        hint: Text('Select Team Department', style: GoogleFonts.inter(color: p.textMuted, fontSize: 12)),
                         decoration: const InputDecoration(
                           border: InputBorder.none,
                           enabledBorder: InputBorder.none,
@@ -1278,7 +1284,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
                           value: b,
                           child: Text(
                             _branchDisplayNames[b] ?? b,
-                            style: GoogleFonts.plusJakartaSans(color: LitColors.bone, fontSize: 12),
+                            style: GoogleFonts.inter(color: p.textPrimary, fontSize: 12),
                             overflow: TextOverflow.ellipsis,
                             maxLines: 1,
                           ),
@@ -1318,10 +1324,10 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
                 children: [
                   Text(
                     isTeam ? 'Team Members' : 'Participant',
-                    style: GoogleFonts.fredoka(
-                      fontWeight: FontWeight.bold,
+                    style: GoogleFonts.inter(
+                      fontWeight: FontWeight.w800,
                       fontSize: 14,
-                      color: LitColors.bone,
+                      color: p.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -1338,11 +1344,11 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
                         padding: const EdgeInsets.only(bottom: 8),
                         child: ClayCard(
                           color: student != null
-                              ? const Color(0xFF11261B)
-                              : (isActive ? const Color(0xFF2B1C15) : LitColors.clay2),
+                              ? p.greenBg
+                              : (isActive ? p.blueBg : p.subtle),
                           borderColor: isActive
-                              ? LitColors.ember
-                              : (student != null ? LitColors.moss : null),
+                              ? p.iosBlue
+                              : (student != null ? p.greenFg.withValues(alpha: 0.35) : null),
                           child: ListTile(
                             contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                             leading: Container(
@@ -1350,42 +1356,45 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
                               height: 36,
                               decoration: BoxDecoration(
                                 color: student != null
-                                    ? LitColors.moss
-                                    : (isActive ? LitColors.ember : LitColors.clay3),
+                                    ? p.greenFg
+                                    : (isActive ? p.iosBlue : p.card),
                                 shape: BoxShape.circle,
                               ),
                               alignment: Alignment.center,
                               child: Text(
                                 '${index + 1}',
-                                style: const TextStyle(color: Color(0xFF1A0D05), fontWeight: FontWeight.bold, fontSize: 13),
+                                style: TextStyle(
+                                    color: (student != null || isActive) ? Colors.white : p.textPrimary,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 13),
                               ),
                             ),
                             title: Text(
                               student != null 
                                   ? student.name 
                                   : (isActive ? 'Add $roleName' : 'Empty Slot'),
-                              style: GoogleFonts.plusJakartaSans(
-                                fontWeight: FontWeight.bold,
+                              style: GoogleFonts.inter(
+                                fontWeight: FontWeight.w700,
                                 fontSize: 13,
                                 color: student != null
-                                    ? LitColors.moss
-                                    : (isActive ? LitColors.ember : LitColors.ash),
+                                    ? p.greenFg
+                                    : (isActive ? p.blueFg : p.textSecondary),
                               ),
                             ),
                             subtitle: student != null
                                 ? Text('${student.usn} • ${student.branch} • ${student.year} Yr', 
-                                    style: GoogleFonts.plusJakartaSans(color: LitColors.ash, fontSize: 11))
-                                : Text(roleName, style: GoogleFonts.plusJakartaSans(color: LitColors.ash, fontSize: 11)),
+                                    style: GoogleFonts.inter(color: p.textSecondary, fontSize: 11))
+                                : Text(roleName, style: GoogleFonts.inter(color: p.textMuted, fontSize: 11)),
                             trailing: student != null
                                 ? Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
                                       IconButton(
-                                        icon: const Icon(Icons.edit_outlined, color: LitColors.moss, size: 20),
+                                        icon: Icon(Icons.edit_outlined, color: p.greenFg, size: 20),
                                         onPressed: () => _editStudentBranchAndYear(index),
                                       ),
                                       IconButton(
-                                        icon: const Icon(Icons.remove_circle_outline_rounded, color: LitColors.coral, size: 20),
+                                        icon: Icon(Icons.remove_circle_outline_rounded, color: p.redFg, size: 20),
                                         onPressed: () => _removeParticipant(index),
                                       ),
                                     ],
@@ -1418,10 +1427,10 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
                   children: [
                     Text(
                       'Add ${_selectedEvent!.isTeamEvent ? (_activeSlotIndex == 0 ? "Captain" : "Member ${_activeSlotIndex + 1}") : "Participant"}',
-                      style: GoogleFonts.fredoka(
-                        fontWeight: FontWeight.bold,
+                      style: GoogleFonts.inter(
+                        fontWeight: FontWeight.w800,
                         fontSize: 14,
-                        color: LitColors.ember,
+                        color: p.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -1434,22 +1443,23 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
                             },
                             child: ClayCard(
                               color: _registrationMode == 0 
-                                  ? LitColors.ember.withValues(alpha: 0.2) 
-                                  : LitColors.clay2,
+                                  ? p.blueBg
+                                  : p.subtle,
+                              borderColor: _registrationMode == 0 ? p.iosBlue : null,
                               padding: const EdgeInsets.all(12),
                               child: Column(
                                 children: [
                                   Icon(
                                     Icons.qr_code_scanner_rounded,
-                                    color: _registrationMode == 0 ? LitColors.ember : LitColors.ash,
+                                    color: _registrationMode == 0 ? p.iosBlue : p.textSecondary,
                                     size: 28,
                                   ),
                                   const SizedBox(height: 8),
                                   Text(
                                     'Barcode Scan',
-                                    style: GoogleFonts.plusJakartaSans(
-                                      color: _registrationMode == 0 ? LitColors.ember : LitColors.ash,
-                                      fontWeight: FontWeight.bold,
+                                    style: GoogleFonts.inter(
+                                      color: _registrationMode == 0 ? p.blueFg : p.textSecondary,
+                                      fontWeight: FontWeight.w700,
                                       fontSize: 12,
                                     ),
                                   ),
@@ -1466,22 +1476,23 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
                             },
                             child: ClayCard(
                               color: _registrationMode == 1 
-                                  ? LitColors.ember.withValues(alpha: 0.2) 
-                                  : LitColors.clay2,
+                                  ? p.blueBg
+                                  : p.subtle,
+                              borderColor: _registrationMode == 1 ? p.iosBlue : null,
                               padding: const EdgeInsets.all(12),
                               child: Column(
                                 children: [
                                   Icon(
                                     Icons.search_rounded,
-                                    color: _registrationMode == 1 ? LitColors.ember : LitColors.ash,
+                                    color: _registrationMode == 1 ? p.iosBlue : p.textSecondary,
                                     size: 28,
                                   ),
                                   const SizedBox(height: 8),
                                   Text(
                                     'Manual Entry',
-                                    style: GoogleFonts.plusJakartaSans(
-                                      color: _registrationMode == 1 ? LitColors.ember : LitColors.ash,
-                                      fontWeight: FontWeight.bold,
+                                    style: GoogleFonts.inter(
+                                      color: _registrationMode == 1 ? p.blueFg : p.textSecondary,
+                                      fontWeight: FontWeight.w700,
                                       fontSize: 12,
                                     ),
                                   ),
@@ -1509,9 +1520,9 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
                 onPressed: () => setState(() => _currentStep = 2),
                 child: Text(
                   'Review & Submit',
-                  style: GoogleFonts.plusJakartaSans(
-                    color: LitColors.void_,
-                    fontWeight: FontWeight.bold,
+                  style: GoogleFonts.inter(
+                    color: p.accentDarkFg,
+                    fontWeight: FontWeight.w700,
                     fontSize: 14,
                   ),
                 ),
@@ -1553,22 +1564,22 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
                   if (!_scanEnabled)
                     Positioned.fill(
                       child: Container(
-                        color: LitColors.clay2,
+                        color: context.palette.card,
                         padding: const EdgeInsets.all(16),
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Icon(Icons.qr_code_scanner, color: LitColors.ash, size: 48),
+                            Icon(Icons.qr_code_scanner, color: context.palette.textMuted, size: 48),
                             const SizedBox(height: 12),
                             Text(
                               'Scanner Stopped',
-                              style: GoogleFonts.fredoka(
-                                  color: LitColors.bone, fontSize: 16, fontWeight: FontWeight.bold),
+                              style: GoogleFonts.inter(
+                                  color: context.palette.textPrimary, fontSize: 16, fontWeight: FontWeight.w800),
                             ),
                             const SizedBox(height: 6),
                             Text(
                               'Tap the button below to start scanning',
-                              style: GoogleFonts.plusJakartaSans(color: LitColors.ash, fontSize: 12),
+                              style: GoogleFonts.inter(color: context.palette.textSecondary, fontSize: 12),
                               textAlign: TextAlign.center,
                             ),
                             const SizedBox(height: 16),
@@ -1579,9 +1590,9 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
                               onPressed: () => setState(() => _scanEnabled = true),
                               child: Text(
                                 'Open Scanner',
-                                style: GoogleFonts.plusJakartaSans(
-                                  color: LitColors.void_,
-                                  fontWeight: FontWeight.bold,
+                                style: GoogleFonts.inter(
+                                  color: context.palette.accentDarkFg,
+                                  fontWeight: FontWeight.w700,
                                   fontSize: 12,
                                 ),
                               ),
@@ -1596,7 +1607,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
                       height: 140,
                       decoration: BoxDecoration(
                         border: Border.all(
-                          color: LitColors.ember.withValues(alpha: 0.55),
+                          color: LitOpsTokens.fabCoral.withValues(alpha: 0.85),
                           width: 2,
                         ),
                         borderRadius: BorderRadius.circular(24),
@@ -1605,11 +1616,11 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Icon(Icons.qr_code_scanner_rounded, color: LitColors.ember, size: 32),
+                          const Icon(Icons.qr_code_scanner_rounded, color: LitOpsTokens.fabCoral, size: 32),
                           const SizedBox(height: 6),
                           Text(
                             'Align barcode in frame',
-                            style: GoogleFonts.plusJakartaSans(color: LitColors.bone, fontSize: 11),
+                            style: GoogleFonts.inter(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600),
                           ),
                         ],
                       ),
@@ -1621,7 +1632,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            CircularProgressIndicator(color: LitColors.ember),
+                            CircularProgressIndicator(color: Colors.white),
                             SizedBox(height: 12),
                             Text('Fetching details...', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
                           ],
@@ -1675,7 +1686,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
             },
             suffixIcon: hasSelectedStudent
                 ? IconButton(
-                    icon: const Icon(Icons.clear, color: LitColors.ash),
+                    icon: Icon(Icons.clear, color: context.palette.textMuted),
                     onPressed: _clearSearchAndForm,
                   )
                 : null,
@@ -1689,18 +1700,18 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
-                color: LitColors.moss.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: LitColors.moss.withValues(alpha: 0.3)),
+                color: context.palette.greenBg,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: context.palette.greenFg.withValues(alpha: 0.3)),
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.info_outline, color: LitColors.moss, size: 16),
+                  Icon(Icons.info_outline, color: context.palette.greenFg, size: 16),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       'Existing student loaded. Only Branch and Year can be updated.',
-                      style: GoogleFonts.plusJakartaSans(color: LitColors.moss, fontSize: 11),
+                      style: GoogleFonts.inter(color: context.palette.greenFg, fontSize: 11),
                     ),
                   ),
                 ],
@@ -1725,8 +1736,8 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
                   child: DropdownButtonFormField<String>(
                     isExpanded: true,
                     initialValue: _branch,
-                    dropdownColor: LitColors.clay,
-                    hint: Text('Branch', style: GoogleFonts.plusJakartaSans(color: LitColors.ash, fontSize: 12)),
+                    dropdownColor: context.palette.card,
+                    hint: Text('Branch', style: GoogleFonts.inter(color: context.palette.textMuted, fontSize: 12)),
                     decoration: const InputDecoration(
                       border: InputBorder.none,
                       enabledBorder: InputBorder.none,
@@ -1737,7 +1748,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
                       value: b,
                       child: Text(
                         _branchDisplayNames[b] ?? b,
-                        style: GoogleFonts.plusJakartaSans(color: LitColors.bone, fontSize: 12),
+                        style: GoogleFonts.inter(color: context.palette.textPrimary, fontSize: 12),
                         overflow: TextOverflow.ellipsis,
                         maxLines: 1,
                       ),
@@ -1756,8 +1767,8 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
                   child: DropdownButtonFormField<int>(
                     isExpanded: true,
                     initialValue: _year,
-                    dropdownColor: LitColors.clay,
-                    hint: Text('Year', style: GoogleFonts.plusJakartaSans(color: LitColors.ash, fontSize: 12)),
+                    dropdownColor: context.palette.card,
+                    hint: Text('Year', style: GoogleFonts.inter(color: context.palette.textMuted, fontSize: 12)),
                     decoration: const InputDecoration(
                       border: InputBorder.none,
                       enabledBorder: InputBorder.none,
@@ -1768,7 +1779,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
                       value: y,
                       child: Text(
                         '$y Year',
-                        style: GoogleFonts.plusJakartaSans(color: LitColors.bone, fontSize: 12),
+                        style: GoogleFonts.inter(color: context.palette.textPrimary, fontSize: 12),
                         overflow: TextOverflow.ellipsis,
                         maxLines: 1,
                       ),
@@ -1803,9 +1814,9 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
             onPressed: _confirmParticipant,
             child: Text(
               hasSelectedStudent ? 'Update & Add Participant' : 'Add Participant',
-              style: GoogleFonts.plusJakartaSans(
-                color: LitColors.void_,
-                fontWeight: FontWeight.bold,
+              style: GoogleFonts.inter(
+                color: context.palette.accentDarkFg,
+                fontWeight: FontWeight.w700,
                 fontSize: 13,
               ),
             ),
@@ -1816,21 +1827,22 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
   }
 
   Widget _buildSuggestionsList() {
+    final p = context.palette;
     return Material(
-      color: LitColors.clay2,
-      borderRadius: BorderRadius.circular(12),
+      color: p.card,
+      borderRadius: BorderRadius.circular(14),
       clipBehavior: Clip.antiAlias,
       child: Container(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: LitColors.clay3),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: p.borderSoft),
         ),
         child: ListView.separated(
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
         padding: const EdgeInsets.all(8),
         itemCount: _searchSuggestions.length,
-        separatorBuilder: (context, index) => const Divider(height: 1, color: Color(0xFF262220)),
+        separatorBuilder: (context, index) => Divider(height: 1, color: p.borderSoft),
         itemBuilder: (context, index) {
           final student = _searchSuggestions[index];
           return ListTile(
@@ -1839,32 +1851,32 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
               width: 32,
               height: 32,
               decoration: BoxDecoration(
-                color: LitColors.clay3,
+                color: p.subtle,
                 borderRadius: BorderRadius.circular(8),
               ),
               alignment: Alignment.center,
               child: Text(
                 student.usn.length >= 3 ? student.usn.substring(student.usn.length - 3) : student.usn,
-                style: GoogleFonts.plusJakartaSans(
-                  color: LitColors.bone,
-                  fontWeight: FontWeight.bold,
+                style: GoogleFonts.inter(
+                  color: p.textPrimary,
+                  fontWeight: FontWeight.w700,
                   fontSize: 11,
                 ),
               ),
             ),
             title: Text(
               student.name,
-              style: GoogleFonts.plusJakartaSans(
-                fontWeight: FontWeight.bold,
-                fontSize: 12,
-                color: LitColors.bone,
+              style: GoogleFonts.inter(
+                fontWeight: FontWeight.w700,
+                fontSize: 12.5,
+                color: p.textPrimary,
               ),
             ),
             subtitle: Text(
               '${student.usn} • ${_branchDisplayNames[student.branch] ?? student.branch} • ${student.year} Yr',
-              style: GoogleFonts.plusJakartaSans(
-                color: LitColors.ash,
-                fontSize: 10,
+              style: GoogleFonts.inter(
+                color: p.textSecondary,
+                fontSize: 10.5,
               ),
             ),
             onTap: () => _selectStudentFromSearch(student),
@@ -1877,6 +1889,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
 
   Widget _buildStudentDetailsCard() {
     final student = _selectedStudentFromSearch!;
+    final p = context.palette;
     return Column(
       children: [
         ClayCard(
@@ -1890,15 +1903,15 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
                     width: 40,
                     height: 40,
                     decoration: BoxDecoration(
-                      color: LitColors.moss,
+                      color: p.greenFg,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     alignment: Alignment.center,
                     child: Text(
                       student.usn.length >= 3 ? student.usn.substring(student.usn.length - 3) : student.usn,
-                      style: GoogleFonts.plusJakartaSans(
-                        color: Colors.black,
-                        fontWeight: FontWeight.bold,
+                      style: GoogleFonts.inter(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w800,
                         fontSize: 14,
                       ),
                     ),
@@ -1910,17 +1923,18 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
                       children: [
                         Text(
                           student.name,
-                          style: GoogleFonts.fredoka(
-                            fontWeight: FontWeight.bold,
+                          style: GoogleFonts.inter(
+                            fontWeight: FontWeight.w800,
                             fontSize: 16,
-                            color: LitColors.bone,
+                            color: p.textPrimary,
                           ),
                         ),
                         Text(
                           student.usn,
-                          style: GoogleFonts.plusJakartaSans(
-                            color: LitColors.ash,
-                            fontSize: 11,
+                          style: GoogleFonts.inter(
+                            color: p.textSecondary,
+                            fontSize: 11.5,
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
                       ],
@@ -1928,7 +1942,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
                   ),
                 ],
               ),
-              const Divider(height: 24, color: Color(0xFF262220)),
+              Divider(height: 24, color: p.borderSoft),
               Row(
                 children: [
                   Expanded(
@@ -1938,8 +1952,8 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
                       child: DropdownButtonFormField<String>(
                         isExpanded: true,
                         initialValue: _branch,
-                        dropdownColor: LitColors.clay,
-                        hint: Text('Branch', style: GoogleFonts.plusJakartaSans(color: LitColors.ash, fontSize: 12)),
+                        dropdownColor: p.card,
+                        hint: Text('Branch', style: GoogleFonts.inter(color: p.textMuted, fontSize: 12)),
                         decoration: const InputDecoration(
                           border: InputBorder.none,
                           enabledBorder: InputBorder.none,
@@ -1950,7 +1964,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
                           value: b,
                           child: Text(
                             _branchDisplayNames[b] ?? b,
-                            style: GoogleFonts.plusJakartaSans(color: LitColors.bone, fontSize: 12),
+                            style: GoogleFonts.inter(color: p.textPrimary, fontSize: 12),
                             overflow: TextOverflow.ellipsis,
                             maxLines: 1,
                           ),
@@ -1969,8 +1983,8 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
                       child: DropdownButtonFormField<int>(
                         isExpanded: true,
                         initialValue: _year,
-                        dropdownColor: LitColors.clay,
-                        hint: Text('Year', style: GoogleFonts.plusJakartaSans(color: LitColors.ash, fontSize: 12)),
+                        dropdownColor: p.card,
+                        hint: Text('Year', style: GoogleFonts.inter(color: p.textMuted, fontSize: 12)),
                         decoration: const InputDecoration(
                           border: InputBorder.none,
                           enabledBorder: InputBorder.none,
@@ -1981,7 +1995,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
                           value: y,
                           child: Text(
                             '$y Year',
-                            style: GoogleFonts.plusJakartaSans(color: LitColors.bone, fontSize: 12),
+                            style: GoogleFonts.inter(color: p.textPrimary, fontSize: 12),
                             overflow: TextOverflow.ellipsis,
                             maxLines: 1,
                           ),
@@ -1998,11 +2012,11 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
                 const SizedBox(height: 12),
                 Row(
                   children: [
-                    Icon(Icons.phone_outlined, color: LitColors.ash, size: 14),
+                    Icon(Icons.phone_outlined, color: p.textMuted, size: 14),
                     const SizedBox(width: 6),
                     Text(
                       student.phone!,
-                      style: GoogleFonts.plusJakartaSans(color: LitColors.ash, fontSize: 11),
+                      style: GoogleFonts.inter(color: p.textSecondary, fontSize: 11.5),
                     ),
                   ],
                 ),
@@ -2018,9 +2032,9 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
           onPressed: _confirmParticipant,
           child: Text(
             'Add Participant',
-            style: GoogleFonts.plusJakartaSans(
-              color: LitColors.void_,
-              fontWeight: FontWeight.bold,
+            style: GoogleFonts.inter(
+              color: p.accentDarkFg,
+              fontWeight: FontWeight.w700,
               fontSize: 13,
             ),
           ),
@@ -2031,6 +2045,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
 
   Widget _buildStepReview() {
     final isTeam = _selectedEvent!.isTeamEvent;
+    final p = context.palette;
     
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
@@ -2039,17 +2054,18 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
           children: [
             Row(
               children: [
-                IconButton(
-                  icon: const Icon(Icons.arrow_back_ios_new, color: LitColors.bone),
-                  onPressed: () => setState(() => _currentStep = 1),
+                CircleIconButton(
+                  icon: Icons.arrow_back_ios_new_rounded,
+                  onTap: () => setState(() => _currentStep = 1),
                 ),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     'Step 3: Review & Submit',
-                    style: GoogleFonts.fredoka(
-                      fontWeight: FontWeight.bold,
+                    style: GoogleFonts.inter(
+                      fontWeight: FontWeight.w800,
                       fontSize: 18,
-                      color: LitColors.bone,
+                      color: p.textPrimary,
                     ),
                   ),
                 ),
@@ -2063,29 +2079,29 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
                 children: [
                   Text(
                     'Event',
-                    style: GoogleFonts.plusJakartaSans(color: LitColors.ash, fontSize: 10),
+                    style: GoogleFonts.inter(color: p.textMuted, fontSize: 10.5, fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     _selectedEvent!.name,
-                    style: GoogleFonts.fredoka(color: LitColors.bone, fontWeight: FontWeight.bold, fontSize: 16),
+                    style: GoogleFonts.inter(color: p.textPrimary, fontWeight: FontWeight.w800, fontSize: 16),
                   ),
-                  const Divider(height: 24, color: Color(0xFF262220)),
+                  Divider(height: 24, color: p.borderSoft),
                   if (isTeam) ...[
                     Text(
                       'Team Name',
-                      style: GoogleFonts.plusJakartaSans(color: LitColors.ash, fontSize: 10),
+                      style: GoogleFonts.inter(color: p.textMuted, fontSize: 10.5, fontWeight: FontWeight.w600),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       _branchDisplayNames[_teamDepartment] ?? _teamDepartment!,
-                      style: GoogleFonts.fredoka(color: LitColors.moss, fontWeight: FontWeight.bold, fontSize: 14),
+                      style: GoogleFonts.inter(color: p.greenFg, fontWeight: FontWeight.w800, fontSize: 14),
                     ),
-                    const Divider(height: 24, color: Color(0xFF262220)),
+                    Divider(height: 24, color: p.borderSoft),
                   ],
                   Text(
                     isTeam ? 'Team Members' : 'Participant',
-                    style: GoogleFonts.plusJakartaSans(color: LitColors.ash, fontSize: 10),
+                    style: GoogleFonts.inter(color: p.textMuted, fontSize: 10.5, fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 12),
                   ..._participants.asMap().entries.map((entry) {
@@ -2095,7 +2111,8 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 8),
                       child: ClayCard(
-                        color: const Color(0xFF11261B),
+                        color: p.greenBg,
+                        borderColor: p.greenFg.withValues(alpha: 0.35),
                         padding: const EdgeInsets.all(12),
                         child: Row(
                           children: [
@@ -2103,13 +2120,13 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
                               width: 32,
                               height: 32,
                               decoration: BoxDecoration(
-                                color: LitColors.moss,
+                                color: p.greenFg,
                                 shape: BoxShape.circle,
                               ),
                               alignment: Alignment.center,
                               child: Text(
                                 '${index + 1}',
-                                style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 12),
+                                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12),
                               ),
                             ),
                             const SizedBox(width: 12),
@@ -2119,17 +2136,17 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
                                 children: [
                                   Text(
                                     '${student.name} $role',
-                                    style: GoogleFonts.plusJakartaSans(
-                                      color: LitColors.moss,
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 12,
+                                    style: GoogleFonts.inter(
+                                      color: p.greenFg,
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 12.5,
                                     ),
                                   ),
                                   Text(
                                     '${student.usn} • ${student.branch} • ${student.year} Yr',
-                                    style: GoogleFonts.plusJakartaSans(
-                                      color: LitColors.ash,
-                                      fontSize: 10,
+                                    style: GoogleFonts.inter(
+                                      color: p.textSecondary,
+                                      fontSize: 10.5,
                                     ),
                                   ),
                                 ],
@@ -2150,21 +2167,21 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> with Si
               isGhost: false,
               onPressed: _submitting ? null : _submitRegistration,
               child: _submitting
-                  ? const SizedBox(
+                  ? SizedBox(
                       height: 18,
                       width: 18,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
                         valueColor: AlwaysStoppedAnimation<Color>(
-                          Color(0xFF1A0D05),
+                          p.accentDarkFg,
                         ),
                       ),
                     )
                   : Text(
                       'Complete Registration',
-                      style: GoogleFonts.plusJakartaSans(
-                        color: LitColors.void_,
-                        fontWeight: FontWeight.bold,
+                      style: GoogleFonts.inter(
+                        color: p.accentDarkFg,
+                        fontWeight: FontWeight.w700,
                         fontSize: 14,
                       ),
                     ),

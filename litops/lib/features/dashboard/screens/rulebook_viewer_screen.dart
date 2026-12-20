@@ -8,6 +8,8 @@ import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../../core/widgets/common_widgets.dart';
+import '../../../core/widgets/top_notification.dart';
+import '../../../core/theme/theme.dart';
 import 'dashboard_screen.dart';
 
 class RulebookViewerScreen extends ConsumerStatefulWidget {
@@ -100,15 +102,7 @@ class _RulebookViewerScreenState extends ConsumerState<RulebookViewerScreen> {
       );
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            backgroundColor: LitColors.coral,
-            content: Text(
-              'Error printing: $e',
-              style: GoogleFonts.plusJakartaSans(color: Colors.white),
-            ),
-          ),
-        );
+        AppToast.error(context, 'Error printing: $e');
       }
     }
   }
@@ -126,40 +120,21 @@ class _RulebookViewerScreenState extends ConsumerState<RulebookViewerScreen> {
       );
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            backgroundColor: LitColors.coral,
-            content: Text(
-              'Error sharing: $e',
-              style: GoogleFonts.plusJakartaSans(color: Colors.white),
-            ),
-          ),
-        );
+        AppToast.error(context, 'Error sharing: $e');
       }
     }
   }
 
   PreferredSizeWidget _buildAppBar(BuildContext context, {required bool showActions}) {
-    return AppBar(
-      backgroundColor: Colors.transparent,
-      elevation: 0,
-      scrolledUnderElevation: 0,
-      title: Text(
-        'Fest Rulebook',
-        style: GoogleFonts.fredoka(fontWeight: FontWeight.w600, fontSize: 18, color: LitColors.bone),
-      ),
-      leading: Navigator.canPop(context)
-          ? IconButton(
-              icon: const Icon(Icons.arrow_back_ios_new, color: Colors.white, size: 18),
-              onPressed: () => Navigator.of(context).pop(),
-            )
-          : null,
+    return LitLifeAppBar(
+      title: 'Fest Rulebook',
+      showBack: true,
       actions: showActions && _pdfBytes != null
           ? [
-              IconButton(
-                icon: const Icon(Icons.refresh_rounded, color: Colors.white),
+              CircleIconButton(
+                icon: Icons.refresh_rounded,
                 tooltip: 'Refresh',
-                onPressed: () {
+                onTap: () {
                   if (widget.fileUrl.isNotEmpty) {
                     _startDownload(widget.fileUrl);
                   } else {
@@ -170,25 +145,27 @@ class _RulebookViewerScreenState extends ConsumerState<RulebookViewerScreen> {
                   }
                 },
               ),
-              IconButton(
-                icon: const Icon(Icons.print_rounded, color: Colors.white),
+              const SizedBox(width: 8),
+              CircleIconButton(
+                icon: Icons.print_rounded,
                 tooltip: 'Print',
-                onPressed: _printPdf,
-              ),
-              IconButton(
-                icon: const Icon(Icons.share_rounded, color: Colors.white),
-                tooltip: 'Share',
-                onPressed: _sharePdf,
+                onTap: _printPdf,
               ),
               const SizedBox(width: 8),
+              CircleIconButton(
+                icon: Icons.share_rounded,
+                tooltip: 'Share',
+                onTap: _sharePdf,
+              ),
             ]
           : null,
     );
   }
 
   Widget _buildLoadingScaffold(BuildContext context, double? progress) {
+    final p = context.palette;
     return Scaffold(
-      backgroundColor: LitColors.void_,
+      backgroundColor: p.canvas,
       appBar: _buildAppBar(context, showActions: false),
       body: Center(
         child: Padding(
@@ -203,22 +180,22 @@ class _RulebookViewerScreenState extends ConsumerState<RulebookViewerScreen> {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: LitColors.ember.withValues(alpha: 0.1),
+                    color: p.blueBg,
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.picture_as_pdf_rounded,
-                    color: LitColors.ember,
+                    color: p.iosBlue,
                     size: 40,
                   ),
                 ),
                 const SizedBox(height: 20),
                 Text(
                   'Downloading Rulebook',
-                  style: GoogleFonts.fredoka(
-                    fontWeight: FontWeight.bold,
+                  style: GoogleFonts.inter(
+                    fontWeight: FontWeight.w800,
                     fontSize: 18,
-                    color: LitColors.bone,
+                    color: p.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -226,8 +203,8 @@ class _RulebookViewerScreenState extends ConsumerState<RulebookViewerScreen> {
                   progress != null && progress > 0
                       ? 'Loading pages... ${(progress * 100).toStringAsFixed(0)}%'
                       : 'Connecting to server...',
-                  style: GoogleFonts.plusJakartaSans(
-                    color: LitColors.ash,
+                  style: GoogleFonts.inter(
+                    color: p.textSecondary,
                     fontSize: 14,
                   ),
                 ),
@@ -237,22 +214,21 @@ class _RulebookViewerScreenState extends ConsumerState<RulebookViewerScreen> {
                   child: Container(
                     height: 8,
                     width: double.infinity,
-                    color: LitColors.clay3,
+                    color: p.subtle,
                     child: progress != null && progress > 0
                         ? FractionallySizedBox(
                             alignment: Alignment.centerLeft,
                             widthFactor: progress.clamp(0.0, 1.0),
                             child: Container(
-                              decoration: const BoxDecoration(
-                                gradient: LinearGradient(
-                                  colors: [LitColors.ember, LitColors.amber],
-                                ),
+                              decoration: BoxDecoration(
+                                color: p.iosBlue,
+                                borderRadius: BorderRadius.circular(8),
                               ),
                             ),
                           )
-                        : const LinearProgressIndicator(
-                            backgroundColor: LitColors.clay3,
-                            color: LitColors.ember,
+                        : LinearProgressIndicator(
+                            backgroundColor: p.subtle,
+                            color: p.iosBlue,
                           ),
                   ),
                 ),
@@ -266,15 +242,16 @@ class _RulebookViewerScreenState extends ConsumerState<RulebookViewerScreen> {
   }
 
   Widget _buildErrorScaffold(BuildContext context, String message) {
+    final p = context.palette;
     return Scaffold(
-      backgroundColor: LitColors.void_,
+      backgroundColor: p.canvas,
       appBar: _buildAppBar(context, showActions: false),
       body: Center(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 32.0),
           child: ClayCard(
             borderRadius: 24,
-            borderColor: LitColors.coral.withValues(alpha: 0.3),
+            borderColor: p.redFg.withValues(alpha: 0.35),
             padding: const EdgeInsets.all(24.0),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -282,30 +259,30 @@ class _RulebookViewerScreenState extends ConsumerState<RulebookViewerScreen> {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: LitColors.coral.withValues(alpha: 0.1),
+                    color: p.redBg,
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.error_outline_rounded,
-                    color: LitColors.coral,
+                    color: p.redFg,
                     size: 40,
                   ),
                 ),
                 const SizedBox(height: 20),
                 Text(
                   'Failed to Load Rulebook',
-                  style: GoogleFonts.fredoka(
-                    fontWeight: FontWeight.bold,
+                  style: GoogleFonts.inter(
+                    fontWeight: FontWeight.w800,
                     fontSize: 18,
-                    color: LitColors.bone,
+                    color: p.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   message,
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.plusJakartaSans(
-                    color: LitColors.ash,
+                  style: GoogleFonts.inter(
+                    color: p.textSecondary,
                     fontSize: 14,
                   ),
                 ),
@@ -336,8 +313,9 @@ class _RulebookViewerScreenState extends ConsumerState<RulebookViewerScreen> {
   }
 
   Widget _buildViewer(BuildContext context) {
+    final p = context.palette;
     return Scaffold(
-      backgroundColor: LitColors.void_,
+      backgroundColor: p.canvas,
       appBar: _buildAppBar(context, showActions: true),
       body: PdfPreview(
         build: (format) async => _pdfBytes!,
@@ -347,20 +325,14 @@ class _RulebookViewerScreenState extends ConsumerState<RulebookViewerScreen> {
         canChangeOrientation: false,
         canDebug: false,
         pdfFileName: 'Fest_Rulebook.pdf',
-        scrollViewDecoration: const BoxDecoration(color: LitColors.void_),
+        scrollViewDecoration: BoxDecoration(color: p.canvas),
         pdfPreviewPageDecoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(8),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.5),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
+          boxShadow: p.cardShadow,
         ),
-        loadingWidget: const Center(
-          child: CircularProgressIndicator(color: LitColors.ember),
+        loadingWidget: Center(
+          child: CircularProgressIndicator(color: p.iosBlue),
         ),
       ),
     );

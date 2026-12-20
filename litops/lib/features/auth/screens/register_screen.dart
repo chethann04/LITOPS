@@ -4,7 +4,9 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../providers/auth_provider.dart';
 import '../providers/auth_settings_provider.dart';
+import '../../../core/theme/theme.dart';
 import '../../../core/widgets/common_widgets.dart';
+import '../../../core/widgets/top_notification.dart';
 import '../../../core/utils/responsive.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
@@ -62,21 +64,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
   Future<void> _handleRegister() async {
     if (!_formKey.currentState!.validate()) return;
     if (_passwordController.text != _confirmPasswordController.text) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Row(
-            children: [
-              const Icon(Icons.error_outline, color: Colors.white, size: 20),
-              const SizedBox(width: 10),
-              Expanded(child: Text('Passwords do not match!')),
-            ],
-          ),
-          backgroundColor: LitColors.coral,
-          behavior: SnackBarBehavior.floating,
-          margin: const EdgeInsets.all(16),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        ),
-      );
+      AppToast.error(context, 'Passwords do not match!', title: 'Validation');
       return;
     }
     await ref.read(authStateProvider.notifier).signUp(
@@ -90,6 +78,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
     final authState = ref.watch(authStateProvider);
     final authSettingsAsync = ref.watch(authSettingsProvider);
     final r = context.r;
+    final p = context.palette;
     final registrationClosed = authSettingsAsync.maybeWhen(
       data: (settings) => !settings.registrationEnabled,
       orElse: () => false,
@@ -98,44 +87,20 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
     ref.listen<AuthState>(authStateProvider, (prev, next) {
       if (next.error != null && next.error != prev?.error) {
         if (next.error == 'REGISTRATION_SUCCESS') {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Row(
-                children: [
-                  Icon(Icons.check_circle, color: Colors.white, size: r.icon(20)),
-                  SizedBox(width: r.w(10)),
-                  Expanded(child: Text('Registration successful! Please sign in.')),
-                ],
-              ),
-              backgroundColor: LitColors.moss,
-              behavior: SnackBarBehavior.floating,
-              margin: EdgeInsets.all(r.w(16)),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(r.radius(14))),
-            ),
+          AppToast.success(
+            context,
+            'Registration successful! Please sign in.',
+            title: 'Account created',
           );
           context.go('/login');
         } else {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Row(
-                children: [
-                  Icon(Icons.error_outline, color: Colors.white, size: r.icon(20)),
-                  SizedBox(width: r.w(10)),
-                  Expanded(child: Text(next.error!)),
-                ],
-              ),
-              backgroundColor: LitColors.coral,
-              behavior: SnackBarBehavior.floating,
-              margin: EdgeInsets.all(r.w(16)),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(r.radius(14))),
-            ),
-          );
+          AppToast.error(context, next.error!, title: 'Registration failed');
         }
       }
     });
 
     return Scaffold(
-      backgroundColor: LitColors.void_,
+      backgroundColor: p.canvas,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -152,57 +117,53 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
                       SizedBox(height: r.h(12)),
                       // MCE Tag Box
                       Container(
-                        width: r.w(46),
+                        width: r.w(48),
                         height: r.w(46),
                         decoration: BoxDecoration(
-                          color: LitColors.clay2,
+                          color: p.accentDark,
                           borderRadius: BorderRadius.circular(r.radius(14)),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.5),
-                              offset: Offset(r.w(4), r.w(4)),
-                              blurRadius: r.radius(9),
-                            ),
-                          ],
+                          boxShadow: p.cardShadow,
                         ),
                         alignment: Alignment.center,
                         child: Text(
                           'MCE',
-                          style: GoogleFonts.fredoka(
+                          style: GoogleFonts.inter(
                             fontSize: r.sp(13),
-                            fontWeight: FontWeight.bold,
-                            color: LitColors.amber,
+                            fontWeight: FontWeight.w800,
+                            color: p.accentDarkFg,
+                            letterSpacing: 0.6,
                           ),
                         ),
                       ),
-                      SizedBox(height: r.h(12)),
+                      SizedBox(height: r.h(14)),
                       Text(
                         'Create an account',
-                        style: GoogleFonts.fredoka(
+                        style: GoogleFonts.inter(
                           fontSize: r.sp(22),
-                          fontWeight: FontWeight.w600,
-                          color: LitColors.bone,
+                          fontWeight: FontWeight.w800,
+                          color: p.textPrimary,
+                          letterSpacing: -0.4,
                         ),
                       ),
                       SizedBox(height: r.h(4)),
                       Text(
                         'Join the fest operations',
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: r.sp(12),
-                          color: LitColors.ash,
+                        style: GoogleFonts.inter(
+                          fontSize: r.sp(12.5),
+                          color: p.textSecondary,
                         ),
                       ),
-                      SizedBox(height: r.h(32)),
+                      SizedBox(height: r.h(28)),
 
                       if (registrationClosed) ...[
                         Container(
                           width: double.infinity,
                           padding: EdgeInsets.all(r.w(14)),
                           decoration: BoxDecoration(
-                            color: LitColors.coral.withValues(alpha: 0.12),
+                            color: p.redBg,
                             borderRadius: BorderRadius.circular(r.radius(14)),
                             border: Border.all(
-                              color: LitColors.coral.withValues(alpha: 0.35),
+                              color: p.redFg.withValues(alpha: 0.35),
                             ),
                           ),
                           child: Row(
@@ -210,15 +171,15 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
                             children: [
                               Icon(
                                 Icons.person_off_outlined,
-                                color: LitColors.coral,
+                                color: p.redFg,
                                 size: r.icon(20),
                               ),
                               SizedBox(width: r.w(10)),
                               Expanded(
                                 child: Text(
                                   'New account registration is currently closed. Please contact the club admin.',
-                                  style: GoogleFonts.plusJakartaSans(
-                                    color: LitColors.bone,
+                                  style: GoogleFonts.inter(
+                                    color: p.textPrimary,
                                     fontSize: r.sp(12),
                                     height: 1.4,
                                   ),
@@ -296,42 +257,26 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
                             ? SizedBox(
                                 height: r.w(18),
                                 width: r.w(18),
-                                child: const CircularProgressIndicator(
+                                child: CircularProgressIndicator(
                                   strokeWidth: 2,
                                   valueColor: AlwaysStoppedAnimation<Color>(
-                                    Color(0xFF1A0D05),
+                                    p.accentDarkFg,
                                   ),
                                 ),
                               )
                             : const Text('Create Account'),
                       ),
 
-                      SizedBox(height: r.h(16)),
-                      Row(
-                        children: [
-                          Expanded(child: Container(height: 1, color: Colors.white.withValues(alpha: 0.08))),
-                          Padding(
-                            padding: EdgeInsets.symmetric(horizontal: r.w(10)),
-                            child: Text(
-                              'or',
-                              style: GoogleFonts.plusJakartaSans(color: LitColors.ash, fontSize: r.sp(10)),
-                            ),
-                          ),
-                          Expanded(child: Container(height: 1, color: Colors.white.withValues(alpha: 0.08))),
-                        ],
-                      ),
-                      SizedBox(height: r.h(16)),
-
                       SizedBox(height: r.h(20)),
                       // Info Row
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.shield_outlined, color: LitColors.ash, size: r.icon(11)),
+                          Icon(Icons.shield_outlined, color: p.textMuted, size: r.icon(11)),
                           SizedBox(width: r.w(4)),
                           Text(
                             'Secured by Supabase Auth',
-                            style: GoogleFonts.plusJakartaSans(color: LitColors.ash, fontSize: r.sp(10)),
+                            style: GoogleFonts.inter(color: p.textMuted, fontSize: r.sp(11)),
                           ),
                         ],
                       ),
@@ -343,8 +288,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
                         children: [
                           Text(
                             'Already have an account? ',
-                            style: GoogleFonts.plusJakartaSans(
-                              color: LitColors.ash,
+                            style: GoogleFonts.inter(
+                              color: p.textSecondary,
                               fontSize: r.sp(13),
                             ),
                           ),
@@ -352,10 +297,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
                             onTap: () => context.go('/login'),
                             child: Text(
                               'Sign in',
-                              style: GoogleFonts.plusJakartaSans(
-                                color: LitColors.ember,
+                              style: GoogleFonts.inter(
+                                color: p.iosBlue,
                                 fontSize: r.sp(13),
-                                fontWeight: FontWeight.bold,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                           ),

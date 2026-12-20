@@ -9,6 +9,8 @@ import 'package:printing/printing.dart';
 import '../../../core/models/models.dart';
 import '../../../core/enums/enums.dart';
 import '../../../core/widgets/common_widgets.dart';
+import '../../../core/widgets/top_notification.dart';
+import '../../../core/theme/theme.dart';
 import '../../../core/supabase/supabase_config.dart';
 import '../../../core/supabase/supabase_tables.dart';
 import '../../../core/utils/app_utils.dart';
@@ -96,21 +98,11 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen> {
       }
       _loadCerts(_selectedEvent!.id);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Generated ${regs.length} certificates'),
-            backgroundColor: LitColors.moss,
-          ),
-        );
+        AppToast.success(context, 'Generated ${regs.length} certificates');
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error: $e'),
-            backgroundColor: LitColors.coral,
-          ),
-        );
+        AppToast.error(context, 'Error: $e');
       }
     }
     setState(() => _generating = false);
@@ -287,10 +279,12 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen> {
   @override
   Widget build(BuildContext context) {
     final r = context.r;
+    final p = context.palette;
     return Scaffold(
-      backgroundColor: LitColors.void_,
+      backgroundColor: p.canvas,
       appBar: LitLifeAppBar(
         title: 'Certificates',
+        showBack: true,
         actions: [
           if (_selectedEvent != null)
             IconButton(
@@ -298,9 +292,9 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen> {
                   ? SizedBox(
                       width: r.w(18),
                       height: r.w(18),
-                      child: const CircularProgressIndicator(color: LitColors.ember, strokeWidth: 2),
+                      child: CircularProgressIndicator(color: p.iosBlue, strokeWidth: 2),
                     )
-                  : Icon(Icons.auto_awesome, color: LitColors.bone, size: r.icon(20)),
+                  : Icon(Icons.auto_awesome, color: p.textPrimary, size: r.icon(20)),
               onPressed: _generating ? null : _generateCertificates,
               tooltip: 'Generate All',
             ),
@@ -315,10 +309,10 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen> {
               padding: EdgeInsets.symmetric(horizontal: r.w(12)),
               child: DropdownButtonFormField<Event>(
                 initialValue: _selectedEvent,
-                dropdownColor: LitColors.clay,
+                dropdownColor: p.card,
                 hint: Text(
                   'Select Event',
-                  style: GoogleFonts.plusJakartaSans(color: LitColors.ash, fontSize: r.sp(13)),
+                  style: GoogleFonts.inter(color: p.textMuted, fontSize: r.sp(13)),
                 ),
                 decoration: const InputDecoration(
                   border: InputBorder.none,
@@ -331,7 +325,7 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen> {
                     value: e,
                     child: Text(
                       e.name,
-                      style: GoogleFonts.plusJakartaSans(color: LitColors.bone, fontSize: r.sp(13)),
+                      style: GoogleFonts.inter(color: p.textPrimary, fontSize: r.sp(13)),
                       overflow: TextOverflow.ellipsis,
                     ),
                   );
@@ -366,13 +360,13 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen> {
                                   width: r.w(40),
                                   height: r.w(40),
                                   decoration: BoxDecoration(
-                                    color: LitColors.clay2,
+                                    color: p.amberBg,
                                     borderRadius: BorderRadius.circular(r.radius(10)),
                                   ),
                                   alignment: Alignment.center,
                                   child: Icon(
                                     Icons.workspace_premium,
-                                    color: LitColors.amber,
+                                    color: p.amberFg,
                                     size: r.icon(20),
                                   ),
                                 ),
@@ -383,18 +377,18 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen> {
                                     children: [
                                       Text(
                                         c.certificateType.label,
-                                        style: GoogleFonts.fredoka(
-                                          color: LitColors.bone,
-                                          fontWeight: FontWeight.bold,
+                                        style: GoogleFonts.inter(
+                                          color: p.textPrimary,
+                                          fontWeight: FontWeight.w700,
                                           fontSize: r.sp(14),
                                         ),
                                       ),
                                       SizedBox(height: r.h(4)),
                                       Text(
                                         'Issued: ${AppUtils.formatDate(c.issuedAt)}',
-                                        style: GoogleFonts.plusJakartaSans(
-                                          color: LitColors.ash,
-                                          fontSize: r.sp(11),
+                                        style: GoogleFonts.inter(
+                                          color: p.textSecondary,
+                                          fontSize: r.sp(11.5),
                                         ),
                                       ),
                                     ],
@@ -402,7 +396,7 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen> {
                                 ),
                                 SizedBox(width: r.w(8)),
                                 IconButton(
-                                  icon: Icon(Icons.download, color: LitColors.ember, size: r.icon(20)),
+                                  icon: Icon(Icons.download, color: p.iosBlue, size: r.icon(20)),
                                   onPressed: () {
                                     final rawCert = _rawCertsData.firstWhere((r) => r['id'] == c.id);
                                     _generateCertificatePdf(rawCert);
@@ -410,7 +404,7 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen> {
                                   tooltip: 'Download PDF',
                                 ),
                                 IconButton(
-                                  icon: Icon(Icons.qr_code, color: LitColors.bone, size: r.icon(20)),
+                                  icon: Icon(Icons.qr_code, color: p.textPrimary, size: r.icon(20)),
                                   onPressed: () => _showQR(c),
                                   tooltip: 'Show QR Code',
                                 ),
@@ -427,21 +421,23 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen> {
 
   void _showQR(Certificate cert) {
     final r = context.r;
+    final p = context.palette;
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: LitColors.clay,
+        backgroundColor: p.card,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         shadowColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(r.radius(20)),
-          side: const BorderSide(color: LitColors.border, width: 1.3),
+          borderRadius: BorderRadius.circular(r.radius(22)),
+          side: BorderSide(color: p.borderSoft, width: 1.2),
         ),
         title: Text(
           cert.certificateType.label,
-          style: GoogleFonts.fredoka(
-            color: LitColors.bone,
-            fontWeight: FontWeight.bold,
+          style: GoogleFonts.inter(
+            color: p.textPrimary,
+            fontWeight: FontWeight.w800,
             fontSize: r.sp(18),
           ),
         ),
@@ -460,20 +456,20 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen> {
                 size: r.w(180),
                 eyeStyle: const QrEyeStyle(
                   eyeShape: QrEyeShape.square,
-                  color: Color(0xFF0A0A0A),
+                  color: Color(0xFF111114),
                 ),
                 dataModuleStyle: const QrDataModuleStyle(
                   dataModuleShape: QrDataModuleShape.square,
-                  color: Color(0xFF0A0A0A),
+                  color: Color(0xFF111114),
                 ),
               ),
             ),
             SizedBox(height: r.h(14)),
             Text(
               'QR: ${cert.qrCode}',
-              style: GoogleFonts.plusJakartaSans(
+              style: GoogleFonts.inter(
                 fontSize: r.sp(11),
-                color: LitColors.ash,
+                color: p.textSecondary,
               ),
             ),
           ],
@@ -485,9 +481,9 @@ class _CertificatesScreenState extends ConsumerState<CertificatesScreen> {
               padding: r.pageInsets,
               child: Text(
                 'Close',
-                style: GoogleFonts.plusJakartaSans(
-                  color: LitColors.ash,
-                  fontWeight: FontWeight.bold,
+                style: GoogleFonts.inter(
+                  color: p.textSecondary,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),

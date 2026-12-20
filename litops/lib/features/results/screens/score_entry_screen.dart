@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../core/enums/enums.dart';
 import '../../../core/models/models.dart';
+import '../../../core/theme/theme.dart';
 import '../../../core/widgets/common_widgets.dart';
 import '../../../core/supabase/supabase_config.dart';
 import '../../../core/supabase/supabase_tables.dart';
@@ -300,8 +301,9 @@ class _ScoreEntryScreenState extends ConsumerState<ScoreEntryScreen> {
         return StatefulBuilder(
           builder: (context, setModalState) {
             final r = Responsive(context);
+            final p = context.palette;
             return Material(
-              color: const Color(0xFF161312),
+              color: p.card,
               borderRadius:
                   BorderRadius.vertical(top: Radius.circular(r.radius(24))),
               clipBehavior: Clip.antiAlias,
@@ -309,9 +311,9 @@ class _ScoreEntryScreenState extends ConsumerState<ScoreEntryScreen> {
                 height: MediaQuery.of(context).size.height * 0.75,
                 padding: EdgeInsets.fromLTRB(
                     r.w(16), r.h(16), r.w(16), r.h(16) + r.bottomSafeArea),
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   border: Border(
-                    top: BorderSide(color: Color(0xFF2B2624), width: 1.5),
+                    top: BorderSide(color: p.borderStrong, width: 1.5),
                   ),
                 ),
                 child: Column(
@@ -323,7 +325,7 @@ class _ScoreEntryScreenState extends ConsumerState<ScoreEntryScreen> {
                       height: r.h(4),
                       margin: EdgeInsets.only(bottom: r.h(14)),
                       decoration: BoxDecoration(
-                        color: LitColors.ash.withValues(alpha: 0.3),
+                        color: p.textMuted.withValues(alpha: 0.35),
                         borderRadius: BorderRadius.circular(r.radius(2)),
                       ),
                     ),
@@ -333,39 +335,44 @@ class _ScoreEntryScreenState extends ConsumerState<ScoreEntryScreen> {
                     children: [
                       Text(
                         'Select ${entry.positionName}',
-                        style: GoogleFonts.fredoka(
-                          color: LitColors.bone,
-                          fontSize: r.sp(16),
-                          fontWeight: FontWeight.bold,
+                        style: GoogleFonts.inter(
+                          color: p.textPrimary,
+                          fontSize: r.sp(17),
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
-                      IconButton(
-                        icon: const Icon(Icons.close, color: LitColors.ash),
-                        onPressed: () => Navigator.pop(ctx),
+                      CircleIconButton(
+                        icon: Icons.close_rounded,
+                        size: r.w(34),
+                        onTap: () => Navigator.pop(ctx),
                       ),
                     ],
                   ),
                   SizedBox(height: r.h(10)),
                   TextField(
                     controller: searchController,
-                    style: const TextStyle(color: LitColors.bone),
+                    style: GoogleFonts.inter(color: p.textPrimary, fontSize: 14),
                     decoration: InputDecoration(
                       hintText: 'Search by name, USN, or branch...',
                       hintStyle:
-                          const TextStyle(color: LitColors.ash, fontSize: 13),
-                      prefixIcon: const Icon(Icons.search,
-                          color: LitColors.ash, size: 20),
+                          GoogleFonts.inter(color: p.textMuted, fontSize: 13),
+                      prefixIcon: Icon(Icons.search_rounded,
+                          color: p.textMuted, size: 20),
                       filled: true,
-                      fillColor: const Color(0xFF1E1A18),
+                      fillColor: p.subtle,
                       contentPadding: const EdgeInsets.symmetric(
                           horizontal: 14, vertical: 10),
                       border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        borderSide: const BorderSide(color: Color(0xFF2E2927)),
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide(color: p.borderSoft),
                       ),
                       enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        borderSide: const BorderSide(color: Color(0xFF2E2927)),
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide(color: p.borderSoft),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide(color: p.iosBlue, width: 1.4),
                       ),
                     ),
                     onChanged: (query) {
@@ -391,14 +398,14 @@ class _ScoreEntryScreenState extends ConsumerState<ScoreEntryScreen> {
                         ? Center(
                             child: Text(
                               'No registered participants found',
-                              style: GoogleFonts.plusJakartaSans(
-                                  color: LitColors.ash),
+                              style: GoogleFonts.inter(
+                                  color: p.textMuted),
                             ),
                           )
                         : ListView.separated(
                             itemCount: filteredCandidates.length,
-                            separatorBuilder: (_, __) => const Divider(
-                                color: Color(0xFF24201E), height: 1),
+                            separatorBuilder: (_, __) => Divider(
+                                color: p.borderSoft, height: 1),
                             itemBuilder: (ctx, i) {
                               final candidate = filteredCandidates[i];
                               final isSelected = entry.selectedRegistrationId ==
@@ -406,9 +413,9 @@ class _ScoreEntryScreenState extends ConsumerState<ScoreEntryScreen> {
 
                               // Check if selected by another position
                               final usedByOther = _positionEntries.any(
-                                (p) =>
-                                    p.id != entry.id &&
-                                    p.selectedRegistrationId ==
+                                (pe) =>
+                                    pe.id != entry.id &&
+                                    pe.selectedRegistrationId ==
                                         candidate.registrationId,
                               );
 
@@ -421,34 +428,34 @@ class _ScoreEntryScreenState extends ConsumerState<ScoreEntryScreen> {
                                 leading: CircleAvatar(
                                   radius: 18,
                                   backgroundColor: isSelected
-                                      ? LitColors.ember.withValues(alpha: 0.25)
-                                      : const Color(0xFF26211F),
+                                      ? p.iosBlue.withValues(alpha: 0.16)
+                                      : p.subtle,
                                   child: Icon(
                                     candidate.teamId != null
-                                        ? Icons.group
-                                        : Icons.person,
+                                        ? Icons.group_rounded
+                                        : Icons.person_rounded,
                                     size: 18,
                                     color: isSelected
-                                        ? LitColors.ember
-                                        : LitColors.ash,
+                                        ? p.iosBlue
+                                        : p.textMuted,
                                   ),
                                 ),
                                 title: Text(
                                   candidate.title,
-                                  style: GoogleFonts.plusJakartaSans(
+                                  style: GoogleFonts.inter(
                                     color: isSelected
-                                        ? LitColors.ember
-                                        : LitColors.bone,
+                                        ? p.iosBlue
+                                        : p.textPrimary,
                                     fontWeight: isSelected
-                                        ? FontWeight.bold
+                                        ? FontWeight.w700
                                         : FontWeight.w600,
                                     fontSize: r.sp(13),
                                   ),
                                 ),
                                 subtitle: Text(
                                   candidate.subtitle,
-                                  style: GoogleFonts.plusJakartaSans(
-                                    color: LitColors.ash,
+                                  style: GoogleFonts.inter(
+                                    color: p.textSecondary,
                                     fontSize: r.sp(11),
                                   ),
                                 ),
@@ -461,30 +468,33 @@ class _ScoreEntryScreenState extends ConsumerState<ScoreEntryScreen> {
                                             horizontal: 8, vertical: 3),
                                         margin: const EdgeInsets.only(right: 6),
                                         decoration: BoxDecoration(
-                                          color: LitColors.clay2,
+                                          color: p.strip,
                                           borderRadius:
-                                              BorderRadius.circular(6),
+                                              BorderRadius.circular(8),
+                                          border: Border.all(color: p.borderSoft),
                                         ),
                                         child: Text(
                                           candidate.branch!,
-                                          style: GoogleFonts.jetBrainsMono(
-                                            color: LitColors.bone,
-                                            fontWeight: FontWeight.bold,
+                                          style: GoogleFonts.inter(
+                                            color: p.textPrimary,
+                                            fontWeight: FontWeight.w700,
                                             fontSize: 11,
+                                            fontFeatures: const [FontFeature.tabularFigures()],
                                           ),
                                         ),
                                       ),
                                     if (usedByOther)
                                       Text(
                                         '(Assigned)',
-                                        style: GoogleFonts.plusJakartaSans(
-                                          color: LitColors.amber,
+                                        style: GoogleFonts.inter(
+                                          color: p.amberFg,
                                           fontSize: 10,
+                                          fontWeight: FontWeight.w600,
                                         ),
                                       )
                                     else if (isSelected)
-                                      const Icon(Icons.check_circle,
-                                          color: LitColors.moss, size: 20),
+                                      Icon(Icons.check_circle_rounded,
+                                          color: p.greenFg, size: 20),
                                   ],
                                 ),
                                 onTap: () {
@@ -554,48 +564,51 @@ class _ScoreEntryScreenState extends ConsumerState<ScoreEntryScreen> {
       return;
     }
 
+    final p = context.palette;
     // Confirm dialog
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1D1A18),
+        backgroundColor: p.card,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: Color(0xFF2C2725)),
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: p.borderStrong),
         ),
         title: Row(
           children: [
-            const Icon(Icons.emoji_events, color: LitColors.amber, size: 22),
+            Icon(Icons.emoji_events_rounded, color: p.amberFg, size: 22),
             const SizedBox(width: 8),
             Text(
               'Publish Results?',
-              style: GoogleFonts.fredoka(
-                  color: LitColors.bone, fontWeight: FontWeight.bold),
+              style: GoogleFonts.inter(
+                  color: p.textPrimary, fontWeight: FontWeight.w700),
             ),
           ],
         ),
         content: Text(
           'This will publish ${_positionEntries.length} position(s) for "${_event?.name ?? 'Event'}", update the event status to Results Published, and credit Sarvottam Leaderboard points.',
-          style: GoogleFonts.plusJakartaSans(
-              color: LitColors.ash, fontSize: 13, height: 1.4),
+          style: GoogleFonts.inter(
+              color: p.textSecondary, fontSize: 13, height: 1.45),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
             child: Text('Cancel',
-                style: GoogleFonts.plusJakartaSans(color: LitColors.ash)),
+                style: GoogleFonts.inter(color: p.textSecondary, fontWeight: FontWeight.w600)),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: LitColors.ember,
+              backgroundColor: p.accentDark,
+              foregroundColor: p.accentDarkFg,
+              elevation: 0,
               shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8)),
+                  borderRadius: BorderRadius.circular(10)),
             ),
             onPressed: () => Navigator.pop(ctx, true),
             child: Text(
               'Publish Now',
-              style: GoogleFonts.plusJakartaSans(
-                  color: Colors.white, fontWeight: FontWeight.bold),
+              style: GoogleFonts.inter(
+                  color: Colors.white, fontWeight: FontWeight.w700),
             ),
           ),
         ],
@@ -802,24 +815,18 @@ class _ScoreEntryScreenState extends ConsumerState<ScoreEntryScreen> {
   Widget build(BuildContext context) {
     final role = ref.watch(currentUserRoleProvider);
     final r = Responsive(context);
+    final p = context.palette;
 
     if (!role.canManageResults) {
       return Scaffold(
-        backgroundColor: const Color(0xFF0A0A0A),
-        appBar: AppBar(
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back, color: LitColors.bone),
-            onPressed: () => Navigator.pop(context),
-          ),
-          title: const Text('Access Denied',
-              style: TextStyle(
-                  color: LitColors.bone, fontWeight: FontWeight.bold)),
+        backgroundColor: p.canvas,
+        appBar: LitLifeAppBar(
+          title: 'Access Denied',
+          showBack: true,
         ),
         body: const Center(
           child: EmptyView(
-            icon: Icons.lock_outline,
+            icon: Icons.lock_outline_rounded,
             title: 'Not Authorized',
             subtitle: 'You do not have permission to publish or edit results.',
           ),
@@ -828,35 +835,10 @@ class _ScoreEntryScreenState extends ConsumerState<ScoreEntryScreen> {
     }
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0E0C0B),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF141110),
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: LitColors.bone),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              _event?.name ?? 'Result Entry',
-              style: GoogleFonts.fredoka(
-                color: LitColors.bone,
-                fontWeight: FontWeight.bold,
-                fontSize: r.sp(16),
-              ),
-            ),
-            Text(
-              'Assign positions & points',
-              style: GoogleFonts.plusJakartaSans(
-                color: LitColors.ash,
-                fontSize: r.sp(11),
-              ),
-            ),
-          ],
-        ),
+      backgroundColor: p.canvas,
+      appBar: LitLifeAppBar(
+        title: _event?.name ?? 'Result Entry',
+        showBack: true,
         actions: [
           if (!_loading && _positionEntries.isNotEmpty)
             Padding(
@@ -874,16 +856,18 @@ class _ScoreEntryScreenState extends ConsumerState<ScoreEntryScreen> {
                         size: 14, color: Colors.white),
                 label: Text(
                   _saving ? 'Publishing...' : 'Publish',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontWeight: FontWeight.bold,
+                  style: GoogleFonts.inter(
+                    fontWeight: FontWeight.w700,
                     fontSize: r.sp(12),
                     color: Colors.white,
                   ),
                 ),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: LitColors.ember,
+                  backgroundColor: p.accentDark,
+                  foregroundColor: p.accentDarkFg,
+                  elevation: 0,
                   shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8)),
+                      borderRadius: BorderRadius.circular(10)),
                   padding: EdgeInsets.symmetric(
                       horizontal: r.w(12), vertical: r.h(8)),
                 ),
@@ -900,22 +884,22 @@ class _ScoreEntryScreenState extends ConsumerState<ScoreEntryScreen> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.group_off,
-                            color: LitColors.ash, size: 48),
+                        Icon(Icons.group_off_rounded,
+                            color: p.textMuted, size: 48),
                         const SizedBox(height: 16),
                         Text(
                           'No Registrations Found',
-                          style: GoogleFonts.fredoka(
-                            color: LitColors.bone,
+                          style: GoogleFonts.inter(
+                            color: p.textPrimary,
                             fontSize: r.sp(16),
-                            fontWeight: FontWeight.bold,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                         const SizedBox(height: 8),
                         Text(
                           'There are no active participants registered for this event yet.',
-                          style: GoogleFonts.plusJakartaSans(
-                              color: LitColors.ash, fontSize: r.sp(12)),
+                          style: GoogleFonts.inter(
+                              color: p.textSecondary, fontSize: r.sp(12)),
                           textAlign: TextAlign.center,
                         ),
                       ],
@@ -925,59 +909,64 @@ class _ScoreEntryScreenState extends ConsumerState<ScoreEntryScreen> {
               : Column(
                   children: [
                     // Header info card
-                    Container(
-                      width: double.infinity,
-                      margin: EdgeInsets.fromLTRB(
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(
                           r.w(14), r.h(12), r.w(14), r.h(6)),
-                      padding: EdgeInsets.symmetric(
-                          horizontal: r.w(14), vertical: r.h(12)),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF171312),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                            color: const Color(0xFF282220), width: 1.2),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(Icons.military_tech_rounded,
-                              color: LitColors.amber, size: r.icon(22)),
-                          SizedBox(width: r.w(10)),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Customizable Results (${_positionEntries.length} Positions)',
-                                  style: GoogleFonts.plusJakartaSans(
-                                    color: LitColors.bone,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: r.sp(12.5),
-                                  ),
-                                ),
-                                Text(
-                                  'Assign 1st, 2nd, 3rd, or any number of positions with custom points.',
-                                  style: GoogleFonts.plusJakartaSans(
-                                    color: LitColors.ash,
-                                    fontSize: r.sp(10.5),
-                                  ),
-                                ),
-                              ],
+                      child: ClayCard(
+                        padding: EdgeInsets.symmetric(
+                            horizontal: r.w(14), vertical: r.h(12)),
+                        borderRadius: 18,
+                        child: Row(
+                          children: [
+                            Container(
+                              width: r.w(38),
+                              height: r.w(38),
+                              decoration: BoxDecoration(
+                                color: p.amberBg,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Icon(Icons.military_tech_rounded,
+                                  color: p.amberFg, size: r.icon(20)),
                             ),
-                          ),
-                          TextButton.icon(
-                            onPressed: _addPosition,
-                            icon: const Icon(Icons.add,
-                                size: 16, color: LitColors.ember),
-                            label: Text(
-                              'Add',
-                              style: GoogleFonts.plusJakartaSans(
-                                color: LitColors.ember,
-                                fontWeight: FontWeight.bold,
-                                fontSize: r.sp(11.5),
+                            SizedBox(width: r.w(10)),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Customizable Results (${_positionEntries.length} Positions)',
+                                    style: GoogleFonts.inter(
+                                      color: p.textPrimary,
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: r.sp(12.5),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    'Assign 1st, 2nd, 3rd, or any number of positions with custom points.',
+                                    style: GoogleFonts.inter(
+                                      color: p.textSecondary,
+                                      fontSize: r.sp(11),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                          ),
-                        ],
+                            TextButton.icon(
+                              onPressed: _addPosition,
+                              icon: Icon(Icons.add_rounded,
+                                  size: 16, color: p.iosBlue),
+                              label: Text(
+                                'Add',
+                                style: GoogleFonts.inter(
+                                  color: p.iosBlue,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: r.sp(11.5),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
 
@@ -1003,20 +992,13 @@ class _ScoreEntryScreenState extends ConsumerState<ScoreEntryScreen> {
                                   );
 
                           return RepaintBoundary(
-                            child: Container(
+                            child: ClayCard(
                               margin: EdgeInsets.only(bottom: r.h(12)),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF191614),
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(
-                                color: assignedCandidate != null
-                                    ? LitColors.ember.withValues(alpha: 0.35)
-                                    : const Color(0xFF282321),
-                                width: 1.2,
-                              ),
-                            ),
-                            child: Padding(
                               padding: EdgeInsets.all(r.w(14)),
+                              borderRadius: 20,
+                              borderColor: assignedCandidate != null
+                                  ? p.iosBlue.withValues(alpha: 0.35)
+                                  : p.borderSoft,
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
@@ -1032,17 +1014,19 @@ class _ScoreEntryScreenState extends ConsumerState<ScoreEntryScreen> {
                                           children: [
                                             Text(
                                               entry.positionName,
-                                              style: GoogleFonts.fredoka(
-                                                color: LitColors.bone,
-                                                fontWeight: FontWeight.bold,
+                                              style: GoogleFonts.inter(
+                                                color: p.textPrimary,
+                                                fontWeight: FontWeight.w700,
                                                 fontSize: r.sp(14),
                                               ),
                                             ),
                                             Text(
                                               'Rank #${i + 1}',
-                                              style: GoogleFonts.jetBrainsMono(
-                                                color: LitColors.ash,
-                                                fontSize: r.sp(10),
+                                              style: GoogleFonts.inter(
+                                                color: p.textMuted,
+                                                fontSize: r.sp(11),
+                                                fontWeight: FontWeight.w500,
+                                                fontFeatures: const [FontFeature.tabularFigures()],
                                               ),
                                             ),
                                           ],
@@ -1050,28 +1034,29 @@ class _ScoreEntryScreenState extends ConsumerState<ScoreEntryScreen> {
                                       ),
                                       // Custom Points Input
                                       SizedBox(
-                                        width: r.w(90),
+                                        width: r.w(92),
                                         child: TextFormField(
                                           controller: entry.pointsController,
                                           keyboardType: TextInputType.number,
-                                          style: GoogleFonts.jetBrainsMono(
-                                            color: LitColors.amber,
-                                            fontWeight: FontWeight.bold,
+                                          style: GoogleFonts.inter(
+                                            color: p.amberFg,
+                                            fontWeight: FontWeight.w700,
                                             fontSize: r.sp(14),
+                                            fontFeatures: const [FontFeature.tabularFigures()],
                                           ),
                                           textAlign: TextAlign.center,
                                           decoration: InputDecoration(
                                             labelText: 'Points',
                                             labelStyle:
-                                                GoogleFonts.plusJakartaSans(
-                                              color: LitColors.ash,
-                                              fontSize: r.sp(10),
+                                                GoogleFonts.inter(
+                                              color: p.textMuted,
+                                              fontSize: r.sp(10.5),
                                             ),
                                             suffixText: 'pts',
                                             suffixStyle:
-                                                GoogleFonts.jetBrainsMono(
-                                              color: LitColors.ash,
-                                              fontSize: r.sp(9),
+                                                GoogleFonts.inter(
+                                              color: p.textMuted,
+                                              fontSize: r.sp(9.5),
                                             ),
                                             isDense: true,
                                             contentPadding:
@@ -1080,24 +1065,24 @@ class _ScoreEntryScreenState extends ConsumerState<ScoreEntryScreen> {
                                               vertical: r.h(8),
                                             ),
                                             filled: true,
-                                            fillColor: const Color(0xFF221E1C),
+                                            fillColor: p.subtle,
                                             border: OutlineInputBorder(
                                               borderRadius:
-                                                  BorderRadius.circular(8),
-                                              borderSide: const BorderSide(
-                                                  color: Color(0xFF332B28)),
+                                                  BorderRadius.circular(10),
+                                              borderSide: BorderSide(
+                                                  color: p.borderSoft),
                                             ),
                                             enabledBorder: OutlineInputBorder(
                                               borderRadius:
-                                                  BorderRadius.circular(8),
-                                              borderSide: const BorderSide(
-                                                  color: Color(0xFF332B28)),
+                                                  BorderRadius.circular(10),
+                                              borderSide: BorderSide(
+                                                  color: p.borderSoft),
                                             ),
                                             focusedBorder: OutlineInputBorder(
                                               borderRadius:
-                                                  BorderRadius.circular(8),
-                                              borderSide: const BorderSide(
-                                                  color: LitColors.ember),
+                                                  BorderRadius.circular(10),
+                                              borderSide: BorderSide(
+                                                  color: p.iosBlue, width: 1.4),
                                             ),
                                           ),
                                         ),
@@ -1105,8 +1090,8 @@ class _ScoreEntryScreenState extends ConsumerState<ScoreEntryScreen> {
                                       SizedBox(width: r.w(6)),
                                       // Delete Position Button
                                       IconButton(
-                                        icon: const Icon(Icons.delete_outline,
-                                            color: LitColors.ash, size: 20),
+                                        icon: Icon(Icons.delete_outline_rounded,
+                                            color: p.textMuted, size: 20),
                                         splashRadius: 18,
                                         onPressed: () => _removePosition(i),
                                       ),
@@ -1119,45 +1104,43 @@ class _ScoreEntryScreenState extends ConsumerState<ScoreEntryScreen> {
                                     color: Colors.transparent,
                                     child: InkWell(
                                       onTap: () => _showCandidatePicker(entry),
-                                      borderRadius: BorderRadius.circular(10),
+                                      borderRadius: BorderRadius.circular(12),
                                       child: Container(
                                       width: double.infinity,
                                       padding: EdgeInsets.symmetric(
                                           horizontal: r.w(12),
                                           vertical: r.h(10)),
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFF141110),
-                                        borderRadius: BorderRadius.circular(10),
+                                        color: p.subtle,
+                                        borderRadius: BorderRadius.circular(12),
                                         border: Border.all(
                                           color: assignedCandidate != null
-                                              ? LitColors.moss
-                                                  .withValues(alpha: 0.4)
-                                              : const Color(0xFF2E2724),
+                                              ? p.greenFg.withValues(alpha: 0.45)
+                                              : p.borderSoft,
                                           width: 1,
                                         ),
                                       ),
                                       child: assignedCandidate == null
                                           ? Row(
                                               children: [
-                                                const Icon(
+                                                Icon(
                                                     Icons
                                                         .person_add_alt_1_outlined,
-                                                    color: LitColors.ash,
+                                                    color: p.textMuted,
                                                     size: 18),
                                                 SizedBox(width: r.w(8)),
                                                 Expanded(
                                                   child: Text(
                                                     'Tap to select participant or team...',
-                                                    style: GoogleFonts
-                                                        .plusJakartaSans(
-                                                      color: LitColors.ash,
+                                                    style: GoogleFonts.inter(
+                                                      color: p.textMuted,
                                                       fontSize: r.sp(12),
                                                     ),
                                                   ),
                                                 ),
-                                                const Icon(
-                                                    Icons.arrow_drop_down,
-                                                    color: LitColors.ash),
+                                                Icon(
+                                                    Icons.arrow_drop_down_rounded,
+                                                    color: p.textMuted),
                                               ],
                                             )
                                           : Row(
@@ -1165,9 +1148,9 @@ class _ScoreEntryScreenState extends ConsumerState<ScoreEntryScreen> {
                                                 Icon(
                                                   assignedCandidate.teamId !=
                                                           null
-                                                      ? Icons.group
-                                                      : Icons.person,
-                                                  color: LitColors.moss,
+                                                      ? Icons.group_rounded
+                                                      : Icons.person_rounded,
+                                                  color: p.greenFg,
                                                   size: 18,
                                                 ),
                                                 SizedBox(width: r.w(8)),
@@ -1179,20 +1162,18 @@ class _ScoreEntryScreenState extends ConsumerState<ScoreEntryScreen> {
                                                     children: [
                                                       Text(
                                                         assignedCandidate.title,
-                                                        style: GoogleFonts
-                                                            .plusJakartaSans(
-                                                          color: LitColors.bone,
+                                                        style: GoogleFonts.inter(
+                                                          color: p.textPrimary,
                                                           fontWeight:
-                                                              FontWeight.bold,
+                                                              FontWeight.w700,
                                                           fontSize: r.sp(13),
                                                         ),
                                                       ),
                                                       Text(
                                                         assignedCandidate
                                                             .subtitle,
-                                                        style: GoogleFonts
-                                                            .plusJakartaSans(
-                                                          color: LitColors.ash,
+                                                        style: GoogleFonts.inter(
+                                                          color: p.textSecondary,
                                                           fontSize: r.sp(11),
                                                         ),
                                                       ),
@@ -1210,30 +1191,23 @@ class _ScoreEntryScreenState extends ConsumerState<ScoreEntryScreen> {
                                                         const EdgeInsets.only(
                                                             right: 6),
                                                     decoration: BoxDecoration(
-                                                      color: LitColors.ember
-                                                          .withValues(
-                                                              alpha: 0.15),
+                                                      color: p.blueBg,
                                                       borderRadius:
                                                           BorderRadius.circular(
-                                                              6),
-                                                      border: Border.all(
-                                                          color: LitColors.ember
-                                                              .withValues(
-                                                                  alpha: 0.3)),
+                                                              8),
                                                     ),
                                                     child: Text(
                                                       assignedCandidate.branch!,
-                                                      style: GoogleFonts
-                                                          .jetBrainsMono(
-                                                        color: LitColors.ember,
+                                                      style: GoogleFonts.inter(
+                                                        color: p.blueFg,
                                                         fontWeight:
-                                                            FontWeight.bold,
+                                                            FontWeight.w700,
                                                         fontSize: 11,
                                                       ),
                                                     ),
                                                   ),
-                                                const Icon(Icons.edit,
-                                                    color: LitColors.ash,
+                                                Icon(Icons.edit_rounded,
+                                                    color: p.textMuted,
                                                     size: 16),
                                               ],
                                             ),
@@ -1243,7 +1217,6 @@ class _ScoreEntryScreenState extends ConsumerState<ScoreEntryScreen> {
                                 ],
                               ),
                             ),
-                          ),
                         );
                         },
                       ),
@@ -1255,10 +1228,10 @@ class _ScoreEntryScreenState extends ConsumerState<ScoreEntryScreen> {
           : Container(
               height: r.h(70) + r.bottomSafeArea,
               padding: EdgeInsets.fromLTRB(r.w(14), r.h(10), r.w(14), r.h(10) + r.bottomSafeArea),
-              decoration: const BoxDecoration(
-                color: Color(0xFF141110),
+              decoration: BoxDecoration(
+                color: p.card,
                 border: Border(
-                  top: BorderSide(color: Color(0xFF262220), width: 1.0),
+                  top: BorderSide(color: p.borderSoft, width: 1.0),
                 ),
               ),
               child: Row(
@@ -1269,18 +1242,18 @@ class _ScoreEntryScreenState extends ConsumerState<ScoreEntryScreen> {
                       height: r.h(48),
                       child: OutlinedButton.icon(
                         onPressed: _addPosition,
-                        icon: const Icon(Icons.add_rounded, size: 16, color: LitColors.bone),
+                        icon: Icon(Icons.add_rounded, size: 16, color: p.textPrimary),
                         label: Text(
                           'Add Position',
-                          style: GoogleFonts.plusJakartaSans(
-                            color: LitColors.bone,
-                            fontWeight: FontWeight.bold,
+                          style: GoogleFonts.inter(
+                            color: p.textPrimary,
+                            fontWeight: FontWeight.w700,
                             fontSize: r.sp(12),
                           ),
                         ),
                         style: OutlinedButton.styleFrom(
-                          side: const BorderSide(color: Color(0xFF332B28)),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          side: BorderSide(color: p.borderStrong),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                         ),
                       ),
                     ),
@@ -1306,8 +1279,8 @@ class _ScoreEntryScreenState extends ConsumerState<ScoreEntryScreen> {
                           ],
                           Text(
                             _saving ? 'Publishing...' : 'Publish Results',
-                            style: GoogleFonts.plusJakartaSans(
-                              fontWeight: FontWeight.bold,
+                            style: GoogleFonts.inter(
+                              fontWeight: FontWeight.w700,
                               fontSize: r.sp(13),
                               color: Colors.white,
                             ),

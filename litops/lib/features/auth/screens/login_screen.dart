@@ -4,7 +4,10 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../providers/auth_provider.dart';
 import '../providers/auth_settings_provider.dart';
+import '../../../core/theme/litops_tokens.dart';
+import '../../../core/theme/theme.dart';
 import '../../../core/widgets/common_widgets.dart';
+import '../../../core/widgets/top_notification.dart';
 import '../../../core/utils/responsive.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -15,7 +18,7 @@ class LoginScreen extends ConsumerStatefulWidget {
 }
 
 class _LoginScreenState extends ConsumerState<LoginScreen>
-    with TickerProviderStateMixin {
+    with SingleTickerProviderStateMixin {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
@@ -24,32 +27,25 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
   late AnimationController _animationController;
   late Animation<double> _fadeAnimation;
   late Animation<Offset> _slideAnimation;
-  late Animation<double> _glowAnimation;
 
   @override
   void initState() {
     super.initState();
     _animationController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1000),
+      duration: const Duration(milliseconds: 650),
     );
     _fadeAnimation = CurvedAnimation(
       parent: _animationController,
-      curve: const Interval(0.2, 1.0, curve: Curves.easeOut),
+      curve: const Interval(0.0, 1.0, curve: Curves.easeOut),
     );
     _slideAnimation = Tween<Offset>(
-      begin: const Offset(0, 0.1),
+      begin: const Offset(0, 0.05),
       end: Offset.zero,
     ).animate(CurvedAnimation(
       parent: _animationController,
-      curve: const Interval(0.1, 0.8, curve: Curves.easeOutCubic),
+      curve: LitOpsTokens.iosSpringCurve,
     ));
-    _glowAnimation = Tween<double>(begin: 0.3, end: 0.7).animate(
-      CurvedAnimation(
-        parent: _animationController,
-        curve: Curves.easeInOut,
-      ),
-    );
     _animationController.forward();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.invalidate(authSettingsProvider);
@@ -66,11 +62,38 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
 
   Future<void> _handleLogin() async {
     if (!_formKey.currentState!.validate()) return;
+    FocusScope.of(context).unfocus();
+    final toastId = AppToast.startTask(
+      context,
+      'Verifying credentials...',
+      title: 'Signing In',
+      type: ToastType.loading,
+    );
     await ref.read(authStateProvider.notifier).signIn(
           _emailController.text.trim(),
           _passwordController.text,
           rememberMe: _rememberMe,
         );
+    final authState = ref.read(authStateProvider);
+    if (authState.error != null) {
+      AppToast.finishTask(
+        toastId,
+        authState.error!,
+        title: 'Sign in failed',
+        type: ToastType.failed,
+        duration: const Duration(seconds: 4),
+      );
+    } else if (authState.isAuthenticated) {
+      AppToast.finishTask(
+        toastId,
+        'Welcome back, ${authState.profile?.fullName ?? 'member'}',
+        title: 'Signed In',
+        type: ToastType.success,
+        duration: const Duration(seconds: 2),
+      );
+    } else {
+      AppToast.dismiss(toastId);
+    }
   }
 
   @override
@@ -78,363 +101,376 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     final authState = ref.watch(authStateProvider);
     final authSettingsAsync = ref.watch(authSettingsProvider);
     final r = context.r;
-    final emailLower = _emailController.text.trim().toLowerCase();
-    final isSuperAdminLogin =
-        emailLower == AuthNotifier.superAdminEmail.toLowerCase();
-    final signInClosed = authSettingsAsync.maybeWhen(
-      data: (settings) => !settings.signInEnabled && !isSuperAdminLogin,
-      orElse: () => false,
+    final p = context.palette;
+
+    final signInEnabled = authSettingsAsync.maybeWhen(
+      data: (settings) => settings.signInEnabled,
+      orElse: () => true,
     );
     final closedMessage = authSettingsAsync.maybeWhen(
       data: (settings) => settings.signInDisabledMessage,
       orElse: () => AuthSettings.defaultSignInDisabledMessage,
     );
 
-    ref.listen<AuthState>(authStateProvider, (prev, next) {
-      if (next.error != null && next.error != prev?.error) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Row(
-              children: [
-                Icon(Icons.error_outline, color: Colors.white, size: r.icon(20)),
-                SizedBox(width: r.w(10)),
-                Expanded(child: Text(next.error!)),
-              ],
-            ),
-            backgroundColor: LitColors.coral,
-            behavior: SnackBarBehavior.floating,
-            margin: EdgeInsets.all(r.w(16)),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(r.radius(14))),
-          ),
-        );
-      }
-    });
-
     return Scaffold(
-      backgroundColor: LitColors.void_,
-      body: Stack(
-        children: [
-          // Background Glows
-          Positioned.fill(
-            child: RepaintBoundary(
-              child: AnimatedBuilder(
-                animation: _glowAnimation,
-                builder: (context, child) {
-                  return CustomPaint(
-                    painter: _LoginGlowPainter(glowOpacity: _glowAnimation.value),
-                  );
-                },
-              ),
-            ),
-          ),
-          RepaintBoundary(
-            child: SafeArea(
-              child: Center(
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.symmetric(horizontal: r.w(24), vertical: r.h(16)),
-                  child: FadeTransition(
-                    opacity: _fadeAnimation,
-                    child: SlideTransition(
-                      position: _slideAnimation,
-                      child: Form(
-                        key: _formKey,
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            SizedBox(height: r.h(12)),
-                            // MCE Tag Box
-                            Container(
-                              width: r.w(46),
-                              height: r.w(46),
-                              decoration: BoxDecoration(
-                                color: LitColors.clay2,
-                                borderRadius: BorderRadius.circular(r.radius(14)),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.5),
-                                    offset: Offset(r.w(4), r.w(4)),
-                                    blurRadius: r.radius(9),
-                                  ),
-                                ],
-                              ),
-                              alignment: Alignment.center,
-                              child: Text(
-                                'MCE',
-                                style: GoogleFonts.fredoka(
-                                  fontSize: r.sp(13),
-                                  fontWeight: FontWeight.bold,
-                                  color: LitColors.amber,
+      backgroundColor: p.canvas,
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: EdgeInsets.symmetric(horizontal: r.w(20), vertical: r.h(20)),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: FadeTransition(
+                opacity: _fadeAnimation,
+                child: SlideTransition(
+                  position: _slideAnimation,
+                  child: Form(
+                    key: _formKey,
+                    child: AutofillGroup(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              ColorFiltered(
+                                colorFilter: ColorFilter.matrix(
+                                  Theme.of(context).brightness == Brightness.dark
+                                      ? const <double>[
+                                          0, 0, 0, 0, 245,
+                                          0, 0, 0, 0, 245,
+                                          0, 0, 0, 0, 247,
+                                          1, 0, 0, 0, 0,
+                                        ]
+                                      : const <double>[
+                                          0, 0, 0, 0, 17,
+                                          0, 0, 0, 0, 17,
+                                          0, 0, 0, 0, 20,
+                                          1, 0, 0, 0, 0,
+                                        ],
                                 ),
-                              ),
-                            ),
-                            SizedBox(height: r.h(12)),
-                            Text(
-                              'Welcome back',
-                              style: GoogleFonts.fredoka(
-                                fontSize: r.sp(22),
-                                fontWeight: FontWeight.w600,
-                                color: LitColors.bone,
-                              ),
-                            ),
-                            SizedBox(height: r.h(4)),
-                            Text(
-                              'Sign in to run the fest',
-                              style: GoogleFonts.plusJakartaSans(
-                                fontSize: r.sp(12),
-                                color: LitColors.ash,
-                              ),
-                            ),
-                            SizedBox(height: r.h(32)),
-
-                            if (signInClosed) ...[
-                              Container(
-                                width: double.infinity,
-                                padding: EdgeInsets.all(r.w(14)),
-                                decoration: BoxDecoration(
-                                  color: LitColors.coral.withValues(alpha: 0.12),
-                                  borderRadius: BorderRadius.circular(r.radius(14)),
-                                  border: Border.all(
-                                    color: LitColors.coral.withValues(alpha: 0.35),
+                                child: Image.asset(
+                                  'assets/images/logo.png',
+                                  width: r.w(56),
+                                  height: r.w(56),
+                                  fit: BoxFit.contain,
+                                  errorBuilder: (_, __, ___) => Text(
+                                    'LIT',
+                                    style: GoogleFonts.inter(
+                                      fontSize: r.sp(16),
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: -0.4,
+                                      color: p.textPrimary,
+                                    ),
                                   ),
                                 ),
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Icon(
-                                      Icons.lock_clock_rounded,
-                                      color: LitColors.coral,
-                                      size: r.icon(20),
-                                    ),
-                                    SizedBox(width: r.w(10)),
-                                    Expanded(
-                                      child: Text(
-                                        closedMessage,
-                                        style: GoogleFonts.plusJakartaSans(
-                                          color: LitColors.bone,
-                                          fontSize: r.sp(12),
-                                          height: 1.4,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
+                              ),
+                              Text(
+                                'THE LITERARY CLUB · MCE',
+                                style: GoogleFonts.inter(
+                                  fontSize: r.sp(10),
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 1.1,
+                                  color: p.textMuted,
                                 ),
                               ),
-                              SizedBox(height: r.h(20)),
                             ],
-
-                            // Email
-                            ClayTextField(
-                              controller: _emailController,
-                              hintText: 'USN or college email',
-                              prefixIcon: const Icon(Icons.person_outline),
-                              keyboardType: TextInputType.emailAddress,
-                              onChanged: (_) => setState(() {}),
-                              validator: (v) =>
-                                  v == null || v.isEmpty ? 'Please enter your email/USN' : null,
+                          ),
+                          SizedBox(height: r.h(22)),
+                          Text(
+                            'Sign in to\nLITOPS',
+                            style: GoogleFonts.inter(
+                              fontSize: r.sp(28),
+                              fontWeight: FontWeight.w800,
+                              height: 1.1,
+                              letterSpacing: -0.8,
+                              color: p.textPrimary,
                             ),
-                            SizedBox(height: r.h(12)),
-
-                            // Password
-                            ClayTextField(
-                              controller: _passwordController,
-                              hintText: '••••••••••',
-                              obscureText: _obscurePassword,
-                              prefixIcon: const Icon(Icons.lock_outline),
-                              suffixIcon: GestureDetector(
-                                onTap: () => setState(() => _obscurePassword = !_obscurePassword),
-                                child: Icon(
-                                  _obscurePassword
-                                      ? Icons.visibility_off_outlined
-                                      : Icons.visibility_outlined,
-                                ),
-                              ),
-                              validator: (v) =>
-                                  v == null || v.isEmpty ? 'Please enter your password' : null,
+                          ),
+                          SizedBox(height: r.h(8)),
+                          Text(
+                            'Manage MCE Literary Club events, QR attendance, scoring & member rankings.',
+                            style: GoogleFonts.inter(
+                              fontSize: r.sp(12.5),
+                              height: 1.45,
+                              color: p.textSecondary,
                             ),
-                            SizedBox(height: r.h(10)),
+                          ),
+                          SizedBox(height: r.h(22)),
 
-                            // Remember Me & Forgot Password Row
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                GestureDetector(
-                                  onTap: () => setState(() => _rememberMe = !_rememberMe),
-                                  child: Row(
-                                    children: [
-                                      Container(
-                                        width: r.w(18),
-                                        height: r.w(18),
-                                        decoration: BoxDecoration(
-                                          borderRadius: BorderRadius.circular(r.radius(5)),
-                                          border: Border.all(
-                                            color: _rememberMe ? LitColors.ember : LitColors.ash.withValues(alpha: 0.4),
-                                            width: 1.5,
+                          ValueListenableBuilder<TextEditingValue>(
+                            valueListenable: _emailController,
+                            builder: (context, value, _) {
+                              final isSuperAdminLogin = value.text
+                                      .trim()
+                                      .toLowerCase() ==
+                                  AuthNotifier.superAdminEmail.toLowerCase();
+                              final signInClosed =
+                                  !signInEnabled && !isSuperAdminLogin;
+
+                              return Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  if (signInClosed) ...[
+                                    Container(
+                                      width: double.infinity,
+                                      padding: EdgeInsets.all(r.w(14)),
+                                      decoration: BoxDecoration(
+                                        color: p.redBg,
+                                        borderRadius: BorderRadius.circular(16),
+                                        border: Border.all(
+                                          color: p.redFg.withValues(alpha: 0.35),
+                                        ),
+                                      ),
+                                      child: Row(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Icon(
+                                            Icons.lock_clock_rounded,
+                                            color: p.redFg,
+                                            size: r.icon(20),
                                           ),
-                                          color: _rememberMe ? LitColors.ember : Colors.transparent,
-                                        ),
-                                        child: _rememberMe
-                                            ? Icon(Icons.check, size: r.icon(12), color: Colors.white)
-                                            : null,
-                                      ),
-                                      SizedBox(width: r.w(8)),
-                                      Text(
-                                        'Remember me',
-                                        style: GoogleFonts.plusJakartaSans(
-                                          color: LitColors.ash,
-                                          fontSize: r.sp(12),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                GestureDetector(
-                                  onTap: () => context.go('/forgot-password'),
-                                  child: Text(
-                                    'Forgot password?',
-                                    style: GoogleFonts.plusJakartaSans(
-                                      color: LitColors.amber,
-                                      fontSize: r.sp(11),
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            SizedBox(height: r.h(24)),
-
-                            // Sign In Button
-                            ClayButton(
-                              onPressed: authState.isLoading || signInClosed
-                                  ? null
-                                  : _handleLogin,
-                              child: authState.isLoading
-                                  ? SizedBox(
-                                      height: r.w(18),
-                                      width: r.w(18),
-                                      child: const CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        valueColor: AlwaysStoppedAnimation<Color>(
-                                          Color(0xFF1A0D05),
-                                        ),
-                                      ),
-                                    )
-                                  : const Text('Sign In'),
-                            ),
-                            
-                            SizedBox(height: r.h(16)),
-                            Row(
-                              children: [
-                                Expanded(child: Container(height: 1, color: Colors.white.withValues(alpha: 0.08))),
-                                Padding(
-                                  padding: EdgeInsets.symmetric(horizontal: r.w(10)),
-                                  child: Text(
-                                    'or',
-                                    style: GoogleFonts.plusJakartaSans(color: LitColors.ash, fontSize: r.sp(10)),
-                                  ),
-                                ),
-                                Expanded(child: Container(height: 1, color: Colors.white.withValues(alpha: 0.08))),
-                              ],
-                            ),
-                            SizedBox(height: r.h(16)),
-
-                            // Tap ID Card Button
-                            ClayButton(
-                              isGhost: true,
-                              onPressed: () {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: const Text('NFC/ID scanning is currently mock-only. Use credentials.'),
-                                    backgroundColor: LitColors.clay2,
-                                    behavior: SnackBarBehavior.floating,
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(r.radius(10))),
-                                  ),
-                                );
-                              },
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(Icons.qr_code_scanner, size: r.icon(14)),
-                                  SizedBox(width: r.w(8)),
-                                  const Text('Tap College ID Card'),
-                                ],
-                              ),
-                            ),
-
-                            SizedBox(height: r.h(20)),
-                            // Info Row
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(Icons.shield_outlined, color: LitColors.ash, size: r.icon(11)),
-                                SizedBox(width: r.w(4)),
-                                Flexible(
-                                  child: Text(
-                                    'Access is role-based · secured by Supabase Auth',
-                                    style: GoogleFonts.plusJakartaSans(color: LitColors.ash, fontSize: r.sp(10)),
-                                  ),
-                                ),
-                              ],
-                            ),
-
-                            SizedBox(height: r.h(32)),
-                            // Create account link
-                            authSettingsAsync.maybeWhen(
-                              data: (settings) {
-                                if (!settings.registrationEnabled) {
-                                  return const SizedBox.shrink();
-                                }
-                                return Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Text(
-                                      'New here? ',
-                                      style: GoogleFonts.plusJakartaSans(
-                                        color: LitColors.ash,
-                                        fontSize: r.sp(13),
+                                          SizedBox(width: r.w(10)),
+                                          Expanded(
+                                            child: Text(
+                                              closedMessage,
+                                              style: GoogleFonts.inter(
+                                                color: p.redFg,
+                                                fontSize: r.sp(12),
+                                                height: 1.4,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ),
-                                    GestureDetector(
-                                      onTap: () => context.go('/register'),
-                                      child: Text(
-                                        'Create an account',
-                                        style: GoogleFonts.plusJakartaSans(
-                                          color: LitColors.ember,
-                                          fontSize: r.sp(13),
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                    ),
+                                    SizedBox(height: r.h(16)),
                                   ],
-                                );
-                              },
-                              orElse: () => Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Text(
-                                    'New here? ',
-                                    style: GoogleFonts.plusJakartaSans(
-                                      color: LitColors.ash,
-                                      fontSize: r.sp(13),
-                                    ),
-                                  ),
-                                  GestureDetector(
-                                    onTap: () => context.go('/register'),
-                                    child: Text(
-                                      'Create an account',
-                                      style: GoogleFonts.plusJakartaSans(
-                                        color: LitColors.ember,
-                                        fontSize: r.sp(13),
-                                        fontWeight: FontWeight.bold,
-                                      ),
+                                  ClayCard(
+                                    padding: const EdgeInsets.all(20),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          'Email Address',
+                                          style: GoogleFonts.inter(
+                                            fontSize: r.sp(11.5),
+                                            fontWeight: FontWeight.w600,
+                                            color: p.textSecondary,
+                                          ),
+                                        ),
+                                        SizedBox(height: r.h(6)),
+                                        ClayTextField(
+                                          controller: _emailController,
+                                          hintText: 'you@college.edu',
+                                          prefixIcon: const Icon(
+                                            Icons.mail_outline_rounded,
+                                          ),
+                                          keyboardType:
+                                              TextInputType.emailAddress,
+                                          textInputAction: TextInputAction.next,
+                                          autofillHints: const [
+                                            AutofillHints.email,
+                                            AutofillHints.username,
+                                          ],
+                                          validator: (v) {
+                                            final trimmed = v?.trim() ?? '';
+                                            if (trimmed.isEmpty) {
+                                              return 'Please enter your email';
+                                            }
+                                            if (!trimmed.contains('@')) {
+                                              return 'Please enter a valid email address';
+                                            }
+                                            return null;
+                                          },
+                                        ),
+                                        SizedBox(height: r.h(14)),
+                                        Text(
+                                          'Password',
+                                          style: GoogleFonts.inter(
+                                            fontSize: r.sp(11.5),
+                                            fontWeight: FontWeight.w600,
+                                            color: p.textSecondary,
+                                          ),
+                                        ),
+                                        SizedBox(height: r.h(6)),
+                                        ClayTextField(
+                                          controller: _passwordController,
+                                          hintText: '••••••••••',
+                                          obscureText: _obscurePassword,
+                                          prefixIcon: const Icon(
+                                            Icons.lock_outline_rounded,
+                                          ),
+                                          textInputAction: TextInputAction.done,
+                                          autofillHints: const [
+                                            AutofillHints.password,
+                                          ],
+                                          onFieldSubmitted: (_) {
+                                            if (!authState.isLoading &&
+                                                !signInClosed) {
+                                              _handleLogin();
+                                            }
+                                          },
+                                          suffixIcon: GestureDetector(
+                                            onTap: () => setState(() =>
+                                                _obscurePassword =
+                                                    !_obscurePassword),
+                                            child: Icon(
+                                              _obscurePassword
+                                                  ? Icons.visibility_off_outlined
+                                                  : Icons.visibility_outlined,
+                                            ),
+                                          ),
+                                          validator: (v) => v == null ||
+                                                  v.isEmpty
+                                              ? 'Please enter your password'
+                                              : null,
+                                        ),
+                                        SizedBox(height: r.h(14)),
+                                        Wrap(
+                                          alignment:
+                                              WrapAlignment.spaceBetween,
+                                          crossAxisAlignment:
+                                              WrapCrossAlignment.center,
+                                          spacing: 12,
+                                          runSpacing: 8,
+                                          children: [
+                                            GestureDetector(
+                                              onTap: () => setState(() =>
+                                                  _rememberMe = !_rememberMe),
+                                              child: Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  Container(
+                                                    width: 18,
+                                                    height: 18,
+                                                    decoration: BoxDecoration(
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                              5),
+                                                      border: Border.all(
+                                                        color: _rememberMe
+                                                            ? p.accentDark
+                                                            : p.borderStrong,
+                                                        width: 1.5,
+                                                      ),
+                                                      color: _rememberMe
+                                                          ? p.accentDark
+                                                          : Colors.transparent,
+                                                    ),
+                                                    child: _rememberMe
+                                                        ? Icon(
+                                                            Icons.check,
+                                                            size: 12,
+                                                            color:
+                                                                p.accentDarkFg,
+                                                          )
+                                                        : null,
+                                                  ),
+                                                  const SizedBox(width: 8),
+                                                  Text(
+                                                    'Remember me',
+                                                    style: GoogleFonts.inter(
+                                                      color: p.textSecondary,
+                                                      fontSize: 12.5,
+                                                      fontWeight:
+                                                          FontWeight.w500,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            GestureDetector(
+                                              onTap: () => context
+                                                  .go('/forgot-password'),
+                                              child: Text(
+                                                'Forgot password?',
+                                                style: GoogleFonts.inter(
+                                                  color: p.iosBlue,
+                                                  fontSize: 12.5,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        SizedBox(height: r.h(18)),
+                                        ClayButton(
+                                          width: double.infinity,
+                                          onPressed: authState.isLoading ||
+                                                  signInClosed
+                                              ? null
+                                              : _handleLogin,
+                                          child: authState.isLoading
+                                              ? SizedBox(
+                                                  height: r.w(18),
+                                                  width: r.w(18),
+                                                  child:
+                                                      CircularProgressIndicator(
+                                                    strokeWidth: 2,
+                                                    valueColor:
+                                                        AlwaysStoppedAnimation<
+                                                                Color>(
+                                                            p.textMuted),
+                                                  ),
+                                                )
+                                              : const Text('Sign In'),
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 ],
-                              ),
-                            ),
+                              );
+                            },
+                          ),
 
-                            SizedBox(height: r.h(24)),
-                          ],
-                        ),
+                          SizedBox(height: r.h(18)),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.shield_outlined,
+                                color: p.textMuted,
+                                size: r.icon(12),
+                              ),
+                              SizedBox(width: r.w(5)),
+                              Flexible(
+                                child: Text(
+                                  'Role-based access · secured by Supabase Auth',
+                                  style: GoogleFonts.inter(
+                                    color: p.textMuted,
+                                    fontSize: r.sp(10.5),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+
+                          SizedBox(height: r.h(20)),
+                          Divider(height: 1, color: p.borderSoft),
+                          SizedBox(height: r.h(14)),
+
+                          authSettingsAsync.maybeWhen(
+                            data: (settings) {
+                              if (!settings.registrationEnabled) {
+                                return Center(
+                                  child: Text(
+                                    'Registration currently closed by Admin',
+                                    style: GoogleFonts.inter(
+                                      color: p.amberFg,
+                                      fontSize: r.sp(12),
+                                    ),
+                                  ),
+                                );
+                              }
+                              return _buildRegisterRow(context, p, r);
+                            },
+                            orElse: () => _buildRegisterRow(context, p, r),
+                          ),
+                          SizedBox(height: r.h(12)),
+                        ],
                       ),
                     ),
                   ),
@@ -442,45 +478,40 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
               ),
             ),
           ),
-        ],
+        ),
       ),
     );
   }
-}
 
-class _LoginGlowPainter extends CustomPainter {
-  final double glowOpacity;
-
-  _LoginGlowPainter({required this.glowOpacity});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint1 = Paint()
-      ..shader = RadialGradient(
-        colors: [
-          const Color(0xFFFF6A2C).withValues(alpha: glowOpacity * 0.16),
-          Colors.transparent,
-        ],
-      ).createShader(Rect.fromCircle(
-        center: Offset(size.width * 0.85, size.height * 0.1),
-        radius: size.width * 0.5,
-      ));
-    canvas.drawRect(Rect.fromLTWH(0, 0, size.width, size.height), paint1);
-
-    final paint2 = Paint()
-      ..shader = RadialGradient(
-        colors: [
-          const Color(0xFFFFB14D).withValues(alpha: glowOpacity * 0.07),
-          Colors.transparent,
-        ],
-      ).createShader(Rect.fromCircle(
-        center: Offset(size.width * 0.1, size.height * 0.85),
-        radius: size.width * 0.45,
-      ));
-    canvas.drawRect(Rect.fromLTWH(0, 0, size.width, size.height), paint2);
+  Widget _buildRegisterRow(
+    BuildContext context,
+    LitOpsPalette p,
+    Responsive r,
+  ) {
+    return Wrap(
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text(
+          'New club member? ',
+          style: GoogleFonts.inter(
+            color: p.textSecondary,
+            fontSize: 13,
+          ),
+        ),
+        GestureDetector(
+          onTap: () => context.go('/register'),
+          child: Text(
+            'Register',
+            style: GoogleFonts.inter(
+              color: p.textPrimary,
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              decoration: TextDecoration.underline,
+            ),
+          ),
+        ),
+      ],
+    );
   }
-
-  @override
-  bool shouldRepaint(_LoginGlowPainter oldDelegate) =>
-      oldDelegate.glowOpacity != glowOpacity;
 }

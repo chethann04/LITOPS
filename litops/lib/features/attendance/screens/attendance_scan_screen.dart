@@ -9,6 +9,9 @@ import '../../../core/models/models.dart';
 import '../../../core/supabase/supabase_config.dart';
 import '../../../core/supabase/supabase_tables.dart';
 import '../../../core/widgets/common_widgets.dart';
+import '../../../core/widgets/top_notification.dart';
+import '../../../core/theme/litops_tokens.dart';
+import '../../../core/theme/theme.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../core/utils/app_utils.dart';
@@ -117,14 +120,13 @@ class _AttendanceScanScreenState extends ConsumerState<AttendanceScanScreen> {
   }
 
   void _showResult(String msg, Color color) {
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(msg),
-          backgroundColor: color,
-          duration: const Duration(seconds: 2),
-        ),
-      );
+    if (!mounted) return;
+    if (color == LitColors.moss) {
+      AppToast.success(context, msg, duration: const Duration(seconds: 2));
+    } else if (color == LitColors.amber) {
+      AppToast.warning(context, msg, duration: const Duration(seconds: 2));
+    } else {
+      AppToast.error(context, msg, duration: const Duration(seconds: 2));
     }
   }
 
@@ -132,20 +134,12 @@ class _AttendanceScanScreenState extends ConsumerState<AttendanceScanScreen> {
   Widget build(BuildContext context) {
     final pendingCount = _totalRegistrations - _attendanceCount;
 
+    final p = context.palette;
     return Scaffold(
-      backgroundColor: LitColors.void_,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: LitColors.bone),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: Text(
-          'Attendance Scanner',
-          style: GoogleFonts.fredoka(fontWeight: FontWeight.w600, fontSize: 16, color: LitColors.bone),
-        ),
+      backgroundColor: p.canvas,
+      appBar: const LitLifeAppBar(
+        title: 'Attendance Scanner',
+        showBack: true,
       ),
       body: ListView(
         padding: context.r.pageInsets,
@@ -158,7 +152,7 @@ class _AttendanceScanScreenState extends ConsumerState<AttendanceScanScreen> {
               children: [
                 Text(
                   'Select Event',
-                  style: GoogleFonts.fredoka(fontSize: 13.5, fontWeight: FontWeight.bold, color: LitColors.bone),
+                  style: GoogleFonts.inter(fontSize: 13.5, fontWeight: FontWeight.w700, color: p.textPrimary),
                 ),
                 const SizedBox(height: 10),
                 ClayInsetCard(
@@ -166,9 +160,9 @@ class _AttendanceScanScreenState extends ConsumerState<AttendanceScanScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   child: DropdownButtonFormField<Event>(
                     initialValue: _selectedEvent,
-                    dropdownColor: LitColors.clay,
+                    dropdownColor: p.card,
                     decoration: const InputDecoration(border: InputBorder.none),
-                    items: _events.map((e) => DropdownMenuItem(value: e, child: Text(e.name, style: GoogleFonts.plusJakartaSans(color: LitColors.bone, fontSize: 13)))).toList(),
+                    items: _events.map((e) => DropdownMenuItem(value: e, child: Text(e.name, style: GoogleFonts.inter(color: p.textPrimary, fontSize: 13)))).toList(),
                     onChanged: (v) {
                       setState(() => _selectedEvent = v);
                       if (v != null) _loadCount(v.id);
@@ -192,19 +186,20 @@ class _AttendanceScanScreenState extends ConsumerState<AttendanceScanScreen> {
                       children: [
                         Text(
                           '$_attendanceCount',
-                          style: GoogleFonts.fredoka(
-                            fontSize: 17,
-                            fontWeight: FontWeight.bold,
-                            color: LitColors.bone,
+                          style: GoogleFonts.inter(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            color: p.textPrimary,
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
                         Text(
                           'MARKED',
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 8.5,
-                            color: LitColors.ash,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 0.04,
+                          style: GoogleFonts.inter(
+                            fontSize: 9.5,
+                            color: p.textMuted,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.6,
                           ),
                         ),
                       ],
@@ -220,19 +215,20 @@ class _AttendanceScanScreenState extends ConsumerState<AttendanceScanScreen> {
                       children: [
                         Text(
                           '${pendingCount < 0 ? 0 : pendingCount}',
-                          style: GoogleFonts.fredoka(
-                            fontSize: 17,
-                            fontWeight: FontWeight.bold,
-                            color: LitColors.bone,
+                          style: GoogleFonts.inter(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            color: p.textPrimary,
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
                         Text(
                           'PENDING',
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 8.5,
-                            color: LitColors.ash,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 0.04,
+                          style: GoogleFonts.inter(
+                            fontSize: 9.5,
+                            color: p.textMuted,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.6,
                           ),
                         ),
                       ],
@@ -249,7 +245,7 @@ class _AttendanceScanScreenState extends ConsumerState<AttendanceScanScreen> {
               child: SizedBox(
                 height: 320,
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(18),
                   child: _hasPermissionGranted ? Stack(
                     alignment: Alignment.center,
                     children: [
@@ -274,7 +270,7 @@ class _AttendanceScanScreenState extends ConsumerState<AttendanceScanScreen> {
                                 const SizedBox(height: 12),
                                 Text(
                                   'Scanner Error',
-                                  style: GoogleFonts.plusJakartaSans(color: Colors.white, fontWeight: FontWeight.bold),
+                                  style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.w700),
                                 ),
                                 const SizedBox(height: 4),
                                 Padding(
@@ -282,7 +278,7 @@ class _AttendanceScanScreenState extends ConsumerState<AttendanceScanScreen> {
                                   child: Text(
                                     _getErrorMessage(error),
                                     textAlign: TextAlign.center,
-                                    style: GoogleFonts.plusJakartaSans(color: Colors.white70, fontSize: 12),
+                                    style: GoogleFonts.inter(color: Colors.white70, fontSize: 12),
                                   ),
                                 ),
                                 const SizedBox(height: 16),
@@ -297,13 +293,13 @@ class _AttendanceScanScreenState extends ConsumerState<AttendanceScanScreen> {
                           );
                         },
                       ),
-                      // Dotted target frame overlay
+                      // Coral laser target frame overlay
                       Container(
                         width: 220,
                         height: 120,
                         decoration: BoxDecoration(
                           border: Border.all(
-                            color: LitColors.ember.withValues(alpha: 0.55),
+                            color: LitOpsTokens.fabCoral.withValues(alpha: 0.85),
                             width: 2,
                           ),
                           borderRadius: BorderRadius.circular(22),
@@ -312,11 +308,11 @@ class _AttendanceScanScreenState extends ConsumerState<AttendanceScanScreen> {
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Icon(Icons.qr_code_scanner_rounded, color: LitColors.ember, size: 28),
+                            const Icon(Icons.qr_code_scanner_rounded, color: LitOpsTokens.fabCoral, size: 28),
                             const SizedBox(height: 4),
                             Text(
                               'Align barcode in frame',
-                              style: GoogleFonts.plusJakartaSans(color: LitColors.bone, fontSize: 10),
+                              style: GoogleFonts.inter(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w600),
                             ),
                           ],
                         ),
@@ -326,11 +322,11 @@ class _AttendanceScanScreenState extends ConsumerState<AttendanceScanScreen> {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.camera_alt_outlined, size: 60, color: LitColors.ash),
+                        Icon(Icons.camera_alt_outlined, size: 60, color: p.textMuted),
                         const SizedBox(height: 12),
                         Text(
                           'Camera Permission Required',
-                          style: GoogleFonts.fredoka(color: LitColors.bone, fontSize: 16, fontWeight: FontWeight.w600),
+                          style: GoogleFonts.inter(color: p.textPrimary, fontSize: 16, fontWeight: FontWeight.w700),
                         ),
                         const SizedBox(height: 8),
                         ClayButton(

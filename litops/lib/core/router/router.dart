@@ -1,7 +1,9 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/models/models.dart';
+import '../theme/litops_tokens.dart';
 import '../../features/auth/providers/auth_provider.dart';
 import '../../features/auth/screens/splash_screen.dart';
 import '../../features/auth/screens/login_screen.dart';
@@ -50,9 +52,74 @@ import '../../features/search/screens/global_search_screen.dart';
 import '../../features/scheduling/screens/event_scheduling_screen.dart';
 import '../../features/admin/screens/rulebook_management_screen.dart';
 import '../../features/admin/screens/auth_control_screen.dart';
+import '../../features/admin/screens/dashboard_visibility_screen.dart';
 import '../../features/dashboard/screens/rulebook_viewer_screen.dart';
 
 bool debugBypassIncompleteCheck = false;
+
+/// Standard native iOS horizontal push/swipe-back route transition.
+Page<void> _iosPushPage(GoRouterState state, Widget child) {
+  return CupertinoPage<void>(
+    key: state.pageKey,
+    child: child,
+  );
+}
+
+/// Smooth iOS bottom-dock tab cross-fade + subtle scale settle.
+Page<void> _iosTabPage(GoRouterState state, Widget child) {
+  return CustomTransitionPage<void>(
+    key: state.pageKey,
+    child: child,
+    transitionDuration: const Duration(milliseconds: 220),
+    reverseTransitionDuration: const Duration(milliseconds: 180),
+    transitionsBuilder: (context, animation, secondaryAnimation, child) {
+      final curved = CurvedAnimation(
+        parent: animation,
+        curve: LitOpsTokens.iosSpringCurve,
+        reverseCurve: Curves.easeIn,
+      );
+      return FadeTransition(
+        opacity: curved,
+        child: ScaleTransition(
+          scale: Tween<double>(begin: 0.985, end: 1.0).animate(curved),
+          child: child,
+        ),
+      );
+    },
+  );
+}
+
+/// Native iOS modal sheet presentation sliding cleanly up from bottom.
+Page<void> _iosModalPage(GoRouterState state, Widget child) {
+  return CustomTransitionPage<void>(
+    key: state.pageKey,
+    fullscreenDialog: true,
+    child: child,
+    transitionDuration: LitOpsTokens.iosSheetDuration,
+    reverseTransitionDuration: const Duration(milliseconds: 260),
+    transitionsBuilder: (context, animation, secondaryAnimation, child) {
+      final slideCurved = CurvedAnimation(
+        parent: animation,
+        curve: LitOpsTokens.iosSpringCurve,
+        reverseCurve: Curves.easeInCubic,
+      );
+      final fadeCurved = CurvedAnimation(
+        parent: animation,
+        curve: const Interval(0.0, 0.55, curve: Curves.easeOut),
+      );
+      return SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(0, 0.16),
+          end: Offset.zero,
+        ).animate(slideCurved),
+        child: FadeTransition(
+          opacity: fadeCurved,
+          child: child,
+        ),
+      );
+    },
+  );
+}
 
 final goRouterProvider = Provider<GoRouter>((ref) {
   final refreshListenable = ref.watch(routerNotifierProvider);
@@ -61,16 +128,16 @@ final goRouterProvider = Provider<GoRouter>((ref) {
     initialLocation: '/splash',
     refreshListenable: refreshListenable,
     errorBuilder: (context, state) => Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.error_outline, size: 64, color: Colors.grey),
+            Icon(Icons.error_outline, size: 64, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5)),
             const SizedBox(height: 16),
-            const Text('Page Not Found', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.white)),
+            Text('Page Not Found', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.onSurface)),
             const SizedBox(height: 8),
-            Text(state.error?.message ?? 'Unknown route', style: const TextStyle(color: Colors.grey)),
+            Text(state.error?.message ?? 'Unknown route', style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6))),
             const SizedBox(height: 24),
             ElevatedButton(
               onPressed: () {
@@ -189,36 +256,46 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         routes: [
           GoRoute(
             path: '/dashboard',
-            builder: (context, state) => const DashboardScreen(),
+            pageBuilder: (context, state) =>
+                _iosTabPage(state, const DashboardScreen()),
           ),
           GoRoute(
             path: '/events',
-            builder: (context, state) => const EventsScreen(),
+            pageBuilder: (context, state) =>
+                _iosTabPage(state, const EventsScreen()),
             routes: [
               GoRoute(
                 path: 'create',
-                builder: (context, state) => CreateEventScreen(
-                  eventToEdit: state.extra as Event?,
+                pageBuilder: (context, state) => _iosModalPage(
+                  state,
+                  CreateEventScreen(eventToEdit: state.extra as Event?),
                 ),
               ),
               GoRoute(
                 path: ':eventId',
-                builder: (context, state) => EventDetailScreen(
-                  eventId: state.pathParameters['eventId']!,
+                pageBuilder: (context, state) => _iosPushPage(
+                  state,
+                  EventDetailScreen(eventId: state.pathParameters['eventId']!),
                 ),
                 routes: [
                   GoRoute(
                     path: 'participants',
-                    builder: (context, state) => RegisteredParticipantsScreen(
-                      eventId: state.pathParameters['eventId']!,
-                      event: state.extra as Event?,
+                    pageBuilder: (context, state) => _iosPushPage(
+                      state,
+                      RegisteredParticipantsScreen(
+                        eventId: state.pathParameters['eventId']!,
+                        event: state.extra as Event?,
+                      ),
                     ),
                   ),
                   GoRoute(
                     path: 'edit',
-                    builder: (context, state) => CreateEventScreen(
-                      eventToEdit: state.extra as Event?,
-                      eventId: state.pathParameters['eventId'],
+                    pageBuilder: (context, state) => _iosModalPage(
+                      state,
+                      CreateEventScreen(
+                        eventToEdit: state.extra as Event?,
+                        eventId: state.pathParameters['eventId'],
+                      ),
                     ),
                   ),
                 ],
@@ -227,174 +304,216 @@ final goRouterProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/students',
-            builder: (context, state) => const StudentListScreen(),
+            pageBuilder: (context, state) =>
+                _iosTabPage(state, const StudentListScreen()),
             routes: [
               GoRoute(
                 path: 'add',
-                builder: (context, state) => const AddStudentScreen(),
+                pageBuilder: (context, state) =>
+                    _iosModalPage(state, const AddStudentScreen()),
               ),
               GoRoute(
                 path: 'import',
-                builder: (context, state) => const HistoricalImportScreen(),
+                pageBuilder: (context, state) =>
+                    _iosPushPage(state, const HistoricalImportScreen()),
               ),
               GoRoute(
                 path: 'manage',
-                builder: (context, state) => const DatabaseManagementScreen(),
+                pageBuilder: (context, state) =>
+                    _iosPushPage(state, const DatabaseManagementScreen()),
               ),
               GoRoute(
                 path: ':studentId',
-                builder: (context, state) => StudentDetailScreen(
-                  studentId: state.pathParameters['studentId']!,
+                pageBuilder: (context, state) => _iosPushPage(
+                  state,
+                  StudentDetailScreen(
+                    studentId: state.pathParameters['studentId']!,
+                  ),
                 ),
               ),
             ],
           ),
           GoRoute(
             path: '/registration',
-            builder: (context, state) => RegistrationScreen(
-              initialEvent: state.extra as Event?,
+            pageBuilder: (context, state) => _iosModalPage(
+              state,
+              RegistrationScreen(initialEvent: state.extra as Event?),
             ),
             routes: [
               GoRoute(
                 path: 'scan',
-                builder: (context, state) => RegistrationScreen(
-                  initialEvent: state.extra as Event?,
+                pageBuilder: (context, state) => _iosModalPage(
+                  state,
+                  RegistrationScreen(initialEvent: state.extra as Event?),
                 ),
               ),
               GoRoute(
                 path: 'team',
-                builder: (context, state) => RegistrationScreen(
-                  initialEvent: state.extra as Event?,
+                pageBuilder: (context, state) => _iosModalPage(
+                  state,
+                  RegistrationScreen(initialEvent: state.extra as Event?),
                 ),
               ),
             ],
           ),
           GoRoute(
             path: '/attendance',
-            builder: (context, state) => const AttendanceScreen(),
+            pageBuilder: (context, state) =>
+                _iosTabPage(state, const AttendanceScreen()),
             routes: [
               GoRoute(
                 path: 'scan',
-                builder: (context, state) => const AttendanceScanScreen(),
+                pageBuilder: (context, state) =>
+                    _iosModalPage(state, const AttendanceScanScreen()),
               ),
             ],
           ),
           GoRoute(
             path: '/assignments',
-            builder: (context, state) => AssignmentScreen(
-              initialEvent: state.extra as Event?,
+            pageBuilder: (context, state) => _iosPushPage(
+              state,
+              AssignmentScreen(initialEvent: state.extra as Event?),
             ),
           ),
           GoRoute(
             path: '/command-center/:eventId',
-            builder: (context, state) => CommandCenterScreen(
-              eventId: state.pathParameters['eventId']!,
+            pageBuilder: (context, state) => _iosPushPage(
+              state,
+              CommandCenterScreen(eventId: state.pathParameters['eventId']!),
             ),
           ),
           GoRoute(
             path: '/results',
-            builder: (context, state) => const ResultsScreen(),
+            pageBuilder: (context, state) =>
+                _iosPushPage(state, const ResultsScreen()),
           ),
           GoRoute(
             path: '/rounds/:eventId',
-            builder: (context, state) => RoundsScreen(
-              eventId: state.pathParameters['eventId']!,
+            pageBuilder: (context, state) => _iosPushPage(
+              state,
+              RoundsScreen(eventId: state.pathParameters['eventId']!),
             ),
           ),
           GoRoute(
             path: '/certificates',
-            builder: (context, state) => const CertificatesScreen(),
+            pageBuilder: (context, state) =>
+                _iosPushPage(state, const CertificatesScreen()),
           ),
           GoRoute(
             path: '/feedback',
-            builder: (context, state) => const FeedbackScreen(),
+            pageBuilder: (context, state) =>
+                _iosPushPage(state, const FeedbackScreen()),
           ),
           GoRoute(
             path: '/reports/:eventId',
-            builder: (context, state) => ReportScreen(
-              eventId: state.pathParameters['eventId']!,
+            pageBuilder: (context, state) => _iosPushPage(
+              state,
+              ReportScreen(eventId: state.pathParameters['eventId']!),
             ),
           ),
           GoRoute(
             path: '/appeals',
-            builder: (context, state) => const AppealsScreen(),
+            pageBuilder: (context, state) =>
+                _iosPushPage(state, const AppealsScreen()),
           ),
           GoRoute(
             path: '/analytics',
-            builder: (context, state) => const AnalyticsScreen(),
+            pageBuilder: (context, state) =>
+                _iosPushPage(state, const AnalyticsScreen()),
           ),
           GoRoute(
             path: '/leaderboard',
-            builder: (context, state) => const LeaderboardScreen(),
+            pageBuilder: (context, state) =>
+                _iosTabPage(state, const LeaderboardScreen()),
           ),
           GoRoute(
             path: '/waiting-list/:eventId',
-            builder: (context, state) => WaitingListScreen(
-              eventId: state.pathParameters['eventId']!,
+            pageBuilder: (context, state) => _iosPushPage(
+              state,
+              WaitingListScreen(eventId: state.pathParameters['eventId']!),
             ),
           ),
           GoRoute(
             path: '/profile',
-            builder: (context, state) => const ProfileScreen(),
+            pageBuilder: (context, state) =>
+                _iosTabPage(state, const ProfileScreen()),
           ),
           GoRoute(
             path: '/settings',
-            builder: (context, state) => const SettingsScreen(),
+            pageBuilder: (context, state) =>
+                _iosPushPage(state, const SettingsScreen()),
           ),
 
           // Enterprise Extension Routes
           GoRoute(
             path: '/admin',
-            builder: (context, state) => const AdminDashboardScreen(),
+            pageBuilder: (context, state) =>
+                _iosPushPage(state, const AdminDashboardScreen()),
             routes: [
               GoRoute(
                 path: 'auth-control',
-                builder: (context, state) => const AuthControlScreen(),
+                pageBuilder: (context, state) =>
+                    _iosPushPage(state, const AuthControlScreen()),
+              ),
+              GoRoute(
+                path: 'visibility',
+                pageBuilder: (context, state) =>
+                    _iosPushPage(state, const DashboardVisibilityScreen()),
               ),
               GoRoute(
                 path: 'pending',
-                builder: (context, state) => const PendingProfilesScreen(),
+                pageBuilder: (context, state) =>
+                    _iosPushPage(state, const PendingProfilesScreen()),
               ),
               GoRoute(
                 path: 'members',
-                builder: (context, state) => const MemberManagementScreen(),
+                pageBuilder: (context, state) =>
+                    _iosPushPage(state, const MemberManagementScreen()),
               ),
               GoRoute(
                 path: 'points',
-                builder: (context, state) => const PointsManagementScreen(),
+                pageBuilder: (context, state) =>
+                    _iosPushPage(state, const PointsManagementScreen()),
               ),
               GoRoute(
                 path: 'yearly',
-                builder: (context, state) => const YearlyDatabaseScreen(),
+                pageBuilder: (context, state) =>
+                    _iosPushPage(state, const YearlyDatabaseScreen()),
               ),
               GoRoute(
                 path: 'import',
-                builder: (context, state) => const HistoricalImportScreen(),
+                pageBuilder: (context, state) =>
+                    _iosPushPage(state, const HistoricalImportScreen()),
               ),
               GoRoute(
                 path: 'audit',
-                builder: (context, state) => const AuditDashboardScreen(),
+                pageBuilder: (context, state) =>
+                    _iosPushPage(state, const AuditDashboardScreen()),
               ),
               GoRoute(
                 path: 'rulebook',
-                builder: (context, state) => const RulebookManagementScreen(),
+                pageBuilder: (context, state) =>
+                    _iosPushPage(state, const RulebookManagementScreen()),
               ),
             ],
           ),
           GoRoute(
             path: '/rulebook/view',
-            builder: (context, state) {
+            pageBuilder: (context, state) {
               final fileUrl = state.extra as String? ?? '';
-              return RulebookViewerScreen(fileUrl: fileUrl);
+              return _iosPushPage(
+                  state, RulebookViewerScreen(fileUrl: fileUrl));
             },
           ),
           GoRoute(
             path: '/search',
-            builder: (context, state) => const GlobalSearchScreen(),
+            pageBuilder: (context, state) =>
+                _iosModalPage(state, const GlobalSearchScreen()),
           ),
           GoRoute(
             path: '/scheduling',
-            builder: (context, state) => const EventSchedulingScreen(),
+            pageBuilder: (context, state) =>
+                _iosPushPage(state, const EventSchedulingScreen()),
           ),
         ],
       ),

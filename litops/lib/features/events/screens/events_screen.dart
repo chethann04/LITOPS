@@ -68,23 +68,58 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
     final profile = ref.watch(currentProfileProvider);
     final r = context.r;
 
+    final p = context.palette;
+
     return Scaffold(
-      backgroundColor: LitColors.void_,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        title: Text(
-          'Events',
-          style: GoogleFonts.fredoka(fontWeight: FontWeight.w600, fontSize: r.sp(16), color: LitColors.bone),
-        ),
+      backgroundColor: p.canvas,
+      appBar: LitLifeAppBar(
+        title: 'Events',
+        showBack: Navigator.canPop(context),
         actions: [
           if (role.canManageEventSchedule || profile?.year == 4)
-            IconButton(
-              icon: Icon(Icons.calendar_month_rounded, color: LitColors.bone, size: r.icon(20)),
-              onPressed: () => context.push('/scheduling'),
+            CircleIconButton(
+              icon: Icons.calendar_month_rounded,
+              onTap: () => context.push('/scheduling'),
               tooltip: 'Schedule Events',
             ),
+          SizedBox(width: context.r.w(6)),
+          IosMoreButton(
+            tooltip: 'Event Options',
+            quickSegmentsBuilder: (ctx) => [
+              if (role.canManageEvents)
+                IosMenuQuickSegment(
+                  icon: Icons.add_rounded,
+                  tooltip: 'New Event',
+                  onTap: () => context.push('/events/create'),
+                ),
+              if (role.canManageEventSchedule || profile?.year == 4)
+                IosMenuQuickSegment(
+                  icon: Icons.calendar_month_rounded,
+                  tooltip: 'Schedule',
+                  onTap: () => context.push('/scheduling'),
+                ),
+              IosMenuQuickSegment(
+                icon: Icons.leaderboard_rounded,
+                tooltip: 'Results',
+                onTap: () => context.push('/leaderboard'),
+              ),
+            ],
+            actionsBuilder: (ctx) => [
+              if (role.canManageEvents)
+                IosMenuAction(
+                  label: 'Create Event',
+                  subtitle: 'Add a new fest competition',
+                  icon: Icons.add_circle_outline_rounded,
+                  hasChevron: true,
+                  onTap: () => context.push('/events/create'),
+                ),
+              IosMenuAction(
+                label: 'Refresh Events',
+                icon: Icons.refresh_rounded,
+                onTap: () => ref.invalidate(eventsListProvider),
+              ),
+            ],
+          ),
         ],
       ),
       body: eventsAsync.when(
@@ -223,23 +258,23 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.wifi_off_rounded, size: r.icon(48), color: LitColors.coral),
+                Icon(Icons.wifi_off_rounded, size: r.icon(48), color: p.redFg),
                 SizedBox(height: r.h(16)),
                 Text(
                   'Unable to load events',
-                  style: GoogleFonts.fredoka(
+                  style: GoogleFonts.inter(
                     fontSize: r.sp(18),
-                    fontWeight: FontWeight.w600,
-                    color: LitColors.bone,
+                    fontWeight: FontWeight.w800,
+                    color: p.textPrimary,
                   ),
                 ),
                 SizedBox(height: r.h(8)),
                 Text(
                   'Please check your internet connection and try again.',
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.plusJakartaSans(
+                  style: GoogleFonts.inter(
                     fontSize: r.sp(13),
-                    color: LitColors.ash,
+                    color: p.textSecondary,
                   ),
                 ),
                 SizedBox(height: r.h(20)),
@@ -251,13 +286,13 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.refresh_rounded, size: r.icon(16), color: Colors.white),
+                      Icon(Icons.refresh_rounded, size: r.icon(16), color: p.accentDarkFg),
                       SizedBox(width: r.w(6)),
                       Text(
                         'Retry',
-                        style: GoogleFonts.plusJakartaSans(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w600,
+                        style: GoogleFonts.inter(
+                          color: p.accentDarkFg,
+                          fontWeight: FontWeight.w700,
                           fontSize: r.sp(14),
                         ),
                       ),
@@ -293,6 +328,7 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
 
   Widget _buildEventCard(BuildContext context, Event event) {
     final r = context.r;
+    final p = context.palette;
     return ClayCard(
       margin: EdgeInsets.only(bottom: r.h(14)),
       padding: EdgeInsets.all(r.w(14)),
@@ -300,20 +336,14 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Raised Category Icon Container
+          // Category Icon Container
           Container(
-            width: r.w(54),
-            height: r.w(54),
+            width: r.w(48),
+            height: r.w(48),
             decoration: BoxDecoration(
-              color: LitColors.clay2,
-              borderRadius: BorderRadius.circular(r.radius(16)),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.35),
-                  offset: Offset(r.w(3), r.w(3)),
-                  blurRadius: r.radius(6),
-                ),
-              ],
+              color: p.subtle,
+              borderRadius: BorderRadius.circular(r.radius(14)),
+              border: Border.all(color: p.borderSoft),
             ),
             alignment: Alignment.center,
             child: Icon(
@@ -334,10 +364,10 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
                       child: Text(
                         event.name,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.fredoka(
+                        style: GoogleFonts.inter(
                           fontSize: r.sp(14.5),
-                          fontWeight: FontWeight.bold,
-                          color: LitColors.bone,
+                          fontWeight: FontWeight.w700,
+                          color: p.textPrimary,
                         ),
                       ),
                     ),
@@ -350,25 +380,25 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
                   event.description ?? 'No description provided.',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.plusJakartaSans(color: LitColors.ash, fontSize: r.sp(11)),
+                  style: GoogleFonts.inter(color: p.textSecondary, fontSize: r.sp(11.5)),
                 ),
                 SizedBox(height: r.h(8)),
                 Row(
                   children: [
-                    Icon(Icons.location_on_outlined, size: r.icon(12), color: LitColors.ash),
+                    Icon(Icons.location_on_outlined, size: r.icon(12), color: p.textMuted),
                     SizedBox(width: r.w(4)),
                     Text(
                       event.venue ?? 'TBD',
-                      style: GoogleFonts.plusJakartaSans(fontSize: r.sp(10.5), color: LitColors.ash),
+                      style: GoogleFonts.inter(fontSize: r.sp(10.5), color: p.textMuted),
                     ),
                     SizedBox(width: r.w(12)),
-                    Icon(Icons.calendar_today_outlined, size: r.icon(12), color: LitColors.ash),
+                    Icon(Icons.calendar_today_outlined, size: r.icon(12), color: p.textMuted),
                     SizedBox(width: r.w(4)),
                     Text(
                       event.eventDate != null
                           ? AppUtils.formatDate(event.eventDate!)
                           : 'TBD',
-                      style: GoogleFonts.plusJakartaSans(fontSize: r.sp(10.5), color: LitColors.ash),
+                      style: GoogleFonts.inter(fontSize: r.sp(10.5), color: p.textMuted),
                     ),
                   ],
                 ),
@@ -382,20 +412,20 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
                       child: Container(
                         padding: EdgeInsets.symmetric(horizontal: r.w(10), vertical: r.h(5)),
                         decoration: BoxDecoration(
-                          color: LitColors.ember.withValues(alpha: 0.18),
+                          color: p.blueBg,
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: LitColors.ember.withValues(alpha: 0.45)),
+                          border: Border.all(color: p.iosBlue.withValues(alpha: 0.3)),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.qr_code_scanner_rounded, size: r.icon(14), color: LitColors.ember),
+                            Icon(Icons.qr_code_scanner_rounded, size: r.icon(14), color: p.blueFg),
                             SizedBox(width: r.w(5)),
                             Text(
                               'Scan QR / Register',
-                              style: GoogleFonts.plusJakartaSans(
-                                color: LitColors.ember,
-                                fontWeight: FontWeight.bold,
+                              style: GoogleFonts.inter(
+                                color: p.blueFg,
+                                fontWeight: FontWeight.w700,
                                 fontSize: r.sp(11.5),
                               ),
                             ),
@@ -417,13 +447,13 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
                         padding: EdgeInsets.symmetric(horizontal: r.w(10), vertical: r.h(5)),
                         decoration: BoxDecoration(
                           color: event.status == EventStatus.resultsPublished
-                              ? LitColors.moss.withValues(alpha: 0.15)
-                              : LitColors.ember.withValues(alpha: 0.15),
+                              ? p.greenBg
+                              : p.blueBg,
                           borderRadius: BorderRadius.circular(8),
                           border: Border.all(
                             color: event.status == EventStatus.resultsPublished
-                                ? LitColors.moss.withValues(alpha: 0.4)
-                                : LitColors.ember.withValues(alpha: 0.4),
+                                ? p.greenFg.withValues(alpha: 0.35)
+                                : p.iosBlue.withValues(alpha: 0.3),
                           ),
                         ),
                         child: Row(
@@ -432,14 +462,14 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
                             Icon(
                               Icons.emoji_events_rounded,
                               size: r.icon(14),
-                              color: event.status == EventStatus.resultsPublished ? LitColors.moss : LitColors.ember,
+                              color: event.status == EventStatus.resultsPublished ? p.greenFg : p.blueFg,
                             ),
                             SizedBox(width: r.w(5)),
                             Text(
                               event.status == EventStatus.resultsPublished ? 'Results Published' : 'Publish Results',
-                              style: GoogleFonts.plusJakartaSans(
-                                color: event.status == EventStatus.resultsPublished ? LitColors.moss : LitColors.ember,
-                                fontWeight: FontWeight.bold,
+                              style: GoogleFonts.inter(
+                                color: event.status == EventStatus.resultsPublished ? p.greenFg : p.blueFg,
+                                fontWeight: FontWeight.w700,
                                 fontSize: r.sp(11.5),
                               ),
                             ),
@@ -456,20 +486,20 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
                     child: Container(
                       padding: EdgeInsets.symmetric(horizontal: r.w(8), vertical: r.h(4)),
                       decoration: BoxDecoration(
-                        color: LitColors.moss.withValues(alpha: 0.15),
+                        color: p.greenBg,
                         borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: LitColors.moss.withValues(alpha: 0.35)),
+                        border: Border.all(color: p.greenFg.withValues(alpha: 0.3)),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.play_circle_fill_rounded, size: r.icon(12), color: LitColors.moss),
+                          Icon(Icons.play_circle_fill_rounded, size: r.icon(12), color: p.greenFg),
                           SizedBox(width: r.w(4)),
                           Text(
                             'Ongoing',
-                            style: GoogleFonts.plusJakartaSans(
-                              color: LitColors.moss,
-                              fontWeight: FontWeight.bold,
+                            style: GoogleFonts.inter(
+                              color: p.greenFg,
+                              fontWeight: FontWeight.w700,
                               fontSize: r.sp(10.5),
                             ),
                           ),
@@ -563,12 +593,14 @@ class EventConstraintBadges extends ConsumerWidget {
               final maxVal = s['max'] as int;
               final isFull = current >= maxVal;
 
-              final badgeColor = isFull ? LitColors.coral : LitColors.moss;
+              final p = context.palette;
+              final badgeColor = isFull ? p.redFg : p.greenFg;
+              final badgeBg = isFull ? p.redBg : p.greenBg;
 
               return Container(
                 padding: EdgeInsets.symmetric(horizontal: r.w(8), vertical: r.h(3)),
                 decoration: BoxDecoration(
-                  color: badgeColor.withValues(alpha: 0.12),
+                  color: badgeBg,
                   borderRadius: BorderRadius.circular(r.radius(20)),
                   border: Border.all(
                     color: badgeColor.withValues(alpha: 0.25),
@@ -576,9 +608,9 @@ class EventConstraintBadges extends ConsumerWidget {
                 ),
                 child: Text(
                   '$branch: $current/$maxVal',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: r.sp(9),
-                    fontWeight: FontWeight.bold,
+                  style: GoogleFonts.inter(
+                    fontSize: r.sp(9.5),
+                    fontWeight: FontWeight.w700,
                     color: badgeColor,
                   ),
                 ),

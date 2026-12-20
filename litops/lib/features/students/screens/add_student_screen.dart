@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../../../core/supabase/supabase_config.dart';
 import '../../../core/supabase/supabase_tables.dart';
 import '../../../core/utils/app_utils.dart';
+import '../../../core/utils/responsive.dart';
+import '../../../core/theme/theme.dart';
+import '../../../core/widgets/common_widgets.dart';
+import '../../../core/widgets/top_notification.dart';
 
 class AddStudentScreen extends ConsumerStatefulWidget {
   const AddStudentScreen({super.key});
@@ -69,49 +74,240 @@ class _AddStudentScreenState extends ConsumerState<AddStudentScreen> {
         'status': 'active',
       });
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Student added')));
+        AppToast.success(context, 'Student added');
         context.pop();
       }
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red));
+      if (mounted) AppToast.error(context, 'Error: $e');
     }
     setState(() => _saving = false);
   }
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
+    final r = context.r;
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0A0A),
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        title: const Text('Add Student', style: TextStyle(color: Color(0xFFF3ECE2), fontWeight: FontWeight.bold)),
-      ),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
+      backgroundColor: p.canvas,
+      body: SafeArea(
+        child: Column(
           children: [
-            TextFormField(controller: _usnCtrl, decoration: const InputDecoration(labelText: 'USN *'), textCapitalization: TextCapitalization.characters, validator: (v) => v == null || v.isEmpty ? 'Required' : null),
-            const SizedBox(height: 16),
-            TextFormField(controller: _nameCtrl, decoration: const InputDecoration(labelText: 'Name *'), validator: (v) => v == null || v.isEmpty ? 'Required' : null),
-            const SizedBox(height: 16),
-            DropdownButtonFormField<String>(initialValue: _branch, decoration: const InputDecoration(labelText: 'Branch'), items: AppUtils.branches.map((b) => DropdownMenuItem(value: b, child: Text(b))).toList(), onChanged: (v) => setState(() => _branch = v!)),
-            const SizedBox(height: 16),
-            DropdownButtonFormField<int>(initialValue: _year, decoration: const InputDecoration(labelText: 'Year'), items: AppUtils.years.map((y) => DropdownMenuItem(value: y, child: Text('Year $y'))).toList(), onChanged: (v) => setState(() => _year = v!)),
-            const SizedBox(height: 16),
-            TextFormField(controller: _phoneCtrl, decoration: const InputDecoration(labelText: 'Phone'), keyboardType: TextInputType.phone),
-            const SizedBox(height: 16),
-            TextFormField(controller: _emailCtrl, decoration: const InputDecoration(labelText: 'Email'), keyboardType: TextInputType.emailAddress),
-            const SizedBox(height: 16),
-            TextFormField(
-              initialValue: _section,
-              decoration: const InputDecoration(labelText: 'Section'),
-              onChanged: (v) => _section = v,
+            IosFormHeader(
+              title: 'Add Student',
+              onCancel: () => context.pop(),
+              onConfirm: _saving ? null : _save,
+              isSaving: _saving,
             ),
-            const SizedBox(height: 24),
-            SizedBox(width: double.infinity, child: ElevatedButton(onPressed: _saving ? null : _save, child: _saving ? const CircularProgressIndicator() : const Text('Add Student'))),
+            Expanded(
+              child: Form(
+                key: _formKey,
+                child: ListView(
+                  padding: EdgeInsets.fromLTRB(
+                      r.w(16), r.h(8), r.w(16), r.listBottomPadding),
+                  children: [
+                    IosGroupedSection(
+                      title: 'STUDENT IDENTITY',
+                      dividerIndent: 16,
+                      children: [
+                        Padding(
+                          padding: EdgeInsets.symmetric(
+                              horizontal: r.w(16), vertical: r.h(4)),
+                          child: TextFormField(
+                            controller: _usnCtrl,
+                            textCapitalization: TextCapitalization.characters,
+                            style: GoogleFonts.inter(
+                              color: p.textPrimary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                            decoration: InputDecoration(
+                              border: InputBorder.none,
+                              labelText: 'USN *',
+                              hintText: 'e.g. 4MC22CS001',
+                              labelStyle: GoogleFonts.inter(
+                                color: p.textSecondary,
+                                fontSize: r.sp(13),
+                              ),
+                              hintStyle: GoogleFonts.inter(color: p.textMuted),
+                            ),
+                            validator: (v) =>
+                                v == null || v.isEmpty ? 'Required' : null,
+                          ),
+                        ),
+                        Padding(
+                          padding: EdgeInsets.symmetric(
+                              horizontal: r.w(16), vertical: r.h(4)),
+                          child: TextFormField(
+                            controller: _nameCtrl,
+                            style: GoogleFonts.inter(
+                              color: p.textPrimary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                            decoration: InputDecoration(
+                              border: InputBorder.none,
+                              labelText: 'Name *',
+                              hintText: 'Enter student name',
+                              labelStyle: GoogleFonts.inter(
+                                color: p.textSecondary,
+                                fontSize: r.sp(13),
+                              ),
+                              hintStyle: GoogleFonts.inter(color: p.textMuted),
+                            ),
+                            validator: (v) =>
+                                v == null || v.isEmpty ? 'Required' : null,
+                          ),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: r.h(18)),
+                    IosGroupedSection(
+                      title: 'ACADEMICS',
+                      dividerIndent: 16,
+                      children: [
+                        Padding(
+                          padding: EdgeInsets.symmetric(
+                              horizontal: r.w(16), vertical: r.h(4)),
+                          child: DropdownButtonFormField<String>(
+                            initialValue: _branch,
+                            dropdownColor: p.card,
+                            style: GoogleFonts.inter(
+                              color: p.textPrimary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                            decoration: InputDecoration(
+                              border: InputBorder.none,
+                              labelText: 'Branch',
+                              labelStyle: GoogleFonts.inter(
+                                color: p.textSecondary,
+                                fontSize: r.sp(13),
+                              ),
+                            ),
+                            items: AppUtils.branches
+                                .map((b) => DropdownMenuItem(
+                                    value: b, child: Text(b)))
+                                .toList(),
+                            onChanged: (v) => setState(() => _branch = v!),
+                          ),
+                        ),
+                        Padding(
+                          padding: EdgeInsets.symmetric(
+                              horizontal: r.w(16), vertical: r.h(4)),
+                          child: DropdownButtonFormField<int>(
+                            initialValue: _year,
+                            dropdownColor: p.card,
+                            style: GoogleFonts.inter(
+                              color: p.textPrimary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                            decoration: InputDecoration(
+                              border: InputBorder.none,
+                              labelText: 'Year',
+                              labelStyle: GoogleFonts.inter(
+                                color: p.textSecondary,
+                                fontSize: r.sp(13),
+                              ),
+                            ),
+                            items: AppUtils.years
+                                .map((y) => DropdownMenuItem(
+                                    value: y, child: Text('Year $y')))
+                                .toList(),
+                            onChanged: (v) => setState(() => _year = v!),
+                          ),
+                        ),
+                        Padding(
+                          padding: EdgeInsets.symmetric(
+                              horizontal: r.w(16), vertical: r.h(4)),
+                          child: TextFormField(
+                            initialValue: _section,
+                            textCapitalization: TextCapitalization.characters,
+                            style: GoogleFonts.inter(
+                              color: p.textPrimary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                            decoration: InputDecoration(
+                              border: InputBorder.none,
+                              labelText: 'Section',
+                              labelStyle: GoogleFonts.inter(
+                                color: p.textSecondary,
+                                fontSize: r.sp(13),
+                              ),
+                            ),
+                            onChanged: (v) => _section = v,
+                          ),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: r.h(18)),
+                    IosGroupedSection(
+                      title: 'CONTACT (OPTIONAL)',
+                      dividerIndent: 16,
+                      children: [
+                        Padding(
+                          padding: EdgeInsets.symmetric(
+                              horizontal: r.w(16), vertical: r.h(4)),
+                          child: TextFormField(
+                            controller: _phoneCtrl,
+                            keyboardType: TextInputType.phone,
+                            style: GoogleFonts.inter(color: p.textPrimary),
+                            decoration: InputDecoration(
+                              border: InputBorder.none,
+                              labelText: 'Phone',
+                              hintText: 'Mobile number',
+                              labelStyle: GoogleFonts.inter(
+                                color: p.textSecondary,
+                                fontSize: r.sp(13),
+                              ),
+                              hintStyle: GoogleFonts.inter(color: p.textMuted),
+                            ),
+                          ),
+                        ),
+                        Padding(
+                          padding: EdgeInsets.symmetric(
+                              horizontal: r.w(16), vertical: r.h(4)),
+                          child: TextFormField(
+                            controller: _emailCtrl,
+                            keyboardType: TextInputType.emailAddress,
+                            style: GoogleFonts.inter(color: p.textPrimary),
+                            decoration: InputDecoration(
+                              border: InputBorder.none,
+                              labelText: 'Email',
+                              hintText: 'student@mcehassan.ac.in',
+                              labelStyle: GoogleFonts.inter(
+                                color: p.textSecondary,
+                                fontSize: r.sp(13),
+                              ),
+                              hintStyle: GoogleFonts.inter(color: p.textMuted),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    SizedBox(height: r.h(24)),
+                    ClayButton(
+                      onPressed: _saving ? null : _save,
+                      height: r.h(52),
+                      borderRadius: 26,
+                      child: _saving
+                          ? SizedBox(
+                              height: 18,
+                              width: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: p.accentDarkFg,
+                              ),
+                            )
+                          : Text(
+                              'Add Student',
+                              style: GoogleFonts.inter(
+                                color: p.accentDarkFg,
+                                fontWeight: FontWeight.w700,
+                                fontSize: r.sp(15),
+                              ),
+                            ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ],
         ),
       ),

@@ -6,6 +6,8 @@ import '../../auth/providers/auth_provider.dart';
 import '../../../core/supabase/supabase_config.dart';
 import '../../../core/supabase/supabase_tables.dart';
 import '../../../core/widgets/common_widgets.dart';
+import '../../../core/widgets/top_notification.dart';
+import '../../../core/theme/theme.dart';
 import '../../../core/utils/responsive.dart';
 
 class ProfileSetupScreen extends ConsumerStatefulWidget {
@@ -20,7 +22,6 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen>
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   bool _isSaving = false;
-  String? _debugError;
   late AnimationController _animController;
   late Animation<double> _fadeAnim;
   late Animation<Offset> _slideAnim;
@@ -64,31 +65,13 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen>
     debugPrint('--- _saveProfile called ---');
     final isFormValid = _formKey.currentState!.validate();
     if (!isFormValid) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Row(
-            children: [
-              const Icon(Icons.error_outline_rounded, color: Colors.white, size: 20),
-              const SizedBox(width: 10),
-              Text(
-                'Please fill in all required fields correctly',
-                style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600),
-              ),
-            ],
-          ),
-          backgroundColor: LitColors.coral,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        ),
-      );
+      AppToast.error(context, 'Please fill in all required fields correctly');
       return;
     }
 
     setState(() => _isSaving = true);
 
     try {
-      setState(() => _debugError = null);
-      final currentProfile = ref.read(currentProfileProvider);
       final user = SupabaseConfig.client.auth.currentUser;
       if (user == null) {
         throw Exception('No user session');
@@ -114,37 +97,13 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen>
       await ref.read(authStateProvider.notifier).refreshProfile();
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Row(
-              children: [
-                const Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
-                const SizedBox(width: 10),
-                Text(
-                  'Profile saved! Waiting for admin approval.',
-                  style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600),
-                ),
-              ],
-            ),
-            backgroundColor: LitColors.moss,
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          ),
-        );
+        AppToast.success(context, 'Profile saved! Waiting for admin approval.');
         // Navigate to dashboard
         context.go('/dashboard');
       }
     } catch (e) {
       if (mounted) {
-        setState(() => _debugError = e.toString());
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Failed to save profile: $e'),
-            backgroundColor: LitColors.coral,
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          ),
-        );
+        AppToast.error(context, 'Failed to save profile: $e');
       }
     } finally {
       if (mounted) setState(() => _isSaving = false);
@@ -156,9 +115,10 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen>
     final authState = ref.watch(authStateProvider);
     final user = SupabaseConfig.client.auth.currentUser;
     final r = context.r;
+    final p = context.palette;
 
     return Scaffold(
-      backgroundColor: LitColors.void_,
+      backgroundColor: p.canvas,
       body: SafeArea(
           child: FadeTransition(
             opacity: _fadeAnim,
@@ -176,23 +136,23 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen>
                       Container(
                         padding: r.pageInsets,
                         decoration: BoxDecoration(
-                          color: LitColors.clay2.withValues(alpha: 0.15),
+                          color: p.blueBg,
                           borderRadius: BorderRadius.circular(r.radius(30)),
                           border: Border.all(
-                            color: LitColors.clay2.withValues(alpha: 0.3),
+                            color: p.iosBlue.withValues(alpha: 0.25),
                           ),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.edit_note_rounded, color: LitColors.amber, size: r.icon(18)),
+                            Icon(Icons.edit_note_rounded, color: p.iosBlue, size: r.icon(18)),
                             SizedBox(width: r.w(8)),
                             Text(
                               'Profile Setup',
-                              style: GoogleFonts.plusJakartaSans(
-                                color: LitColors.amber,
+                              style: GoogleFonts.inter(
+                                color: p.blueFg,
                                 fontSize: r.sp(13),
-                                fontWeight: FontWeight.w600,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                           ],
@@ -201,18 +161,19 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen>
                       SizedBox(height: r.h(20)),
                       Text(
                         'Complete Your Profile',
-                        style: GoogleFonts.fredoka(
-                          fontSize: r.sp(28),
+                        style: GoogleFonts.inter(
+                          fontSize: r.sp(26),
                           fontWeight: FontWeight.w800,
-                          color: LitColors.bone,
+                          color: p.textPrimary,
+                          letterSpacing: -0.5,
                         ),
                       ),
                       SizedBox(height: r.h(6)),
                       Text(
                         'Set up your identity',
-                        style: GoogleFonts.plusJakartaSans(
+                        style: GoogleFonts.inter(
                           fontSize: r.sp(14),
-                          color: LitColors.ash,
+                          color: p.textSecondary,
                         ),
                       ),
                       SizedBox(height: r.h(32)),
@@ -283,19 +244,20 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen>
     required Widget child,
   }) {
     final r = context.r;
+    final p = context.palette;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            Icon(icon, color: LitColors.ash, size: r.icon(18)),
+            Icon(icon, color: p.textMuted, size: r.icon(18)),
             SizedBox(width: r.w(8)),
             Text(
               title,
-              style: GoogleFonts.plusJakartaSans(
-                color: LitColors.ash,
+              style: GoogleFonts.inter(
+                color: p.textMuted,
                 fontSize: r.sp(13),
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ],
@@ -313,15 +275,16 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen>
     required String value,
   }) {
     final r = context.r;
+    final p = context.palette;
     return Container(
       width: double.infinity,
       padding: EdgeInsets.symmetric(horizontal: r.w(16), vertical: r.h(16)),
       decoration: BoxDecoration(
-        color: LitColors.clay2.withValues(alpha: 0.3),
+        color: p.subtle,
         borderRadius: BorderRadius.circular(r.radius(14)),
         border: Border.all(
-          color: LitColors.clay2,
-          width: 1.5,
+          color: p.borderSoft,
+          width: 1,
         ),
       ),
       child: Column(
@@ -329,12 +292,12 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen>
         children: [
           Row(
             children: [
-              Icon(icon, color: LitColors.ash, size: r.icon(18)),
+              Icon(icon, color: p.textMuted, size: r.icon(18)),
               SizedBox(width: r.w(8)),
               Text(
                 label,
-                style: GoogleFonts.plusJakartaSans(
-                  color: LitColors.ash,
+                style: GoogleFonts.inter(
+                  color: p.textMuted,
                   fontSize: r.sp(12),
                 ),
               ),
@@ -343,10 +306,10 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen>
           SizedBox(height: r.h(6)),
           Text(
             value,
-            style: GoogleFonts.plusJakartaSans(
-              color: LitColors.bone,
+            style: GoogleFonts.inter(
+              color: p.textPrimary,
               fontSize: r.sp(15),
-              fontWeight: FontWeight.w500,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ],

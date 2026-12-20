@@ -9,7 +9,9 @@ import 'package:supabase_flutter/supabase_flutter.dart' as supabase;
 import '../../../core/models/models.dart';
 import '../../../core/supabase/supabase_config.dart';
 import '../../../core/supabase/supabase_tables.dart';
+import '../../../core/theme/theme.dart';
 import '../../../core/widgets/common_widgets.dart';
+import '../../../core/widgets/top_notification.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../dashboard/screens/dashboard_screen.dart';
 
@@ -47,19 +49,21 @@ class _RulebookManagementScreenState extends ConsumerState<RulebookManagementScr
       // 1. Hard limit check (200MB bucket limit)
       if (fileSizeMB > 200.0) {
         if (mounted) {
+          final p = context.palette;
           showDialog(
             context: context,
             builder: (context) => AlertDialog(
-              backgroundColor: const Color(0xFF1D1A18),
-              title: Text('File Too Large', style: GoogleFonts.fredoka(color: const Color(0xFFEF4444))),
+              backgroundColor: p.card,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: p.borderStrong)),
+              title: Text('File Too Large', style: GoogleFonts.inter(color: p.redFg, fontWeight: FontWeight.w700)),
               content: Text(
                 'This PDF is ${fileSizeMB.toStringAsFixed(1)}MB. The maximum size limit configured for rulebooks is 200MB. Please compress the file and try again.',
-                style: GoogleFonts.plusJakartaSans(color: const Color(0xFFF3ECE2)),
+                style: GoogleFonts.inter(color: p.textSecondary),
               ),
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(context),
-                  child: Text('OK', style: GoogleFonts.plusJakartaSans(color: const Color(0xFFE0533C))),
+                  child: Text('OK', style: GoogleFonts.inter(color: p.iosBlue, fontWeight: FontWeight.w600)),
                 ),
               ],
             ),
@@ -70,28 +74,30 @@ class _RulebookManagementScreenState extends ConsumerState<RulebookManagementScr
 
       // 2. Free Tier soft warning (50MB)
       if (fileSizeMB > 50.0) {
+        final p = context.palette;
         final bool? proceed = await showDialog<bool>(
           context: context,
           barrierDismissible: false,
           builder: (context) => AlertDialog(
-            backgroundColor: const Color(0xFF1D1A18),
-            title: Text('Large File Warning', style: GoogleFonts.fredoka(color: const Color(0xFFF59E0B))),
+            backgroundColor: p.card,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: p.borderStrong)),
+            title: Text('Large File Warning', style: GoogleFonts.inter(color: p.amberFg, fontWeight: FontWeight.w700)),
             content: Text(
               'This PDF is ${fileSizeMB.toStringAsFixed(1)}MB.\n\n'
               'Note: Supabase Free Tier projects have a strict upload limit of 50MB per file. '
               'If your project is on the Free Tier, this upload will fail with a "Payload Too Large" error.\n\n'
               'If you have upgraded to the Pro Plan, you can proceed. Otherwise, please compress the PDF to under 50MB.',
-              style: GoogleFonts.plusJakartaSans(color: const Color(0xFFF3ECE2)),
+              style: GoogleFonts.inter(color: p.textSecondary),
             ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context, false),
-                child: Text('Cancel', style: GoogleFonts.plusJakartaSans(color: const Color(0xFFF3ECE2))),
+                child: Text('Cancel', style: GoogleFonts.inter(color: p.textSecondary, fontWeight: FontWeight.w600)),
               ),
               ElevatedButton(
-                style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFF59E0B)),
+                style: ElevatedButton.styleFrom(backgroundColor: p.amberFg, foregroundColor: Colors.white),
                 onPressed: () => Navigator.pop(context, true),
-                child: Text('Upload Anyway', style: GoogleFonts.plusJakartaSans(color: const Color(0xFF1A0D05), fontWeight: FontWeight.bold)),
+                child: Text('Upload Anyway', style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.w700)),
               ),
             ],
           ),
@@ -166,21 +172,11 @@ class _RulebookManagementScreenState extends ConsumerState<RulebookManagementScr
       }
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Rulebook uploaded successfully!'),
-            backgroundColor: Color(0xFF10B981),
-          ),
-        );
+        AppToast.success(context, 'Rulebook uploaded successfully!');
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Upload failed: $e'),
-            backgroundColor: const Color(0xFFEF4444),
-          ),
-        );
+        AppToast.error(context, 'Upload failed: $e');
       }
     } finally {
       if (mounted) {
@@ -203,21 +199,11 @@ class _RulebookManagementScreenState extends ConsumerState<RulebookManagementScr
       }
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Rulebook deleted successfully.'),
-            backgroundColor: Color(0xFF10B981),
-          ),
-        );
+        AppToast.success(context, 'Rulebook deleted successfully.');
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Delete failed: $e'),
-            backgroundColor: const Color(0xFFEF4444),
-          ),
-        );
+        AppToast.error(context, 'Delete failed: $e');
       }
     } finally {
       if (mounted) {
@@ -229,44 +215,39 @@ class _RulebookManagementScreenState extends ConsumerState<RulebookManagementScr
   @override
   Widget build(BuildContext context) {
     final rulebookAsync = ref.watch(rulebookStreamProvider);
+    final p = context.palette;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Fest Rulebook Management'),
-        backgroundColor: const Color(0xFF0A0A0A),
-        foregroundColor: const Color(0xFFF3ECE2),
-        elevation: 0,
+      appBar: LitLifeAppBar(
+        title: 'Fest Rulebook Management',
+        showBack: true,
       ),
-      backgroundColor: const Color(0xFF0A0A0A),
+      backgroundColor: p.canvas,
       body: Padding(
         padding: const EdgeInsets.only(left: 16.0, right: 16.0, top: 16.0, bottom: 130.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Container(
+            ClayCard(
               padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: const Color(0xFF1D1A18),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: const Color(0xFF262220), width: 1.2),
-              ),
+              borderRadius: 20,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     'Active Rulebook',
-                    style: GoogleFonts.fredoka(
+                    style: GoogleFonts.inter(
                       fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: LitColors.bone,
+                      fontWeight: FontWeight.w700,
+                      color: p.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 8),
                   Text(
                     'Admins can upload a single active PDF rulebook for the fest. Uploading a new PDF will overwrite and replace the previous one.',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 12,
-                      color: LitColors.ash,
+                    style: GoogleFonts.inter(
+                      fontSize: 12.5,
+                      color: p.textSecondary,
                     ),
                   ),
                 ],
@@ -281,16 +262,16 @@ class _RulebookManagementScreenState extends ConsumerState<RulebookManagementScr
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Icon(Icons.picture_as_pdf_outlined, size: 64, color: Color(0xFF262220)),
+                          Icon(Icons.picture_as_pdf_outlined, size: 64, color: p.textMuted.withValues(alpha: 0.4)),
                           const SizedBox(height: 16),
                           Text(
                             'No active rulebook found',
-                            style: GoogleFonts.fredoka(color: LitColors.ash, fontSize: 15),
+                            style: GoogleFonts.inter(color: p.textSecondary, fontSize: 15, fontWeight: FontWeight.w600),
                           ),
                           const SizedBox(height: 8),
                           Text(
                             'Upload a PDF to get started',
-                            style: GoogleFonts.plusJakartaSans(color: LitColors.ash.withValues(alpha: 0.6), fontSize: 12),
+                            style: GoogleFonts.inter(color: p.textMuted, fontSize: 12),
                           ),
                         ],
                       ),
@@ -307,30 +288,30 @@ class _RulebookManagementScreenState extends ConsumerState<RulebookManagementScr
                       Container(
                         padding: const EdgeInsets.all(20),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF11261B),
+                          color: p.greenBg,
                           borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: LitColors.moss, width: 1.2),
+                          border: Border.all(color: p.greenFg.withValues(alpha: 0.35), width: 1.2),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Row(
                               children: [
-                                const Icon(Icons.picture_as_pdf, color: LitColors.moss, size: 28),
+                                Icon(Icons.picture_as_pdf_rounded, color: p.greenFg, size: 28),
                                 const SizedBox(width: 12),
                                 Expanded(
                                   child: Text(
                                     'Active Rulebook PDF',
-                                    style: GoogleFonts.fredoka(
-                                      fontWeight: FontWeight.bold,
+                                    style: GoogleFonts.inter(
+                                      fontWeight: FontWeight.w700,
                                       fontSize: 15,
-                                      color: LitColors.bone,
+                                      color: p.textPrimary,
                                     ),
                                   ),
                                 ),
                               ],
                             ),
-                            const Divider(height: 24, color: Color(0xFF262220)),
+                            Divider(height: 24, color: p.borderSoft),
                             _buildInfoRow('Uploaded At', DateFormat('MMM dd, yyyy  h:mm a').format(rulebook.uploadedAt)),
                             const SizedBox(height: 8),
                             _buildInfoRow(
@@ -347,43 +328,46 @@ class _RulebookManagementScreenState extends ConsumerState<RulebookManagementScr
                       const SizedBox(height: 24),
                       ElevatedButton.icon(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFEF4444).withValues(alpha: 0.15),
-                          foregroundColor: const Color(0xFFEF4444),
-                          side: const BorderSide(color: Color(0xFFEF4444), width: 1),
+                          backgroundColor: p.redBg,
+                          foregroundColor: p.redFg,
+                          elevation: 0,
+                          side: BorderSide(color: p.redFg.withValues(alpha: 0.4), width: 1),
                           padding: const EdgeInsets.symmetric(vertical: 16),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                         ),
                         onPressed: _isUploading ? null : () => _deleteRulebook(rulebook),
                         icon: const Icon(Icons.delete_forever_rounded),
-                        label: Text('Remove Active Rulebook', style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold)),
+                        label: Text('Remove Active Rulebook', style: GoogleFonts.inter(fontWeight: FontWeight.w700)),
                       ),
                     ],
                   );
                 },
-                loading: () => const Center(child: CircularProgressIndicator(color: LitColors.ember)),
+                loading: () => Center(child: CircularProgressIndicator(color: p.iosBlue)),
                 error: (e, _) => Center(
                   child: Text(
                     'Error: $e',
-                    style: GoogleFonts.plusJakartaSans(color: LitColors.coral),
+                    style: GoogleFonts.inter(color: p.redFg),
                   ),
                 ),
               ),
             ),
             const SizedBox(height: 16),
-            ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: LitColors.ember,
-                foregroundColor: const Color(0xFF1A0D05),
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-              ),
+            ClayButton(
+              height: 52,
               onPressed: _isUploading ? null : _uploadRulebook,
-              icon: _isUploading
-                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF1A0D05)))
-                  : const Icon(Icons.upload_file_rounded),
-              label: Text(
-                _isUploading ? 'Uploading...' : 'Upload New Rulebook (PDF)',
-                style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (_isUploading)
+                    const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  else
+                    const Icon(Icons.upload_file_rounded, color: Colors.white),
+                  const SizedBox(width: 10),
+                  Text(
+                    _isUploading ? 'Uploading...' : 'Upload New Rulebook (PDF)',
+                    style: GoogleFonts.inter(fontWeight: FontWeight.w700, color: Colors.white),
+                  ),
+                ],
               ),
             ),
           ],
@@ -393,12 +377,13 @@ class _RulebookManagementScreenState extends ConsumerState<RulebookManagementScr
   }
 
   Widget _buildInfoRow(String label, String value) {
+    final p = context.palette;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: GoogleFonts.plusJakartaSans(fontSize: 10, color: LitColors.ash)),
+        Text(label, style: GoogleFonts.inter(fontSize: 11, color: p.textMuted, fontWeight: FontWeight.w600)),
         const SizedBox(height: 2),
-        Text(value, style: GoogleFonts.plusJakartaSans(fontSize: 13, color: LitColors.bone, fontWeight: FontWeight.w600)),
+        Text(value, style: GoogleFonts.inter(fontSize: 13.5, color: p.textPrimary, fontWeight: FontWeight.w600)),
       ],
     );
   }

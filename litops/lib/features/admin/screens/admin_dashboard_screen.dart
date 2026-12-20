@@ -5,9 +5,11 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../../core/models/models.dart';
 import '../../../core/enums/enums.dart';
+import '../../../core/theme/theme.dart';
 import '../providers/admin_providers.dart';
 import '../../auth/providers/auth_settings_provider.dart';
 import '../../../core/utils/responsive.dart';
+import '../../../core/widgets/common_widgets.dart';
 
 class AdminDashboardScreen extends ConsumerWidget {
   const AdminDashboardScreen({super.key});
@@ -19,389 +21,313 @@ class AdminDashboardScreen extends ConsumerWidget {
     final auditLogsAsync = ref.watch(auditLogsProvider);
     final archivesAsync = ref.watch(yearlyArchivesProvider);
 
+    final p = context.palette;
     return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Color(0xFF0A0A0A),
-              Color(0xFF0D0D0D),
-              Color(0xFF151312),
-            ],
+      backgroundColor: p.canvas,
+      appBar: LitLifeAppBar(
+        title: 'Admin Console',
+        showBack: true,
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 16),
+            child: StatusChip(label: 'Super Admin', color: p.blueFg),
           ),
-        ),
-        child: SafeArea(
-          child: CustomScrollView(
-            physics: const BouncingScrollPhysics(),
-            slivers: [
-              // Custom Animated App Bar
-              SliverAppBar(
-                expandedHeight: 120.0,
-                floating: false,
-                pinned: true,
-                backgroundColor: const Color(0xFF0A0A0A).withValues(alpha: 0.8),
-                elevation: 0,
-                flexibleSpace: FlexibleSpaceBar(
-                  centerTitle: false,
-                  titlePadding: const EdgeInsets.only(left: 20, bottom: 16),
-                  title: Text(
-                    'Lit Life Console',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontWeight: FontWeight.w800,
-                      fontSize: r.sp(24),
-                      color: const Color(0xFFF3ECE2),
-                      shadows: [
-                        const Shadow(
-                          color: Color(0xFFFF6A2C),
-                          blurRadius: 10,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                leading: IconButton(
-                  icon:
-                      const Icon(Icons.arrow_back_ios_new, color: Colors.white),
-                  onPressed: () => context.go('/dashboard'),
-                ),
-              ),
-
-              // Overview Stats Cards
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 20.0, vertical: 10.0),
-                  child: membersAsync.when(
-                    data: (members) {
-                      final activeCount = members
-                          .where((m) => m.status == MemberStatus.active)
-                          .length;
-                      final suspendedCount = members
-                          .where((m) => m.status == MemberStatus.suspended)
-                          .length;
-
-                      return Row(
+        ],
+      ),
+      body: SafeArea(
+        child: CustomScrollView(
+          physics: const BouncingScrollPhysics(),
+          slivers: [
+            // Overview Stats Cards
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+                child: membersAsync.when(
+                  data: (members) {
+                    final activeCount = members
+                        .where((m) => m.status == MemberStatus.active)
+                        .length;
+                    return SurfaceStrip(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
+                      child: Row(
                         children: [
                           Expanded(
-                            child: _buildGlassStatCard(
-                              context,
-                              title: 'Total Members',
-                              value: members.length.toString(),
-                              icon: Icons.people_alt_rounded,
-                              accentColor: const Color(0xFF6366F1),
+                            child: Column(
+                              children: [
+                                Text(
+                                  '${members.length}',
+                                  style: GoogleFonts.inter(
+                                    color: p.textPrimary,
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w700,
+                                    fontFeatures: const [FontFeature.tabularFigures()],
+                                  ),
+                                ),
+                                Text(
+                                  'members',
+                                  style: GoogleFonts.inter(color: p.textSecondary, fontSize: 10.5),
+                                ),
+                              ],
                             ),
                           ),
-                          const SizedBox(width: 12),
                           Expanded(
-                            child: _buildGlassStatCard(
-                              context,
-                              title: 'Active Members',
-                              value: activeCount.toString(),
-                              icon: Icons.verified_user_rounded,
-                              accentColor: const Color(0xFF10B981),
+                            child: Container(
+                              decoration: BoxDecoration(
+                                border: Border.symmetric(
+                                  vertical: BorderSide(color: p.borderSoft),
+                                ),
+                              ),
+                              child: Column(
+                                children: [
+                                  Text(
+                                    '$activeCount',
+                                    style: GoogleFonts.inter(
+                                      color: p.greenFg,
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w700,
+                                      fontFeatures: const [FontFeature.tabularFigures()],
+                                    ),
+                                  ),
+                                  Text(
+                                    'roles active',
+                                    style: GoogleFonts.inter(color: p.textSecondary, fontSize: 10.5),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            child: auditLogsAsync.when(
+                              data: (logs) => Column(
+                                children: [
+                                  Text(
+                                    '${logs.length}',
+                                    style: GoogleFonts.inter(
+                                      color: p.textPrimary,
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w700,
+                                      fontFeatures: const [FontFeature.tabularFigures()],
+                                    ),
+                                  ),
+                                  Text(
+                                    'audit events',
+                                    style: GoogleFonts.inter(color: p.textSecondary, fontSize: 10.5),
+                                  ),
+                                ],
+                              ),
+                              loading: () => const SizedBox(height: 28),
+                              error: (_, __) => const SizedBox(height: 28),
                             ),
                           ),
                         ],
-                      );
-                    },
-                    loading: () => const Center(
-                      child: CircularProgressIndicator(),
-                    ),
-                    error: (e, _) => Center(
-                      child: Text(
-                        'Error loading stats: $e',
-                        style: const TextStyle(color: Colors.redAccent),
                       ),
-                    ),
-                  ),
+                    );
+                  },
+                  loading: () => const LoadingView(),
+                  error: (e, _) => Text('Error loading stats: $e',
+                      style: GoogleFonts.inter(color: p.redFg)),
                 ),
               ),
+            ),
 
-              // Second Row of Overview Stats (Archives & Audits)
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 20.0, vertical: 4.0),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: archivesAsync.when(
-                          data: (archives) => _buildGlassStatCard(
-                            context,
-                            title: 'Fest Database Years',
-                            value: '${archives.length} / 4',
-                            icon: Icons.storage_rounded,
-                            accentColor: const Color(0xFFF59E0B),
-                          ),
-                          loading: () =>
-                              const Center(child: CircularProgressIndicator()),
-                          error: (e, _) => const SizedBox(),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: auditLogsAsync.when(
-                          data: (logs) => _buildGlassStatCard(
-                            context,
-                            title: 'Total Audits',
-                            value: logs.length.toString(),
-                            icon: Icons.history_edu_rounded,
-                            accentColor: const Color(0xFFEC4899),
-                          ),
-                          loading: () =>
-                              const Center(child: CircularProgressIndicator()),
-                          error: (e, _) => const SizedBox(),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-              // Authentication Control (Super Admin)
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.only(
-                      left: 20, right: 20, top: 8, bottom: 12),
-                  child: _AuthControlSummaryCard(
-                    onManage: () => context.push('/admin/auth-control'),
-                  ),
-                ),
-              ),
-
-              // Quick Actions Header
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.only(
-                      left: 20, right: 20, top: 24, bottom: 12),
-                  child: Text(
-                    'Administrative Controls',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: const Color(0xFFF3ECE2),
+            // Fest years quick pill
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: archivesAsync.when(
+                  data: (archives) => ClayCard(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text('Fest Database Years',
+                            style: GoogleFonts.inter(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                                color: p.textSecondary)),
+                        StatusChip(label: '${archives.length} / 4 Years', color: p.amberFg),
+                      ],
                     ),
                   ),
+                  loading: () => const SizedBox.shrink(),
+                  error: (_, __) => const SizedBox.shrink(),
                 ),
               ),
+            ),
 
-              // Quick Actions Grid
-              SliverPadding(
-                padding: EdgeInsets.symmetric(horizontal: r.w(20)),
-                sliver: SliverGrid.count(
-                  crossAxisCount: r.isSmall ? 1 : 2,
-                  mainAxisSpacing: r.h(16),
-                  crossAxisSpacing: r.w(16),
-                  childAspectRatio: r.isSmall ? 2.0 : 1.15,
+            // Authentication Control (Super Admin)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                child: _AuthControlSummaryCard(
+                  onManage: () => context.push('/admin/auth-control'),
+                ),
+              ),
+            ),
+
+            // Quick Actions Header
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+                child: Text(
+                  'Administrative Controls',
+                  style: GoogleFonts.inter(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.3,
+                    color: p.textPrimary,
+                  ),
+                ),
+              ),
+            ),
+
+            // Quick Actions Grid
+            SliverPadding(
+              padding: EdgeInsets.symmetric(horizontal: r.w(16)),
+              sliver: SliverGrid.count(
+                crossAxisCount: r.isSmall ? 1 : 2,
+                mainAxisSpacing: r.h(10),
+                crossAxisSpacing: r.w(10),
+                childAspectRatio: r.isSmall ? 2.1 : 1.32,
+                children: [
+                  _buildQuickActionCard(
+                    context,
+                    title: 'Auth Control',
+                    subtitle: 'Open or close sign-in & registration',
+                    icon: Icons.lock_clock_rounded,
+                    color: p.blueFg,
+                    route: '/admin/auth-control',
+                  ),
+                  _buildQuickActionCard(
+                    context,
+                    title: 'Member Visibility',
+                    subtitle: 'Control what members see on dashboard',
+                    icon: Icons.visibility_rounded,
+                    color: const Color(0xFF6366F1),
+                    route: '/admin/visibility',
+                  ),
+                  _buildQuickActionCard(
+                    context,
+                    title: 'Pending Profiles',
+                    subtitle: 'Review new member profile requests',
+                    icon: Icons.person_add_alt_1_rounded,
+                    color: p.amberFg,
+                    route: '/admin/pending',
+                  ),
+                  _buildQuickActionCard(
+                    context,
+                    title: 'Members & Roles',
+                    subtitle: '18 UserRole tiers & active status',
+                    icon: Icons.group_add_rounded,
+                    color: p.textPrimary,
+                    route: '/admin/members',
+                  ),
+                  _buildQuickActionCard(
+                    context,
+                    title: 'Points Mgmt',
+                    subtitle: 'Award or deduct club points',
+                    icon: Icons.workspace_premium_rounded,
+                    color: p.amberFg,
+                    route: '/admin/points',
+                  ),
+                  _buildQuickActionCard(
+                    context,
+                    title: 'Yearly Database',
+                    subtitle: 'Tenure rollover & archive',
+                    icon: Icons.cloud_done_rounded,
+                    color: p.iosBlue,
+                    route: '/admin/yearly',
+                  ),
+                  _buildQuickActionCard(
+                    context,
+                    title: 'Historical Import',
+                    subtitle: 'CSV / XLSX batch tool',
+                    icon: Icons.upload_file_rounded,
+                    color: p.greenFg,
+                    route: '/admin/import',
+                  ),
+                  _buildQuickActionCard(
+                    context,
+                    title: 'Rulebook Mgmt',
+                    subtitle: 'Upload and publish PDF rulebook',
+                    icon: Icons.picture_as_pdf_rounded,
+                    color: p.greenFg,
+                    route: '/admin/rulebook',
+                  ),
+                ],
+              ),
+            ),
+
+            // Audit Logs & Activity Feed Section
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 24, 16, 10),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    _buildQuickActionCard(
-                      context,
-                      title: 'Authentication',
-                      subtitle: 'Open or close sign-in & registration',
-                      icon: Icons.lock_clock_rounded,
-                      color: const Color(0xFF3B82F6),
-                      route: '/admin/auth-control',
+                    Text(
+                      'Governance Audit Log',
+                      style: GoogleFonts.inter(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.3,
+                        color: p.textPrimary,
+                      ),
                     ),
-                    _buildQuickActionCard(
-                      context,
-                      title: 'Pending Approvals',
-                      subtitle: 'Review new member profile requests',
-                      icon: Icons.person_add_alt_1_rounded,
-                      color: const Color(0xFFF59E0B),
-                      route: '/admin/pending',
-                    ),
-                    _buildQuickActionCard(
-                      context,
-                      title: 'Member Management',
-                      subtitle: 'Add, edit, & suspend club members',
-                      icon: Icons.group_add_rounded,
-                      color: const Color(0xFFFF6A2C),
-                      route: '/admin/members',
-                    ),
-                    _buildQuickActionCard(
-                      context,
-                      title: 'Sarvottam Points',
-                      subtitle: 'Manage points & leaderboards',
-                      icon: Icons.workspace_premium_rounded,
-                      color: const Color(0xFFFFB14D),
-                      route: '/admin/points',
-                    ),
-                    _buildQuickActionCard(
-                      context,
-                      title: 'Year Database',
-                      subtitle: 'Rotate & archive fest data (Max 4)',
-                      icon: Icons.cloud_done_rounded,
-                      color: const Color(0xFFEC4899),
-                      route: '/admin/yearly',
-                    ),
-                    _buildQuickActionCard(
-                      context,
-                      title: 'Historical Import',
-                      subtitle: 'Import CSV archives into systems',
-                      icon: Icons.upload_file_rounded,
-                      color: const Color(0xFF6FAE8F),
-                      route: '/admin/import',
-                    ),
-                    _buildQuickActionCard(
-                      context,
-                      title: 'Fest Rulebook',
-                      subtitle: 'Upload and manage PDF rulebook',
-                      icon: Icons.picture_as_pdf_rounded,
-                      color: const Color(0xFF10B981),
-                      route: '/admin/rulebook',
+                    TextButton(
+                      onPressed: () => context.push('/admin/audit'),
+                      child: Text(
+                        'View All →',
+                        style: GoogleFonts.inter(
+                          color: p.iosBlue,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                     ),
                   ],
                 ),
               ),
+            ),
 
-              // Audit Logs & Activity Feed Section
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.only(
-                      left: 20, right: 20, top: 32, bottom: 12),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Governance Audit Log',
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: const Color(0xFFF3ECE2),
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: () => context.push('/admin/audit'),
-                        child: Text(
-                          'View All',
-                          style: GoogleFonts.plusJakartaSans(
-                            color: const Color(0xFFFF6A2C),
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-              // Feed list
-              SliverPadding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
-                sliver: auditLogsAsync.when(
-                  data: (logs) {
-                    if (logs.isEmpty) {
-                      return const SliverToBoxAdapter(
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 4.0),
+              sliver: auditLogsAsync.when(
+                data: (logs) {
+                  if (logs.isEmpty) {
+                    return SliverToBoxAdapter(
+                      child: ClayCard(
+                        padding: const EdgeInsets.all(24),
                         child: Center(
-                          child: Padding(
-                            padding: EdgeInsets.all(24.0),
-                            child: Text(
-                              'No audit logs available',
-                              style: TextStyle(color: Colors.grey),
-                            ),
+                          child: Text(
+                            'No audit logs available',
+                            style: GoogleFonts.inter(color: p.textSecondary),
                           ),
                         ),
-                      );
-                    }
-
-                    // Display only the first 5 logs
-                    final recentLogs = logs.take(5).toList();
-                    return SliverList(
-                      delegate: SliverChildBuilderDelegate(
-                        (context, index) {
-                          final log = recentLogs[index];
-                          return _buildAuditListItem(log);
-                        },
-                        childCount: recentLogs.length,
                       ),
                     );
-                  },
-                  loading: () => const SliverToBoxAdapter(
-                    child: Center(child: CircularProgressIndicator()),
-                  ),
-                  error: (e, _) => SliverToBoxAdapter(
-                    child: Center(
-                      child: Text(
-                        'Failed to load audit logs: $e',
-                        style: const TextStyle(color: Colors.grey),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const SliverToBoxAdapter(child: SizedBox(height: 130)),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+                  }
 
-  Widget _buildGlassStatCard(
-    BuildContext context, {
-    required String title,
-    required String value,
-    required IconData icon,
-    required Color accentColor,
-  }) {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: const Color(0xFF1D1A18),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-          color: const Color(0xFF262220),
-          width: 1.2,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: accentColor.withValues(alpha: 0.05),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                title,
-                style: GoogleFonts.plusJakartaSans(
-                  color: const Color(0xFF8C857C),
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
+                  final recentLogs = logs.take(5).toList();
+                  return SliverList(
+                    delegate: SliverChildBuilderDelegate(
+                      (context, index) => _buildAuditListItem(context, recentLogs[index]),
+                      childCount: recentLogs.length,
+                    ),
+                  );
+                },
+                loading: () => const SliverToBoxAdapter(child: LoadingView()),
+                error: (e, _) => SliverToBoxAdapter(
+                  child: Center(
+                    child: Text('Failed to load audit logs: $e',
+                        style: GoogleFonts.inter(color: p.redFg)),
+                  ),
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: accentColor.withValues(alpha: 0.15),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  icon,
-                  color: accentColor,
-                  size: 20,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Text(
-            value,
-            style: GoogleFonts.plusJakartaSans(
-              color: const Color(0xFFF3ECE2),
-              fontSize: 24,
-              fontWeight: FontWeight.w800,
             ),
-          ),
-        ],
+            SliverToBoxAdapter(child: SizedBox(height: r.listBottomPadding)),
+          ],
+        ),
       ),
     );
   }
@@ -414,125 +340,86 @@ class AdminDashboardScreen extends ConsumerWidget {
     required Color color,
     required String route,
   }) {
+    final p = context.palette;
     final r = context.r;
-    return Container(
-      decoration: BoxDecoration(
-        color: const Color(0xFF1D1A18),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-          color: const Color(0xFF262220),
-          width: 1.2,
-        ),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: () => context.push(route),
-          borderRadius: BorderRadius.circular(24),
-          child: Padding(
-            padding: EdgeInsets.all(r.w(18)),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: color.withValues(alpha: 0.3),
-                      width: 1,
-                    ),
-                  ),
-                  child: Icon(
-                    icon,
-                    color: color,
-                    size: 26,
-                  ),
+    return ClayCard(
+      onTap: () => context.push(route),
+      padding: EdgeInsets.all(r.w(14)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Icon(icon, color: color, size: r.icon(20)),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: GoogleFonts.inter(
+                  color: p.textPrimary,
+                  fontSize: r.sp(13),
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.2,
                 ),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: GoogleFonts.plusJakartaSans(
-                        color: const Color(0xFFF3ECE2),
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      subtitle,
-                      style: GoogleFonts.plusJakartaSans(
-                        color: const Color(0xFF8C857C),
-                        fontSize: 11,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 2),
+              Text(
+                subtitle,
+                style: GoogleFonts.inter(
+                  color: p.textSecondary,
+                  fontSize: r.sp(11),
                 ),
-              ],
-            ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
           ),
-        ),
+        ],
       ),
     );
   }
 
-  Widget _buildAuditListItem(AuditExtended log) {
+  Widget _buildAuditListItem(BuildContext context, AuditExtended log) {
+    final p = context.palette;
     final dateStr = DateFormat('MMM d, h:mm a').format(log.createdAt);
 
-    // Choose icon based on action
     IconData actionIcon;
     Color iconColor;
     switch (log.action.toUpperCase()) {
       case 'CREATE':
         actionIcon = Icons.add_circle_outline_rounded;
-        iconColor = const Color(0xFF10B981);
+        iconColor = p.greenFg;
         break;
       case 'UPDATE':
         actionIcon = Icons.edit_note_rounded;
-        iconColor = const Color(0xFF3B82F6);
+        iconColor = p.blueFg;
         break;
       case 'DELETE':
         actionIcon = Icons.remove_circle_outline_rounded;
-        iconColor = const Color(0xFFEF4444);
+        iconColor = p.redFg;
         break;
       default:
         actionIcon = Icons.history_rounded;
-        iconColor = Colors.grey;
+        iconColor = p.textSecondary;
     }
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: const Color(0xFF1D1A18),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: const Color(0xFF262220),
-          width: 1.2,
-        ),
-      ),
+    return ClayCard(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(14),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: iconColor.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(12),
+              color: iconColor.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(11),
             ),
-            child: Icon(
-              actionIcon,
-              color: iconColor,
-              size: 20,
-            ),
+            child: Icon(actionIcon, color: iconColor, size: 18),
           ),
-          const SizedBox(width: 16),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -542,37 +429,37 @@ class AdminDashboardScreen extends ConsumerWidget {
                   children: [
                     Text(
                       '${log.action} ${log.entityType.toUpperCase()}',
-                      style: GoogleFonts.plusJakartaSans(
-                        color: const Color(0xFFF3ECE2),
-                        fontSize: 13,
-                        fontWeight: FontWeight.bold,
+                      style: GoogleFonts.inter(
+                        color: p.textPrimary,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                     Text(
                       dateStr,
-                      style: GoogleFonts.plusJakartaSans(
-                        color: const Color(0xFF8C857C),
-                        fontSize: 11,
+                      style: GoogleFonts.inter(
+                        color: p.textMuted,
+                        fontSize: 10.5,
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 4),
                 Text(
                   _getAuditSummary(log),
-                  style: GoogleFonts.plusJakartaSans(
-                    color: const Color(0xFF8C857C),
-                    fontSize: 12,
+                  style: GoogleFonts.inter(
+                    color: p.textSecondary,
+                    fontSize: 11.5,
                   ),
                 ),
                 if (log.userEmail != null) ...[
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 3),
                   Text(
-                    'By: ${log.userEmail}',
-                    style: GoogleFonts.plusJakartaSans(
-                      color: const Color(0xFFFF6A2C).withValues(alpha: 0.8),
-                      fontSize: 10,
-                      fontWeight: FontWeight.w500,
+                    'By ${log.userEmail}',
+                    style: GoogleFonts.inter(
+                      color: p.iosBlue,
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ],
@@ -607,111 +494,62 @@ class _AuthControlSummaryCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final p = context.palette;
     final settingsAsync = ref.watch(authSettingsProvider);
 
     return settingsAsync.when(
-      loading: () => const SizedBox(
-        height: 88,
-        child: Center(child: CircularProgressIndicator()),
-      ),
+      loading: () => const SizedBox(height: 72, child: LoadingView()),
       error: (_, __) => const SizedBox.shrink(),
       data: (settings) {
-        final signInOpen = settings.signInEnabled;
-        final registrationOpen = settings.registrationEnabled;
-
-        return Container(
-          decoration: BoxDecoration(
-            color: const Color(0xFF1D1A18),
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: const Color(0xFF262220)),
-          ),
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: onManage,
-              borderRadius: BorderRadius.circular(24),
-              child: Padding(
-                padding: const EdgeInsets.all(18),
-                child: Row(
+        return ClayCard(
+          onTap: onManage,
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: p.blueBg,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(Icons.lock_clock_rounded, color: p.blueFg, size: 22),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF3B82F6).withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: const Icon(
-                        Icons.lock_clock_rounded,
-                        color: Color(0xFF3B82F6),
-                        size: 26,
+                    Text(
+                      'Authentication Control',
+                      style: GoogleFonts.inter(
+                        color: p.textPrimary,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Authentication Control',
-                            style: GoogleFonts.plusJakartaSans(
-                              color: const Color(0xFFF3ECE2),
-                              fontSize: 15,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Row(
-                            children: [
-                              _StatusChip(
-                                label: 'Sign In',
-                                isOpen: signInOpen,
-                              ),
-                              const SizedBox(width: 8),
-                              _StatusChip(
-                                label: 'Registration',
-                                isOpen: registrationOpen,
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        StatusChip(
+                          label: 'Sign In: ${settings.signInEnabled ? 'Open' : 'Closed'}',
+                          color: settings.signInEnabled ? p.greenFg : p.redFg,
+                        ),
+                        StatusChip(
+                          label: 'Reg: ${settings.registrationEnabled ? 'Open' : 'Closed'}',
+                          color: settings.registrationEnabled ? p.greenFg : p.redFg,
+                        ),
+                      ],
                     ),
-                    const Icon(Icons.chevron_right, color: Color(0xFF8C857C)),
                   ],
                 ),
               ),
-            ),
+              Icon(Icons.chevron_right_rounded, color: p.textMuted),
+            ],
           ),
         );
       },
-    );
-  }
-}
-
-class _StatusChip extends StatelessWidget {
-  final String label;
-  final bool isOpen;
-
-  const _StatusChip({required this.label, required this.isOpen});
-
-  @override
-  Widget build(BuildContext context) {
-    final color = isOpen ? const Color(0xFF10B981) : const Color(0xFFEF4444);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: color.withValues(alpha: 0.35)),
-      ),
-      child: Text(
-        '$label: ${isOpen ? 'Open' : 'Closed'}',
-        style: GoogleFonts.plusJakartaSans(
-          color: color,
-          fontSize: 10,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
     );
   }
 }

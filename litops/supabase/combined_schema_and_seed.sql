@@ -1369,7 +1369,7 @@ CREATE POLICY "Super admin can manage member assignments" ON member_assignments 
 
 -- Yearly Archives
 CREATE POLICY "Authenticated users can view archives" ON yearly_archives FOR SELECT TO authenticated USING (true);
-CREATE POLICY "Super admin can manage archives" ON yearly_archives FOR ALL TO authenticated USING (is_super_admin());
+CREATE POLICY "Super admin can manage archives" ON yearly_archives FOR ALL TO authenticated USING (is_admin()) WITH CHECK (is_admin());
 
 -- Yearly Imports
 CREATE POLICY "Admin can view imports" ON yearly_imports FOR SELECT TO authenticated USING (is_admin());

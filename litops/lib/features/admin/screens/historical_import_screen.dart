@@ -13,7 +13,10 @@ import '../../students/providers/student_providers.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../core/models/models.dart';
 import '../../../core/supabase/supabase_config.dart';
+import '../../../core/widgets/top_notification.dart';
 import '../../../core/supabase/supabase_tables.dart';
+import '../../../core/theme/theme.dart';
+import '../../../core/widgets/common_widgets.dart';
 
 class HistoricalImportScreen extends ConsumerStatefulWidget {
   const HistoricalImportScreen({super.key});
@@ -36,7 +39,6 @@ class _HistoricalImportScreenState extends ConsumerState<HistoricalImportScreen>
   ImportValidationResult? _validationResult;
   String? _validationError;
   
-  String? _activeBatchId;
   int _processedCount = 0;
   int _insertedCount = 0;
   int _updatedCount = 0;
@@ -99,9 +101,7 @@ class _HistoricalImportScreenState extends ConsumerState<HistoricalImportScreen>
       _runValidation();
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error loading file: $e'), backgroundColor: Colors.red),
-        );
+        AppToast.error(context, 'Error loading file: $e');
       }
     }
   }
@@ -144,9 +144,7 @@ class _HistoricalImportScreenState extends ConsumerState<HistoricalImportScreen>
     
     final acadYear = _yearCtrl.text.trim();
     if (acadYear.isEmpty || !RegExp(r'^\d{4}-\d{2}$').hasMatch(acadYear)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter a valid Academic Year format (e.g. 2026-27).'), backgroundColor: Colors.orange),
-      );
+      AppToast.warning(context, 'Please enter a valid Academic Year format (e.g. 2026-27).');
       return;
     }
 
@@ -174,10 +172,6 @@ class _HistoricalImportScreenState extends ConsumerState<HistoricalImportScreen>
         uploadedBy: userId,
       );
 
-      setState(() {
-        _activeBatchId = batchId;
-      });
-
       // 2. Execute chunked batch import
       await _importService.executeImportJob(
         batchId: batchId,
@@ -198,21 +192,16 @@ class _HistoricalImportScreenState extends ConsumerState<HistoricalImportScreen>
       );
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Import job completed successfully!'), backgroundColor: Colors.green),
-        );
+        AppToast.success(context, 'Import job completed successfully!');
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Import execution failed: $e'), backgroundColor: Colors.red),
-        );
+        AppToast.error(context, 'Import execution failed: $e');
       }
     } finally {
       if (mounted) {
         setState(() {
           _isImporting = false;
-          _activeBatchId = null;
         });
       }
       ref.read(isImportingActiveProvider.notifier).state = false;
@@ -224,17 +213,25 @@ class _HistoricalImportScreenState extends ConsumerState<HistoricalImportScreen>
 
   // Safely delete past import history (and its loaded student records if unused)
   Future<void> _deleteImportBatch(ImportBatch batch) async {
+    final p = context.palette;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1D1A18),
-        title: Text('Delete Import Batch', style: GoogleFonts.fredoka(color: Colors.redAccent)),
-        content: Text('Are you sure you want to delete the import "${batch.fileName}"?\n\nThis will remove all students associated with this batch from the database.'),
+        backgroundColor: p.card,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: p.borderStrong)),
+        title: Text('Delete Import Batch', style: GoogleFonts.inter(color: p.redFg, fontWeight: FontWeight.w700)),
+        content: Text(
+          'Are you sure you want to delete the import "${batch.fileName}"?\n\nThis will remove all students associated with this batch from the database.',
+          style: GoogleFonts.inter(color: p.textSecondary),
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel', style: TextStyle(color: Colors.grey))),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text('Cancel', style: GoogleFonts.inter(color: p.textMuted)),
+          ),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
+            style: ElevatedButton.styleFrom(backgroundColor: p.redFg, foregroundColor: Colors.white),
             child: const Text('Delete'),
           ),
         ],
@@ -266,9 +263,13 @@ class _HistoricalImportScreenState extends ConsumerState<HistoricalImportScreen>
             showDialog(
               context: context,
               builder: (ctx) => AlertDialog(
-                backgroundColor: const Color(0xFF1D1A18),
-                title: const Text('Deletion Blocked', style: TextStyle(color: Colors.orange)),
-                content: Text('Cannot safely delete this batch. $activeRegistrations students in this import are already registered for events. Deleting them would corrupt active registrations.'),
+                backgroundColor: p.card,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: p.borderStrong)),
+                title: Text('Deletion Blocked', style: GoogleFonts.inter(color: p.amberFg, fontWeight: FontWeight.w700)),
+                content: Text(
+                  'Cannot safely delete this batch. $activeRegistrations students in this import are already registered for events. Deleting them would corrupt active registrations.',
+                  style: GoogleFonts.inter(color: p.textSecondary),
+                ),
                 actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))],
               ),
             );
@@ -284,17 +285,13 @@ class _HistoricalImportScreenState extends ConsumerState<HistoricalImportScreen>
       await SupabaseConfig.client.from('import_batches').delete().eq('id', batch.id);
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Import batch and its student records deleted successfully.'), backgroundColor: Colors.green),
-        );
+        AppToast.success(context, 'Import batch and its student records deleted successfully.');
       }
       ref.invalidate(importBatchesListProvider);
       ref.invalidate(studentMasterListProvider);
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to delete batch: $e'), backgroundColor: Colors.red),
-        );
+        AppToast.error(context, 'Failed to delete batch: $e');
       }
     }
   }
@@ -322,7 +319,7 @@ class _HistoricalImportScreenState extends ConsumerState<HistoricalImportScreen>
       );
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Export error: $e')));
+        AppToast.error(context, 'Export error: $e');
       }
     }
   }
@@ -332,19 +329,15 @@ class _HistoricalImportScreenState extends ConsumerState<HistoricalImportScreen>
     final historyAsync = ref.watch(importBatchesListProvider);
     final userProfile = ref.watch(currentProfileProvider);
     final r = Responsive(context);
+    final p = context.palette;
 
     final bool isSuperAdmin = userProfile?.role.isSuperAdmin ?? false;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0A0A),
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        title: Text(
-          'Student Database Import',
-          style: GoogleFonts.fredoka(color: const Color(0xFFF3ECE2), fontWeight: FontWeight.bold, fontSize: r.sp(20)),
-        ),
+      backgroundColor: p.canvas,
+      appBar: LitLifeAppBar(
+        title: 'Student Database Import',
+        showBack: true,
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -375,24 +368,21 @@ class _HistoricalImportScreenState extends ConsumerState<HistoricalImportScreen>
   Widget _buildUploadPanel(Responsive r, bool isSuperAdmin) {
     final recordCount = _validationResult?.validRecords.length ?? 0;
     final errorCount = _validationResult?.errors.length ?? 0;
+    final p = context.palette;
 
-    return Container(
+    return ClayCard(
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: const Color(0xFF1D1A18),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFF262220), width: 1.2),
-      ),
+      borderRadius: 22,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Row 1: File picker Area
           Text(
             'Select CSV Student Database',
-            style: GoogleFonts.plusJakartaSans(color: const Color(0xFFF3ECE2), fontWeight: FontWeight.bold, fontSize: r.sp(14)),
+            style: GoogleFonts.inter(color: p.textPrimary, fontWeight: FontWeight.w700, fontSize: r.sp(14)),
           ),
           const SizedBox(height: 12),
-          
+
           Material(
             color: Colors.transparent,
             child: InkWell(
@@ -402,28 +392,28 @@ class _HistoricalImportScreenState extends ConsumerState<HistoricalImportScreen>
               width: double.infinity,
               padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 16),
               decoration: BoxDecoration(
-                color: const Color(0xFF131110),
+                color: p.subtle,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFF262220), style: BorderStyle.solid),
+                border: Border.all(color: p.borderStrong, style: BorderStyle.solid),
               ),
               child: Column(
                 children: [
                   Icon(
-                    _loadedFileName != null ? Icons.insert_drive_file : Icons.cloud_upload_outlined, 
-                    color: Theme.of(context).primaryColor, 
+                    _loadedFileName != null ? Icons.insert_drive_file_rounded : Icons.cloud_upload_outlined,
+                    color: p.iosBlue,
                     size: 36,
                   ),
                   const SizedBox(height: 12),
                   Text(
                     _loadedFileName ?? 'Drag & Drop CSV / Excel or Browse Files',
-                    style: GoogleFonts.plusJakartaSans(color: const Color(0xFF8C857C), fontSize: 13, fontWeight: FontWeight.w600),
+                    style: GoogleFonts.inter(color: p.textSecondary, fontSize: 13, fontWeight: FontWeight.w600),
                     textAlign: TextAlign.center,
                   ),
                   if (_loadedFileName != null) ...[
                     const SizedBox(height: 6),
                     Text(
                       'Type: ${_loadedFileType?.toUpperCase()}',
-                      style: GoogleFonts.plusJakartaSans(color: const Color(0xFFFFB14D), fontSize: 11, fontWeight: FontWeight.bold),
+                      style: GoogleFonts.inter(color: p.amberFg, fontSize: 11, fontWeight: FontWeight.w700),
                     ),
                   ],
                 ],
@@ -443,17 +433,12 @@ class _HistoricalImportScreenState extends ConsumerState<HistoricalImportScreen>
                     children: [
                       Text(
                         'Target Academic Year',
-                        style: GoogleFonts.plusJakartaSans(color: const Color(0xFF8C857C), fontSize: 11, fontWeight: FontWeight.bold),
+                        style: GoogleFonts.inter(color: p.textMuted, fontSize: 11, fontWeight: FontWeight.w700),
                       ),
                       const SizedBox(height: 6),
-                      TextField(
+                      ClayTextField(
                         controller: _yearCtrl,
-                        style: const TextStyle(color: Color(0xFFF3ECE2), fontSize: 13),
-                        decoration: const InputDecoration(
-                          hintText: 'e.g. 2026-27',
-                          contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                          border: OutlineInputBorder(),
-                        ),
+                        hintText: 'e.g. 2026-27',
                       ),
                     ],
                   ),
@@ -465,7 +450,7 @@ class _HistoricalImportScreenState extends ConsumerState<HistoricalImportScreen>
             // Duplicate Policy Selector
             Text(
               'On Duplicate USN Detection',
-              style: GoogleFonts.plusJakartaSans(color: const Color(0xFF8C857C), fontSize: 11, fontWeight: FontWeight.bold),
+              style: GoogleFonts.inter(color: p.textMuted, fontSize: 11, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 6),
             Row(
@@ -473,7 +458,7 @@ class _HistoricalImportScreenState extends ConsumerState<HistoricalImportScreen>
                 Radio<String>(
                   value: 'skip',
                   groupValue: _duplicateMode,
-                  activeColor: Theme.of(context).primaryColor,
+                  activeColor: p.iosBlue,
                   onChanged: (val) {
                     if (val != null) setState(() => _duplicateMode = val);
                   },
@@ -483,14 +468,14 @@ class _HistoricalImportScreenState extends ConsumerState<HistoricalImportScreen>
                     onTap: () => setState(() => _duplicateMode = 'skip'),
                     child: Text(
                       'Skip (Keep original student record)',
-                      style: GoogleFonts.plusJakartaSans(color: const Color(0xFFF3ECE2), fontSize: 12),
+                      style: GoogleFonts.inter(color: p.textPrimary, fontSize: 12),
                     ),
                   ),
                 ),
                 Radio<String>(
                   value: 'replace',
                   groupValue: _duplicateMode,
-                  activeColor: Theme.of(context).primaryColor,
+                  activeColor: p.iosBlue,
                   onChanged: (val) {
                     if (val != null) setState(() => _duplicateMode = val);
                   },
@@ -500,7 +485,7 @@ class _HistoricalImportScreenState extends ConsumerState<HistoricalImportScreen>
                     onTap: () => setState(() => _duplicateMode = 'replace'),
                     child: Text(
                       'Replace (Overwrite database entry)',
-                      style: GoogleFonts.plusJakartaSans(color: const Color(0xFFF3ECE2), fontSize: 12),
+                      style: GoogleFonts.inter(color: p.textPrimary, fontSize: 12),
                     ),
                   ),
                 ),
@@ -510,30 +495,29 @@ class _HistoricalImportScreenState extends ConsumerState<HistoricalImportScreen>
 
             // Validate Button / Panel
             if (_validationResult == null && !_isValidating && _validationError == null)
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  onPressed: isSuperAdmin ? _runValidation : null,
-                  style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    backgroundColor: Theme.of(context).primaryColor,
-                    foregroundColor: const Color(0xFF1A0D05),
-                  ),
-                  icon: const Icon(Icons.analytics_outlined, size: 18),
-                  label: const Text('Validate CSV', style: TextStyle(fontWeight: FontWeight.bold)),
+              ClayButton(
+                height: 46,
+                onPressed: isSuperAdmin ? _runValidation : null,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(Icons.analytics_outlined, size: 18, color: Colors.white),
+                    const SizedBox(width: 8),
+                    Text('Validate CSV', style: GoogleFonts.inter(fontWeight: FontWeight.w700, color: Colors.white)),
+                  ],
                 ),
               ),
 
             if (_isValidating)
-              const Center(
+              Center(
                 child: Padding(
-                  padding: EdgeInsets.all(8.0),
+                  padding: const EdgeInsets.all(8.0),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
-                      SizedBox(width: 12),
-                      Text('Reading and validating file rows...', style: TextStyle(color: Color(0xFF8C857C))),
+                      const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+                      const SizedBox(width: 12),
+                      Text('Reading and validating file rows...', style: GoogleFonts.inter(color: p.textMuted)),
                     ],
                   ),
                 ),
@@ -542,7 +526,7 @@ class _HistoricalImportScreenState extends ConsumerState<HistoricalImportScreen>
             if (_validationError != null) ...[
               Text(
                 'Validation Error: ${_validationError!}',
-                style: const TextStyle(color: Colors.redAccent, fontSize: 13),
+                style: GoogleFonts.inter(color: p.redFg, fontSize: 13),
               ),
               const SizedBox(height: 12),
               ElevatedButton(
@@ -556,11 +540,11 @@ class _HistoricalImportScreenState extends ConsumerState<HistoricalImportScreen>
 
             // Display Validation Summary Report
             if (_validationResult != null) ...[
-              const Divider(color: Color(0xFF262220)),
+              Divider(color: p.borderSoft),
               const SizedBox(height: 12),
               Text(
                 'Validation Summary Report:',
-                style: GoogleFonts.plusJakartaSans(color: const Color(0xFFF3ECE2), fontWeight: FontWeight.bold, fontSize: 13),
+                style: GoogleFonts.inter(color: p.textPrimary, fontWeight: FontWeight.w700, fontSize: 13),
               ),
               const SizedBox(height: 12),
               Row(
@@ -573,60 +557,62 @@ class _HistoricalImportScreenState extends ConsumerState<HistoricalImportScreen>
                 ],
               ),
               const SizedBox(height: 16),
-              
+
               if (errorCount > 0) ...[
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   decoration: BoxDecoration(
-                    color: Colors.redAccent.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.redAccent.withValues(alpha: 0.3)),
+                    color: p.redBg,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: p.redFg.withValues(alpha: 0.35)),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
                         children: [
-                          const Icon(Icons.error_outline, color: Colors.redAccent, size: 18),
+                          Icon(Icons.error_outline_rounded, color: p.redFg, size: 18),
                           const SizedBox(width: 8),
                           Text(
                             'Found $errorCount Validation Errors',
-                            style: GoogleFonts.plusJakartaSans(color: Colors.redAccent, fontWeight: FontWeight.bold, fontSize: 12),
+                            style: GoogleFonts.inter(color: p.redFg, fontWeight: FontWeight.w700, fontSize: 12.5),
                           ),
                         ],
                       ),
                       const SizedBox(height: 8),
-                      const Text(
+                      Text(
                         'Do not partially import files with errors. Correct the issues in the CSV sheet first.',
-                        style: TextStyle(color: Color(0xFF8C857C), fontSize: 11),
+                        style: GoogleFonts.inter(color: p.textSecondary, fontSize: 11.5),
                       ),
                       const SizedBox(height: 12),
                       OutlinedButton.icon(
                         onPressed: () => _exportErrorLog(_validationResult!),
-                        style: OutlinedButton.styleFrom(side: const BorderSide(color: Colors.redAccent)),
-                        icon: const Icon(Icons.download, size: 14, color: Colors.redAccent),
-                        label: const Text('Download Errors Report', style: TextStyle(color: Colors.redAccent, fontSize: 11)),
+                        style: OutlinedButton.styleFrom(side: BorderSide(color: p.redFg)),
+                        icon: Icon(Icons.download_rounded, size: 14, color: p.redFg),
+                        label: Text('Download Errors Report', style: GoogleFonts.inter(color: p.redFg, fontSize: 11.5, fontWeight: FontWeight.w600)),
                       ),
                     ],
                   ),
                 ),
               ] else ...[
-                const Card(
-                  color: Color(0xFF131110),
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-                    child: Row(
-                      children: [
-                        Icon(Icons.check_circle_outline, color: Colors.green, size: 20),
-                        SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            'All rows validated successfully. Ready for import.',
-                            style: TextStyle(color: Colors.green, fontSize: 12, fontWeight: FontWeight.bold),
-                          ),
+                Container(
+                  padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+                  decoration: BoxDecoration(
+                    color: p.greenBg,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: p.greenFg.withValues(alpha: 0.35)),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.check_circle_outline_rounded, color: p.greenFg, size: 20),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          'All rows validated successfully. Ready for import.',
+                          style: GoogleFonts.inter(color: p.greenFg, fontSize: 12, fontWeight: FontWeight.w700),
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -641,8 +627,8 @@ class _HistoricalImportScreenState extends ConsumerState<HistoricalImportScreen>
                             _loadedFileName = null;
                           });
                         },
-                        style: OutlinedButton.styleFrom(side: const BorderSide(color: Color(0xFF262220))),
-                        child: const Text('Cancel', style: TextStyle(color: Color(0xFF8C857C))),
+                        style: OutlinedButton.styleFrom(side: BorderSide(color: p.borderStrong)),
+                        child: Text('Cancel', style: GoogleFonts.inter(color: p.textSecondary)),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -650,10 +636,10 @@ class _HistoricalImportScreenState extends ConsumerState<HistoricalImportScreen>
                       child: ElevatedButton(
                         onPressed: isSuperAdmin ? _startImport : null,
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.green,
+                          backgroundColor: p.greenFg,
                           foregroundColor: Colors.white,
                         ),
-                        child: const Text('Import Database', style: TextStyle(fontWeight: FontWeight.bold)),
+                        child: Text('Import Database', style: GoogleFonts.inter(fontWeight: FontWeight.w700)),
                       ),
                     ),
                   ],
@@ -667,31 +653,28 @@ class _HistoricalImportScreenState extends ConsumerState<HistoricalImportScreen>
   }
 
   Widget _buildProgressPanel(Responsive r) {
-    return Container(
+    final p = context.palette;
+    return ClayCard(
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: const Color(0xFF1D1A18),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFF262220), width: 1.2),
-      ),
+      borderRadius: 22,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.green)),
+              SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: p.greenFg)),
               const SizedBox(width: 12),
               Text(
                 'Import in Progress...',
-                style: GoogleFonts.plusJakartaSans(color: const Color(0xFFF3ECE2), fontWeight: FontWeight.bold, fontSize: 15),
+                style: GoogleFonts.inter(color: p.textPrimary, fontWeight: FontWeight.w700, fontSize: 15),
               ),
             ],
           ),
           const SizedBox(height: 16),
           LinearProgressIndicator(
             value: _importPercent,
-            backgroundColor: const Color(0xFF131110),
-            color: Colors.green,
+            backgroundColor: p.subtle,
+            color: p.greenFg,
             minHeight: 12,
             borderRadius: BorderRadius.circular(6),
           ),
@@ -701,23 +684,23 @@ class _HistoricalImportScreenState extends ConsumerState<HistoricalImportScreen>
             children: [
               Text(
                 '$_processedCount of ${_validationResult?.validRecords.length ?? 0} students processed',
-                style: const TextStyle(color: Color(0xFF8C857C), fontSize: 12),
+                style: GoogleFonts.inter(color: p.textMuted, fontSize: 12),
               ),
               Text(
                 '${(_importPercent * 100).toStringAsFixed(0)}%',
-                style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold, fontSize: 13),
+                style: GoogleFonts.inter(color: p.greenFg, fontWeight: FontWeight.w700, fontSize: 13, fontFeatures: const [FontFeature.tabularFigures()]),
               ),
             ],
           ),
           const SizedBox(height: 16),
-          const Divider(color: Color(0xFF262220)),
+          Divider(color: p.borderSoft),
           const SizedBox(height: 12),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              _buildMiniMetric('Inserted', _insertedCount.toString(), Colors.green),
-              _buildMiniMetric('Updated', _updatedCount.toString(), Colors.blue),
-              _buildMiniMetric('Skipped', _skippedCount.toString(), Colors.orange),
+              _buildMiniMetric('Inserted', _insertedCount.toString(), p.greenFg),
+              _buildMiniMetric('Updated', _updatedCount.toString(), p.blueFg),
+              _buildMiniMetric('Skipped', _skippedCount.toString(), p.amberFg),
             ],
           ),
         ],
@@ -726,30 +709,27 @@ class _HistoricalImportScreenState extends ConsumerState<HistoricalImportScreen>
   }
 
   Widget _buildHistoryTable(Responsive r, AsyncValue<List<ImportBatch>> historyAsync) {
-    return Container(
+    final p = context.palette;
+    return ClayCard(
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: const Color(0xFF1D1A18),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFF262220), width: 1.2),
-      ),
+      borderRadius: 22,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             'Import History',
-            style: GoogleFonts.plusJakartaSans(color: const Color(0xFFF3ECE2), fontWeight: FontWeight.bold, fontSize: r.sp(14)),
+            style: GoogleFonts.inter(color: p.textPrimary, fontWeight: FontWeight.w700, fontSize: r.sp(14)),
           ),
           const SizedBox(height: 16),
           historyAsync.when(
             loading: () => const Center(child: CircularProgressIndicator()),
-            error: (err, stack) => Text('Error loading history: $err', style: const TextStyle(color: Colors.redAccent)),
+            error: (err, stack) => Text('Error loading history: $err', style: GoogleFonts.inter(color: p.redFg)),
             data: (batches) {
               if (batches.isEmpty) {
-                return const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 24.0),
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 24.0),
                   child: Center(
-                    child: Text('No previous imports recorded.', style: TextStyle(color: Color(0xFF8C857C), fontSize: 12)),
+                    child: Text('No previous imports recorded.', style: GoogleFonts.inter(color: p.textMuted, fontSize: 12)),
                   ),
                 );
               }
@@ -758,12 +738,12 @@ class _HistoricalImportScreenState extends ConsumerState<HistoricalImportScreen>
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 itemCount: batches.length,
-                separatorBuilder: (_, __) => const Divider(color: Color(0xFF262220)),
+                separatorBuilder: (_, __) => Divider(color: p.borderSoft),
                 itemBuilder: (ctx, i) {
                   final b = batches[i];
                   final isFailed = b.status == 'failed';
                   final isCompleted = b.status == 'completed';
-                  
+
                   final dateStr = b.createdAt.toLocal().toString().substring(0, 16);
 
                   return Theme(
@@ -772,35 +752,16 @@ class _HistoricalImportScreenState extends ConsumerState<HistoricalImportScreen>
                       tilePadding: EdgeInsets.zero,
                       title: Text(
                         b.fileName,
-                        style: GoogleFonts.plusJakartaSans(color: const Color(0xFFF3ECE2), fontWeight: FontWeight.w600, fontSize: 13),
+                        style: GoogleFonts.inter(color: p.textPrimary, fontWeight: FontWeight.w600, fontSize: 13),
                         overflow: TextOverflow.ellipsis,
                       ),
                       subtitle: Text(
                         'Date: $dateStr • Year: ${b.academicYear}',
-                        style: GoogleFonts.plusJakartaSans(color: const Color(0xFF8C857C), fontSize: 11),
+                        style: GoogleFonts.inter(color: p.textMuted, fontSize: 11),
                       ),
-                      trailing: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: isFailed 
-                              ? Colors.redAccent.withValues(alpha: 0.1) 
-                              : isCompleted 
-                                  ? Colors.green.withValues(alpha: 0.1) 
-                                  : Colors.orange.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          b.status.toUpperCase(),
-                          style: TextStyle(
-                            color: isFailed 
-                                ? Colors.redAccent 
-                                : isCompleted 
-                                    ? Colors.green 
-                                    : Colors.orange,
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
+                      trailing: StatusChip(
+                        label: b.status.toUpperCase(),
+                        color: isFailed ? p.redFg : isCompleted ? p.greenFg : p.amberFg,
                       ),
                       children: [
                         Padding(
@@ -824,12 +785,12 @@ class _HistoricalImportScreenState extends ConsumerState<HistoricalImportScreen>
                                   width: double.infinity,
                                   padding: const EdgeInsets.all(12),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFF131110),
+                                    color: p.subtle,
                                     borderRadius: BorderRadius.circular(12),
                                   ),
                                   child: Text(
                                     b.errorLog!,
-                                    style: const TextStyle(color: Colors.redAccent, fontSize: 11),
+                                    style: GoogleFonts.inter(color: p.redFg, fontSize: 11),
                                   ),
                                 ),
                               ],
@@ -840,9 +801,9 @@ class _HistoricalImportScreenState extends ConsumerState<HistoricalImportScreen>
                                   // Delete Import Job
                                   OutlinedButton.icon(
                                     onPressed: () => _deleteImportBatch(b),
-                                    style: OutlinedButton.styleFrom(side: const BorderSide(color: Colors.redAccent)),
-                                    icon: const Icon(Icons.delete_outline, size: 14, color: Colors.redAccent),
-                                    label: const Text('Delete Import', style: TextStyle(color: Colors.redAccent, fontSize: 11)),
+                                    style: OutlinedButton.styleFrom(side: BorderSide(color: p.redFg)),
+                                    icon: Icon(Icons.delete_outline_rounded, size: 14, color: p.redFg),
+                                    label: Text('Delete Import', style: GoogleFonts.inter(color: p.redFg, fontSize: 11, fontWeight: FontWeight.w600)),
                                   ),
                                 ],
                               ),
@@ -862,31 +823,34 @@ class _HistoricalImportScreenState extends ConsumerState<HistoricalImportScreen>
   }
 
   Widget _buildStatLabel(String label, String value) {
+    final p = context.palette;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(color: Color(0xFF8C857C), fontSize: 10)),
+        Text(label, style: GoogleFonts.inter(color: p.textMuted, fontSize: 10, fontWeight: FontWeight.w600)),
         const SizedBox(height: 2),
-        Text(value, style: const TextStyle(color: Color(0xFFF3ECE2), fontSize: 12, fontWeight: FontWeight.bold)),
+        Text(value, style: GoogleFonts.inter(color: p.textPrimary, fontSize: 12, fontWeight: FontWeight.w700, fontFeatures: const [FontFeature.tabularFigures()])),
       ],
     );
   }
 
   Widget _buildMiniMetric(String label, String value, Color color) {
+    final p = context.palette;
     return Column(
       children: [
         Text(
           value,
-          style: GoogleFonts.plusJakartaSans(
+          style: GoogleFonts.inter(
             color: color,
             fontWeight: FontWeight.w800,
             fontSize: 16,
+            fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),
         const SizedBox(height: 4),
         Text(
           label,
-          style: const TextStyle(color: Color(0xFF8C857C), fontSize: 10),
+          style: GoogleFonts.inter(color: p.textMuted, fontSize: 10.5, fontWeight: FontWeight.w600),
         ),
       ],
     );

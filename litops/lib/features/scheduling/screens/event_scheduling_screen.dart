@@ -5,6 +5,8 @@ import 'package:intl/intl.dart';
 import '../../../core/enums/enums.dart';
 import '../../../core/models/models.dart';
 import '../../../core/widgets/common_widgets.dart';
+import '../../../core/widgets/top_notification.dart';
+import '../../../core/theme/theme.dart';
 import '../../admin/providers/admin_providers.dart';
 import '../../admin/screens/points_management_screen.dart'; // for adminEventsProvider
 import '../providers/scheduling_providers.dart';
@@ -50,18 +52,19 @@ class _EventSchedulingScreenState extends ConsumerState<EventSchedulingScreen>
   @override
   Widget build(BuildContext context) {
     final eventsAsync = ref.watch(adminEventsProvider);
+    final p = context.palette;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Event Operations & Scheduling'),
-        backgroundColor: const Color(0xFF0A0A0A),
-        foregroundColor: const Color(0xFFF3ECE2),
-        elevation: 0,
+      appBar: LitLifeAppBar(
+        title: 'Event Operations & Scheduling',
+        showBack: true,
         bottom: TabBar(
           controller: _tabController,
-          indicatorColor: const Color(0xFFFF6A2C),
-          labelColor: const Color(0xFFF3ECE2),
-          unselectedLabelColor: const Color(0xFF8C857C),
+          indicatorColor: p.iosBlue,
+          labelColor: p.textPrimary,
+          unselectedLabelColor: p.textMuted,
+          dividerColor: p.borderSoft,
+          labelStyle: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 12),
           tabs: const [
             Tab(text: 'Schedules', icon: Icon(Icons.calendar_month_rounded)),
             Tab(
@@ -72,7 +75,7 @@ class _EventSchedulingScreenState extends ConsumerState<EventSchedulingScreen>
         ),
       ),
       extendBody: true,
-      backgroundColor: const Color(0xFF0A0A0A),
+      backgroundColor: p.canvas,
       body: eventsAsync.when(
         data: (events) {
           if (events.isEmpty) {
@@ -114,8 +117,11 @@ class _EventSchedulingScreenState extends ConsumerState<EventSchedulingScreen>
               child: FloatingActionButton(
                 onPressed: () =>
                     _showScheduleForm(context, eventsAsync.valueOrNull ?? []),
-                backgroundColor: const Color(0xFF6366F1),
-                child: const Icon(Icons.add_rounded, color: Colors.white),
+                backgroundColor: p.accentDark,
+                foregroundColor: p.accentDarkFg,
+                elevation: 4,
+                shape: const CircleBorder(),
+                child: const Icon(Icons.add_rounded),
               ),
             )
           : null,
@@ -161,16 +167,11 @@ class _EventSchedulingScreenState extends ConsumerState<EventSchedulingScreen>
         DateFormat('EEE, MMM d, yyyy').format(schedule.scheduleDate);
     final isParallel = schedule.isParallel;
 
-    return Container(
+    return ClayCard(
       margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.03),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Row(
+      padding: const EdgeInsets.all(16.0),
+      borderRadius: 22,
+      child: Row(
           children: [
             Expanded(
               child: Column(
@@ -178,12 +179,12 @@ class _EventSchedulingScreenState extends ConsumerState<EventSchedulingScreen>
                 children: [
                   Row(
                     children: [
-                      Text(
+                        Text(
                         schedule.eventName ?? 'Unknown Event',
-                        style: GoogleFonts.plusJakartaSans(
-                          color: Colors.white,
+                        style: GoogleFonts.inter(
+                          color: context.palette.textPrimary,
                           fontSize: 16,
-                          fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                       if (isParallel) ...[
@@ -192,15 +193,14 @@ class _EventSchedulingScreenState extends ConsumerState<EventSchedulingScreen>
                           padding: const EdgeInsets.symmetric(
                               horizontal: 6, vertical: 2),
                           decoration: BoxDecoration(
-                            color:
-                                const Color(0xFFF59E0B).withValues(alpha: 0.15),
+                            color: context.palette.amberBg,
                             borderRadius: BorderRadius.circular(4),
                           ),
                           child: Text(
                             'PARALLEL',
-                            style: GoogleFonts.plusJakartaSans(
-                              color: const Color(0xFFF59E0B),
-                              fontSize: 8,
+                            style: GoogleFonts.inter(
+                              color: context.palette.amberFg,
+                              fontSize: 8.5,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
@@ -211,64 +211,69 @@ class _EventSchedulingScreenState extends ConsumerState<EventSchedulingScreen>
                   const SizedBox(height: 6),
                   Row(
                     children: [
-                      const Icon(Icons.location_on_outlined,
-                          color: Colors.white38, size: 14),
+                      Icon(Icons.location_on_outlined,
+                          color: context.palette.textMuted, size: 14),
                       const SizedBox(width: 4),
                       Text(schedule.venue,
-                          style: const TextStyle(
-                              color: Colors.white54, fontSize: 12)),
+                          style: TextStyle(
+                              color: context.palette.textSecondary, fontSize: 12)),
                       const SizedBox(width: 16),
-                      const Icon(Icons.access_time_rounded,
-                          color: Colors.white38, size: 14),
+                      Icon(Icons.access_time_rounded,
+                          color: context.palette.textMuted, size: 14),
                       const SizedBox(width: 4),
                       Text(
                         '${schedule.startTime.substring(0, 5)} - ${schedule.endTime.substring(0, 5)}',
-                        style: const TextStyle(
-                            color: Colors.white54, fontSize: 12),
+                        style: TextStyle(
+                            color: context.palette.textSecondary, fontSize: 12),
                       ),
                     ],
                   ),
                   const SizedBox(height: 6),
                   Row(
                     children: [
-                      const Icon(Icons.calendar_month_outlined,
-                          color: Colors.white38, size: 14),
+                      Icon(Icons.calendar_month_outlined,
+                          color: context.palette.textMuted, size: 14),
                       const SizedBox(width: 4),
                       Text(dateStr,
-                          style: const TextStyle(
-                              color: Colors.white38, fontSize: 11)),
+                          style: TextStyle(
+                              color: context.palette.textMuted, fontSize: 11)),
                     ],
                   ),
                   if (schedule.coordinatorName != null) ...[
                     const SizedBox(height: 8),
                     Text(
                       'Coordinator: ${schedule.coordinatorName}',
-                      style: GoogleFonts.plusJakartaSans(
-                        color: const Color(0xFF90CAF9),
-                        fontSize: 11,
-                        fontWeight: FontWeight.w500,
+                      style: GoogleFonts.inter(
+                        color: context.palette.iosBlue,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ],
                 ],
               ),
             ),
-            Column(
-              children: [
-                IconButton(
-                  icon: const Icon(Icons.edit_outlined, color: Colors.white54),
-                  onPressed: () =>
+            IosMoreButton(
+              size: 36,
+              tooltip: 'Slot Actions',
+              actionsBuilder: (menuCtx) => [
+                IosMenuAction(
+                  label: 'Edit Slot',
+                  subtitle: 'Modify timing, venue & coordinator',
+                  icon: Icons.edit_outlined,
+                  hasChevron: true,
+                  onTap: () =>
                       _showScheduleForm(context, events, schedule: schedule),
                 ),
-                IconButton(
-                  icon: const Icon(Icons.delete_outline_rounded,
-                      color: Colors.redAccent),
-                  onPressed: () => _confirmDeleteSchedule(schedule.id),
+                IosMenuAction(
+                  label: 'Remove Slot',
+                  icon: Icons.delete_outline_rounded,
+                  isDestructive: true,
+                  onTap: () => _confirmDeleteSchedule(schedule.id),
                 ),
               ],
             ),
           ],
-        ),
       ),
     );
   }
@@ -283,13 +288,9 @@ class _EventSchedulingScreenState extends ConsumerState<EventSchedulingScreen>
       onConfirm: () async {
         try {
           await ref.read(schedulingControllerProvider).deleteEventSchedule(id);
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Schedule removed successfully')),
-          );
+          AppToast.success(context, 'Schedule removed successfully');
         } catch (e) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Failed to delete schedule: $e')),
-          );
+          AppToast.error(context, 'Failed to delete schedule: $e');
         }
       },
     );
@@ -301,11 +302,15 @@ class _EventSchedulingScreenState extends ConsumerState<EventSchedulingScreen>
       context: context,
       builder: (context) {
         return AlertDialog(
-          backgroundColor: const Color(0xFF131324),
+          backgroundColor: context.palette.card,
+          surfaceTintColor: Colors.transparent,
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(22),
+              side: BorderSide(color: context.palette.borderSoft)),
           title: Text(
             schedule != null ? 'Edit Schedule Slot' : 'Create Schedule Slot',
-            style: GoogleFonts.plusJakartaSans(
-                color: Colors.white, fontWeight: FontWeight.bold),
+            style: GoogleFonts.inter(
+                color: context.palette.textPrimary, fontWeight: FontWeight.w800),
           ),
           content: SizedBox(
             width: MediaQuery.of(context).size.width * 0.85,
@@ -342,17 +347,19 @@ class _EventSchedulingScreenState extends ConsumerState<EventSchedulingScreen>
             children: [
               Text(
                 'Assigned Crew members',
-                style: GoogleFonts.plusJakartaSans(
-                    color: Colors.white70, fontWeight: FontWeight.bold),
+                style: GoogleFonts.inter(
+                    color: context.palette.textSecondary, fontWeight: FontWeight.w700),
               ),
               if (isAuthorized)
                 membersAsync.when(
                   data: (members) => TextButton.icon(
                     onPressed: () => _showAddAssignmentDialog(members),
-                    icon: const Icon(Icons.person_add_alt_1_rounded,
-                        color: Color(0xFF10B981), size: 16),
-                    label: const Text('Assign Crew',
-                        style: TextStyle(color: Color(0xFF10B981))),
+                    icon: Icon(Icons.person_add_alt_1_rounded,
+                        color: context.palette.greenFg, size: 16),
+                    label: Text('Assign Crew',
+                        style: GoogleFonts.inter(
+                            color: context.palette.greenFg,
+                            fontWeight: FontWeight.w600)),
                   ),
                   loading: () => const SizedBox(),
                   error: (_, __) => const SizedBox(),
@@ -385,16 +392,11 @@ class _EventSchedulingScreenState extends ConsumerState<EventSchedulingScreen>
                         ass['assignment_role'] as String? ?? 'volunteer';
                     final assignmentRole = AssignmentRole.fromString(roleVal);
 
-                    return Container(
+                    return ClayCard(
                       margin: const EdgeInsets.only(bottom: 10),
                       padding: const EdgeInsets.symmetric(
                           horizontal: 16, vertical: 12),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.02),
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.04)),
-                      ),
+                      borderRadius: 18,
                       child: Row(
                         children: [
                           UserAvatar(
@@ -408,24 +410,24 @@ class _EventSchedulingScreenState extends ConsumerState<EventSchedulingScreen>
                                 Text(
                                   memberProfile?['full_name'] ??
                                       'Unknown Member',
-                                  style: const TextStyle(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.bold),
+                                  style: GoogleFonts.inter(
+                                      color: context.palette.textPrimary,
+                                      fontWeight: FontWeight.w700),
                                 ),
                                 Text(
                                   assignmentRole.label,
-                                  style: GoogleFonts.dancingScript(
-                                      color: LitColors.amber,
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.bold),
+                                  style: GoogleFonts.inter(
+                                      color: context.palette.iosBlue,
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w600),
                                 ),
                               ],
                             ),
                           ),
                           if (isAuthorized)
                             IconButton(
-                              icon: const Icon(Icons.remove_circle_outline,
-                                  color: Colors.redAccent, size: 20),
+                              icon: Icon(Icons.remove_circle_outline,
+                                  color: context.palette.redFg, size: 20),
                               onPressed: () => _removeAssignment(ass['id']),
                             ),
                         ],
@@ -453,35 +455,41 @@ class _EventSchedulingScreenState extends ConsumerState<EventSchedulingScreen>
       context: context,
       builder: (context) {
         return AlertDialog(
-          backgroundColor: const Color(0xFF131324),
+          backgroundColor: context.palette.card,
+          surfaceTintColor: Colors.transparent,
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(22),
+              side: BorderSide(color: context.palette.borderSoft)),
           title: Text(
             'Assign Event Staff',
-            style: GoogleFonts.plusJakartaSans(
-                color: Colors.white, fontWeight: FontWeight.bold),
+            style: GoogleFonts.inter(
+                color: context.palette.textPrimary, fontWeight: FontWeight.w800),
           ),
           content: StatefulBuilder(
             builder: (context, setDialogState) {
+              final p = context.palette;
               return Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Select Member',
-                      style: TextStyle(color: Colors.white70, fontSize: 12)),
+                  Text('Select Member',
+                      style: GoogleFonts.inter(color: p.textSecondary, fontSize: 12, fontWeight: FontWeight.w600)),
                   const SizedBox(height: 8),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.05),
+                      color: p.subtle,
                       borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: p.borderSoft),
                     ),
                     child: DropdownButtonHideUnderline(
                       child: DropdownButton<ClubMember>(
                         value: selectedMember,
-                        dropdownColor: const Color(0xFF131324),
+                        dropdownColor: p.card,
                         isExpanded: true,
-                        hint: const Text('Choose Member',
-                            style: TextStyle(color: Colors.white30)),
-                        style: const TextStyle(color: Colors.white),
+                        hint: Text('Choose Member',
+                            style: GoogleFonts.inter(color: p.textMuted)),
+                        style: GoogleFonts.inter(color: p.textPrimary),
                         onChanged: (val) {
                           setDialogState(() {
                             selectedMember = val;
@@ -497,21 +505,22 @@ class _EventSchedulingScreenState extends ConsumerState<EventSchedulingScreen>
                     ),
                   ),
                   const SizedBox(height: 16),
-                  const Text('Assign Role',
-                      style: TextStyle(color: Colors.white70, fontSize: 12)),
+                  Text('Assign Role',
+                      style: GoogleFonts.inter(color: p.textSecondary, fontSize: 12, fontWeight: FontWeight.w600)),
                   const SizedBox(height: 8),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.05),
+                      color: p.subtle,
                       borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: p.borderSoft),
                     ),
                     child: DropdownButtonHideUnderline(
                       child: DropdownButton<AssignmentRole>(
                         value: selectedRole,
-                        dropdownColor: const Color(0xFF131324),
+                        dropdownColor: p.card,
                         isExpanded: true,
-                        style: const TextStyle(color: Colors.white),
+                        style: GoogleFonts.inter(color: p.textPrimary),
                         onChanged: (val) {
                           if (val != null) {
                             setDialogState(() {
@@ -535,8 +544,7 @@ class _EventSchedulingScreenState extends ConsumerState<EventSchedulingScreen>
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child:
-                  const Text('Cancel', style: TextStyle(color: Colors.white54)),
+              child: Text('Cancel', style: GoogleFonts.inter(color: context.palette.textSecondary)),
             ),
             ElevatedButton(
               onPressed: () async {
@@ -550,14 +558,9 @@ class _EventSchedulingScreenState extends ConsumerState<EventSchedulingScreen>
                         role: selectedRole,
                         assignedBy: curUser?.id ?? '',
                       );
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                        content: Text('Staff assigned successfully')),
-                  );
+                  AppToast.success(context, 'Staff assigned successfully');
                 } catch (e) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Assignment failed: $e')),
-                  );
+                  AppToast.error(context, 'Assignment failed: $e');
                 }
               },
               child: const Text('Assign'),
@@ -573,13 +576,9 @@ class _EventSchedulingScreenState extends ConsumerState<EventSchedulingScreen>
       await ref
           .read(schedulingControllerProvider)
           .removeAssignment(assignmentId, _focusedEvent!.id);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Assignment removed')),
-      );
+      AppToast.success(context, 'Assignment removed');
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Removal failed: $e')),
-      );
+      AppToast.error(context, 'Removal failed: $e');
     }
   }
 
@@ -615,15 +614,17 @@ class _EventSchedulingScreenState extends ConsumerState<EventSchedulingScreen>
             children: [
               Text(
                 'Branch Participation Limits',
-                style: GoogleFonts.plusJakartaSans(
-                    color: Colors.white70, fontWeight: FontWeight.bold),
+                style: GoogleFonts.inter(
+                    color: context.palette.textSecondary, fontWeight: FontWeight.w700),
               ),
               TextButton.icon(
                 onPressed: () => _showAddConstraintDialog(branches),
-                icon: const Icon(Icons.add_moderator_rounded,
-                    color: Color(0xFF10B981), size: 16),
-                label: const Text('Add Rule',
-                    style: TextStyle(color: Color(0xFF10B981))),
+                icon: Icon(Icons.add_moderator_rounded,
+                    color: context.palette.greenFg, size: 16),
+                label: Text('Add Rule',
+                    style: GoogleFonts.inter(
+                        color: context.palette.greenFg,
+                        fontWeight: FontWeight.w600)),
               ),
             ],
           ),
@@ -646,16 +647,11 @@ class _EventSchedulingScreenState extends ConsumerState<EventSchedulingScreen>
                   itemBuilder: (context, index) {
                     final c = constraints[index];
 
-                    return Container(
+                    return ClayCard(
                       margin: const EdgeInsets.only(bottom: 10),
                       padding: const EdgeInsets.symmetric(
                           horizontal: 16, vertical: 12),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.02),
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.04)),
-                      ),
+                      borderRadius: 18,
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
@@ -665,30 +661,29 @@ class _EventSchedulingScreenState extends ConsumerState<EventSchedulingScreen>
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 10, vertical: 6),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFF59E0B)
-                                      .withValues(alpha: 0.15),
+                                  color: context.palette.amberBg,
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: Text(
                                   c.branch,
-                                  style: GoogleFonts.plusJakartaSans(
-                                    color: const Color(0xFFF59E0B),
-                                    fontWeight: FontWeight.bold,
+                                  style: GoogleFonts.inter(
+                                    color: context.palette.amberFg,
+                                    fontWeight: FontWeight.w700,
                                   ),
                                 ),
                               ),
                               const SizedBox(width: 16),
                               Text(
                                 'Max Limit: ${c.maxParticipants}',
-                                style: const TextStyle(
-                                    color: Colors.white70,
-                                    fontWeight: FontWeight.bold),
+                                style: GoogleFonts.inter(
+                                    color: context.palette.textPrimary,
+                                    fontWeight: FontWeight.w700),
                               ),
                             ],
                           ),
                           IconButton(
-                            icon: const Icon(Icons.delete_outline,
-                                color: Colors.redAccent),
+                            icon: Icon(Icons.delete_outline_rounded,
+                                color: context.palette.redFg),
                             onPressed: () => _deleteConstraint(c.id),
                           ),
                         ],
@@ -718,31 +713,36 @@ class _EventSchedulingScreenState extends ConsumerState<EventSchedulingScreen>
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return AlertDialog(
-              backgroundColor: const Color(0xFF131324),
+              backgroundColor: context.palette.card,
+              surfaceTintColor: Colors.transparent,
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(22),
+                  side: BorderSide(color: context.palette.borderSoft)),
               title: Text(
                 'Add Branch Limit',
-                style: GoogleFonts.plusJakartaSans(
-                    color: Colors.white, fontWeight: FontWeight.bold),
+                style: GoogleFonts.inter(
+                    color: context.palette.textPrimary, fontWeight: FontWeight.w800),
               ),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Select Branch',
-                      style: TextStyle(color: Colors.white70, fontSize: 12)),
+                  Text('Select Branch',
+                      style: GoogleFonts.inter(color: context.palette.textSecondary, fontSize: 12, fontWeight: FontWeight.w600)),
                   const SizedBox(height: 8),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.05),
+                      color: context.palette.subtle,
                       borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: context.palette.borderSoft),
                     ),
                     child: DropdownButtonHideUnderline(
                       child: DropdownButton<String>(
                         value: selectedBranch,
-                        dropdownColor: const Color(0xFF131324),
+                        dropdownColor: context.palette.card,
                         isExpanded: true,
-                        style: const TextStyle(color: Colors.white),
+                        style: GoogleFonts.inter(color: context.palette.textPrimary),
                         onChanged: (val) {
                           if (val != null) {
                             setDialogState(() {
@@ -758,30 +758,21 @@ class _EventSchedulingScreenState extends ConsumerState<EventSchedulingScreen>
                     ),
                   ),
                   const SizedBox(height: 16),
-                  const Text('Maximum Participants limit',
-                      style: TextStyle(color: Colors.white70, fontSize: 12)),
+                  Text('Maximum Participants limit',
+                      style: GoogleFonts.inter(color: context.palette.textSecondary, fontSize: 12, fontWeight: FontWeight.w600)),
                   const SizedBox(height: 8),
-                  TextField(
+                  ClayTextField(
                     controller: limitCtrl,
                     keyboardType: TextInputType.number,
-                    style: const TextStyle(color: Colors.white),
-                    decoration: InputDecoration(
-                      hintText: 'e.g. 15',
-                      hintStyle:
-                          TextStyle(color: Colors.white.withValues(alpha: 0.4)),
-                      filled: true,
-                      fillColor: Colors.white.withValues(alpha: 0.05),
-                      border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12)),
-                    ),
+                    hintText: 'e.g. 15',
                   ),
                 ],
               ),
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(context),
-                  child: const Text('Cancel',
-                      style: TextStyle(color: Colors.white54)),
+                  child: Text('Cancel',
+                      style: GoogleFonts.inter(color: context.palette.textSecondary)),
                 ),
                 ElevatedButton(
                   onPressed: () async {
@@ -797,14 +788,9 @@ class _EventSchedulingScreenState extends ConsumerState<EventSchedulingScreen>
                             branch: selectedBranch,
                             maxParticipants: limit,
                           );
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                            content: Text('Branch limit saved successfully')),
-                      );
+                      AppToast.success(context, 'Branch limit saved successfully');
                     } catch (e) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Failed to save rule: $e')),
-                      );
+                      AppToast.error(context, 'Failed to save rule: $e');
                     }
                   },
                   child: const Text('Save'),
@@ -822,13 +808,9 @@ class _EventSchedulingScreenState extends ConsumerState<EventSchedulingScreen>
       await ref
           .read(schedulingControllerProvider)
           .deleteParticipationConstraint(id, _focusedEvent!.id);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Branch limit deleted')),
-      );
+      AppToast.success(context, 'Branch limit deleted');
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed: $e')),
-      );
+      AppToast.error(context, 'Failed: $e');
     }
   }
 
@@ -836,13 +818,10 @@ class _EventSchedulingScreenState extends ConsumerState<EventSchedulingScreen>
   // FOCUS HEADER
   // ============================================================================
   Widget _buildFocusedEventHeader(List<Event> events) {
-    return Container(
+    final p = context.palette;
+    return ClayCard(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.03),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
-      ),
+      borderRadius: 20,
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
@@ -850,19 +829,19 @@ class _EventSchedulingScreenState extends ConsumerState<EventSchedulingScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'Managing Configurations For:',
-                  style: TextStyle(
-                      color: Colors.white38,
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold),
+                  style: GoogleFonts.inter(
+                      color: p.textMuted,
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   _focusedEvent!.name,
-                  style: GoogleFonts.plusJakartaSans(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
+                  style: GoogleFonts.inter(
+                    color: p.textPrimary,
+                    fontWeight: FontWeight.w700,
                     fontSize: 16,
                   ),
                   overflow: TextOverflow.ellipsis,
@@ -872,8 +851,8 @@ class _EventSchedulingScreenState extends ConsumerState<EventSchedulingScreen>
           ),
           TextButton(
             onPressed: () => _showFocusedEventPicker(events),
-            child: const Text('Switch Event',
-                style: TextStyle(color: Color(0xFF6366F1))),
+            child: Text('Switch Event',
+                style: GoogleFonts.inter(color: p.iosBlue, fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -881,13 +860,15 @@ class _EventSchedulingScreenState extends ConsumerState<EventSchedulingScreen>
   }
 
   void _showFocusedEventPicker(List<Event> events) {
+    final p = context.palette;
     showDialog(
       context: context,
       builder: (context) {
         return AlertDialog(
-          backgroundColor: const Color(0xFF131324),
-          title: const Text('Choose Focused Event',
-              style: TextStyle(color: Colors.white)),
+          backgroundColor: p.card,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: p.borderStrong)),
+          title: Text('Choose Focused Event',
+              style: GoogleFonts.inter(color: p.textPrimary, fontWeight: FontWeight.w700)),
           content: SizedBox(
             width: double.maxFinite,
             child: ListView.builder(
@@ -903,13 +884,13 @@ class _EventSchedulingScreenState extends ConsumerState<EventSchedulingScreen>
                     Navigator.pop(context);
                   },
                   title:
-                      Text(e.name, style: const TextStyle(color: Colors.white)),
+                      Text(e.name, style: GoogleFonts.inter(color: p.textPrimary, fontWeight: FontWeight.w600)),
                   subtitle: Text(e.category.label,
                       style:
-                          const TextStyle(color: Colors.white38, fontSize: 11)),
+                          GoogleFonts.inter(color: p.textMuted, fontSize: 11)),
                   trailing: _focusedEvent!.id == e.id
-                      ? const Icon(Icons.check_circle_rounded,
-                          color: Color(0xFF6366F1))
+                      ? Icon(Icons.check_circle_rounded,
+                          color: p.iosBlue)
                       : null,
                 );
               },
@@ -987,6 +968,7 @@ class _ScheduleFormState extends ConsumerState<_ScheduleForm> {
   @override
   Widget build(BuildContext context) {
     final membersAsync = ref.watch(memberListProvider);
+    final p = context.palette;
 
     return Form(
       key: _formKey,
@@ -994,21 +976,22 @@ class _ScheduleFormState extends ConsumerState<_ScheduleForm> {
         shrinkWrap: true,
         children: [
           // Event
-          const Text('Event',
-              style: TextStyle(color: Colors.white60, fontSize: 12)),
+          Text('Event',
+              style: GoogleFonts.inter(color: p.textSecondary, fontSize: 12, fontWeight: FontWeight.w600)),
           const SizedBox(height: 6),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.05),
+              color: p.subtle,
               borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: p.borderSoft),
             ),
             child: DropdownButtonHideUnderline(
               child: DropdownButton<Event>(
                 value: _selectedEvent,
-                dropdownColor: const Color(0xFF131324),
+                dropdownColor: p.card,
                 isExpanded: true,
-                style: const TextStyle(color: Colors.white),
+                style: GoogleFonts.inter(color: p.textPrimary),
                 onChanged: (val) {
                   if (val != null) setState(() => _selectedEvent = val);
                 },
@@ -1026,7 +1009,7 @@ class _ScheduleFormState extends ConsumerState<_ScheduleForm> {
             children: [
               Text(
                 'Date: ${DateFormat('yyyy-MM-dd').format(_selectedDate)}',
-                style: const TextStyle(color: Colors.white),
+                style: GoogleFonts.inter(color: p.textPrimary, fontWeight: FontWeight.w600),
               ),
               TextButton(
                 onPressed: () async {
@@ -1042,8 +1025,8 @@ class _ScheduleFormState extends ConsumerState<_ScheduleForm> {
                     });
                   }
                 },
-                child: const Text('Change Date',
-                    style: TextStyle(color: Color(0xFF6366F1))),
+                child: Text('Change Date',
+                    style: GoogleFonts.inter(color: p.iosBlue, fontWeight: FontWeight.w600)),
               ),
             ],
           ),
@@ -1056,18 +1039,17 @@ class _ScheduleFormState extends ConsumerState<_ScheduleForm> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Start Time',
-                        style: TextStyle(color: Colors.white60, fontSize: 11)),
+                    Text('Start Time',
+                        style: GoogleFonts.inter(color: p.textSecondary, fontSize: 11.5, fontWeight: FontWeight.w600)),
                     const SizedBox(height: 6),
                     TextFormField(
                       controller: _startTimeCtrl,
-                      style: const TextStyle(color: Colors.white),
+                      style: GoogleFonts.inter(color: p.textPrimary),
                       decoration: InputDecoration(
                         hintText: 'HH:MM',
-                        hintStyle: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.3)),
+                        hintStyle: GoogleFonts.inter(color: p.textMuted),
                         filled: true,
-                        fillColor: Colors.white.withValues(alpha: 0.04),
+                        fillColor: p.subtle,
                       ),
                       validator: (v) =>
                           v == null || v.trim().isEmpty ? 'Required' : null,
@@ -1080,18 +1062,17 @@ class _ScheduleFormState extends ConsumerState<_ScheduleForm> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('End Time',
-                        style: TextStyle(color: Colors.white60, fontSize: 11)),
+                    Text('End Time',
+                        style: GoogleFonts.inter(color: p.textSecondary, fontSize: 11.5, fontWeight: FontWeight.w600)),
                     const SizedBox(height: 6),
                     TextFormField(
                       controller: _endTimeCtrl,
-                      style: const TextStyle(color: Colors.white),
+                      style: GoogleFonts.inter(color: p.textPrimary),
                       decoration: InputDecoration(
                         hintText: 'HH:MM',
-                        hintStyle: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.3)),
+                        hintStyle: GoogleFonts.inter(color: p.textMuted),
                         filled: true,
-                        fillColor: Colors.white.withValues(alpha: 0.04),
+                        fillColor: p.subtle,
                       ),
                       validator: (v) =>
                           v == null || v.trim().isEmpty ? 'Required' : null,
@@ -1104,17 +1085,17 @@ class _ScheduleFormState extends ConsumerState<_ScheduleForm> {
           const SizedBox(height: 12),
 
           // Venue
-          const Text('Venue',
-              style: TextStyle(color: Colors.white60, fontSize: 11)),
+          Text('Venue',
+              style: GoogleFonts.inter(color: p.textSecondary, fontSize: 11.5, fontWeight: FontWeight.w600)),
           const SizedBox(height: 6),
           TextFormField(
             controller: _venueCtrl,
-            style: const TextStyle(color: Colors.white),
+            style: GoogleFonts.inter(color: p.textPrimary),
             decoration: InputDecoration(
               hintText: 'e.g. Auditorium, Seminar Hall',
-              hintStyle: TextStyle(color: Colors.white.withValues(alpha: 0.3)),
+              hintStyle: GoogleFonts.inter(color: p.textMuted),
               filled: true,
-              fillColor: Colors.white.withValues(alpha: 0.04),
+              fillColor: p.subtle,
             ),
             validator: (v) =>
                 v == null || v.trim().isEmpty ? 'Enter venue' : null,
@@ -1122,8 +1103,8 @@ class _ScheduleFormState extends ConsumerState<_ScheduleForm> {
           const SizedBox(height: 12),
 
           // Coordinator
-          const Text('Event Coordinator',
-              style: TextStyle(color: Colors.white60, fontSize: 11)),
+          Text('Event Coordinator',
+              style: GoogleFonts.inter(color: p.textSecondary, fontSize: 11.5, fontWeight: FontWeight.w600)),
           const SizedBox(height: 6),
           membersAsync.when(
             data: (members) {
@@ -1138,17 +1119,18 @@ class _ScheduleFormState extends ConsumerState<_ScheduleForm> {
               return Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.05),
+                  color: p.subtle,
                   borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: p.borderSoft),
                 ),
                 child: DropdownButtonHideUnderline(
                   child: DropdownButton<ClubMember?>(
                     value: _selectedCoordinator,
-                    dropdownColor: const Color(0xFF131324),
+                    dropdownColor: p.card,
                     isExpanded: true,
-                    hint: const Text('Select coordinator (Optional)',
-                        style: TextStyle(color: Colors.white30)),
-                    style: const TextStyle(color: Colors.white),
+                    hint: Text('Select coordinator (Optional)',
+                        style: GoogleFonts.inter(color: p.textMuted)),
+                    style: GoogleFonts.inter(color: p.textPrimary),
                     onChanged: (val) {
                       setState(() {
                         _selectedCoordinator = val;
@@ -1169,28 +1151,28 @@ class _ScheduleFormState extends ConsumerState<_ScheduleForm> {
           const SizedBox(height: 12),
 
           // Volunteer count
-          const Text('Required Volunteer Count',
-              style: TextStyle(color: Colors.white60, fontSize: 11)),
+          Text('Required Volunteer Count',
+              style: GoogleFonts.inter(color: p.textSecondary, fontSize: 11.5, fontWeight: FontWeight.w600)),
           const SizedBox(height: 6),
           TextFormField(
             controller: _volunteersCtrl,
             keyboardType: TextInputType.number,
-            style: const TextStyle(color: Colors.white),
+            style: GoogleFonts.inter(color: p.textPrimary),
             decoration: InputDecoration(
               filled: true,
-              fillColor: Colors.white.withValues(alpha: 0.04),
+              fillColor: p.subtle,
             ),
           ),
           const SizedBox(height: 12),
 
           // Parallel Scheduling Toggle
           SwitchListTile(
-            title: const Text('Parallel Event Scheduling',
-                style: TextStyle(color: Colors.white, fontSize: 13)),
-            subtitle: const Text('Bypasses automated venue booking conflicts',
-                style: TextStyle(color: Colors.white38, fontSize: 11)),
+            title: Text('Parallel Event Scheduling',
+                style: GoogleFonts.inter(color: p.textPrimary, fontSize: 13, fontWeight: FontWeight.w600)),
+            subtitle: Text('Bypasses automated venue booking conflicts',
+                style: GoogleFonts.inter(color: p.textMuted, fontSize: 11)),
             value: _isParallel,
-            activeThumbColor: const Color(0xFF6366F1),
+            activeThumbColor: p.iosBlue,
             onChanged: (val) {
               setState(() {
                 _isParallel = val;
@@ -1200,40 +1182,39 @@ class _ScheduleFormState extends ConsumerState<_ScheduleForm> {
           ),
           if (_isParallel) ...[
             const SizedBox(height: 12),
-            const Text('Parallel Group Name',
-                style: TextStyle(color: Colors.white60, fontSize: 11)),
+            Text('Parallel Group Name',
+                style: GoogleFonts.inter(color: p.textSecondary, fontSize: 11.5, fontWeight: FontWeight.w600)),
             const SizedBox(height: 6),
             TextFormField(
               controller: _parallelGroupCtrl,
-              style: const TextStyle(color: Colors.white),
+              style: GoogleFonts.inter(color: p.textPrimary),
               decoration: InputDecoration(
                 hintText: 'e.g. Group A',
-                hintStyle:
-                    TextStyle(color: Colors.white.withValues(alpha: 0.3)),
+                hintStyle: GoogleFonts.inter(color: p.textMuted),
                 filled: true,
-                fillColor: Colors.white.withValues(alpha: 0.04),
+                fillColor: p.subtle,
               ),
             ),
           ],
           const SizedBox(height: 12),
 
           // Notes
-          const Text('Scheduling Notes',
-              style: TextStyle(color: Colors.white60, fontSize: 11)),
+          Text('Scheduling Notes',
+              style: GoogleFonts.inter(color: p.textSecondary, fontSize: 11.5, fontWeight: FontWeight.w600)),
           const SizedBox(height: 6),
           TextFormField(
             controller: _notesCtrl,
-            style: const TextStyle(color: Colors.white),
+            style: GoogleFonts.inter(color: p.textPrimary),
             decoration: InputDecoration(
               filled: true,
-              fillColor: Colors.white.withValues(alpha: 0.04),
+              fillColor: p.subtle,
             ),
             maxLines: 2,
           ),
           const SizedBox(height: 20),
 
           // Save Button
-          ElevatedButton(
+          ClayButton(
             onPressed: _isSaving
                 ? null
                 : () async {
@@ -1265,10 +1246,7 @@ class _ScheduleFormState extends ConsumerState<_ScheduleForm> {
                           );
 
                       Navigator.pop(context);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                            content: Text('Schedule slot saved successfully')),
-                      );
+                      AppToast.success(context, 'Schedule slot saved successfully');
                     } catch (e) {
                       setState(() => _isSaving = false);
                       String errMessage = e.toString();
@@ -1276,10 +1254,7 @@ class _ScheduleFormState extends ConsumerState<_ScheduleForm> {
                         _showConflictDialog(
                             errMessage.replaceAll('Exception: ', ''));
                       } else {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                              content: Text('Failed to save schedule: $e')),
-                        );
+                        AppToast.error(context, 'Failed to save schedule: $e');
                       }
                     }
                   },
@@ -1287,7 +1262,7 @@ class _ScheduleFormState extends ConsumerState<_ScheduleForm> {
                 ? const SizedBox(
                     height: 20,
                     width: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2))
+                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                 : const Text('Save Slot'),
           ),
         ],
@@ -1296,27 +1271,29 @@ class _ScheduleFormState extends ConsumerState<_ScheduleForm> {
   }
 
   void _showConflictDialog(String message) {
+    final p = context.palette;
     showDialog(
       context: context,
       builder: (context) {
         return AlertDialog(
-          backgroundColor: const Color(0xFF131324),
+          backgroundColor: p.card,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: p.borderStrong)),
           title: Row(
-            children: const [
-              Icon(Icons.warning_amber_rounded, color: Colors.orangeAccent),
-              SizedBox(width: 8),
-              Text('Venue Conflict', style: TextStyle(color: Colors.white)),
+            children: [
+              Icon(Icons.warning_amber_rounded, color: p.amberFg),
+              const SizedBox(width: 8),
+              Text('Venue Conflict', style: GoogleFonts.inter(color: p.textPrimary, fontWeight: FontWeight.w700)),
             ],
           ),
           content: Text(
             message,
-            style: const TextStyle(color: Colors.white70),
+            style: GoogleFonts.inter(color: p.textSecondary),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Acknowledge',
-                  style: TextStyle(color: Colors.white70)),
+              child: Text('Acknowledge',
+                  style: GoogleFonts.inter(color: p.iosBlue, fontWeight: FontWeight.w600)),
             ),
           ],
         );

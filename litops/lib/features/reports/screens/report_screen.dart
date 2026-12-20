@@ -198,18 +198,17 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0A0A),
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        title: const Text('Event Report', style: TextStyle(color: Color(0xFFF3ECE2), fontWeight: FontWeight.bold)),
+      backgroundColor: p.canvas,
+      appBar: LitLifeAppBar(
+        title: 'Event Report',
+        showBack: true,
         actions: [
           if (!_loading && _data != null)
-            IconButton(
-              icon: const Icon(Icons.download),
-              onPressed: _generateReportPdf,
+            CircleIconButton(
+              icon: Icons.download_rounded,
+              onTap: _generateReportPdf,
               tooltip: 'Export PDF Report',
             ),
         ],
@@ -219,32 +218,52 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Event Report', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
-              const SizedBox(height: 8),
-              Text(_data!['event']['name'] ?? '', style: Theme.of(context).textTheme.titleLarge),
-              Text('Category: ${_data!['event']['category']}'),
-              Text('Venue: ${_data!['event']['venue'] ?? 'TBA'}'),
-              Text('Date: ${_data!['event']['event_date'] ?? 'TBA'}'),
-            ]))),
+            ClayCard(
+              padding: const EdgeInsets.all(16),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Event Report', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                Text(_data!['event']['name'] ?? '', style: Theme.of(context).textTheme.titleLarge),
+                const SizedBox(height: 4),
+                Text('Category: ${_data!['event']['category']}', style: TextStyle(color: p.textSecondary)),
+                Text('Venue: ${_data!['event']['venue'] ?? 'TBA'}', style: TextStyle(color: p.textSecondary)),
+                Text('Date: ${_data!['event']['event_date'] ?? 'TBA'}', style: TextStyle(color: p.textSecondary)),
+              ]),
+            ),
             const SizedBox(height: 16),
             Text('Statistics', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
             Row(children: [
-              Expanded(child: StatCard(title: 'Registrations', value: '${_data!['regCount']}', icon: Icons.people, color: AppTheme.balwaanColor)),
+              Expanded(child: StatCard(title: 'Registrations', value: '${_data!['regCount']}', icon: Icons.people, color: p.blueFg)),
               const SizedBox(width: 12),
-              Expanded(child: StatCard(title: 'Attendance', value: '${_data!['attCount']}', icon: Icons.check_circle, color: AppTheme.kalakruthiColor)),
+              Expanded(child: StatCard(title: 'Attendance', value: '${_data!['attCount']}', icon: Icons.check_circle, color: p.greenFg)),
               const SizedBox(width: 12),
-              Expanded(child: StatCard(title: 'Feedback', value: '${_data!['feedbackCount']}', icon: Icons.feedback, color: AppTheme.buddhimaanColor)),
+              Expanded(child: StatCard(title: 'Feedback', value: '${_data!['feedbackCount']}', icon: Icons.feedback, color: p.amberFg)),
             ]),
             const SizedBox(height: 24),
             Text('Winners', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
-            ...(_data!['results'] as List).map((r) => Card(child: ListTile(
-              leading: Icon(r['position'] == 'winner' ? Icons.emoji_events : Icons.star, color: Colors.amber),
-              title: Text(r['registrations']?['student_master']?['name'] ?? 'Unknown'),
-              subtitle: Text('${r['position']} • Score: ${r['score'] ?? 'N/A'}'),
-            ))),
+            ...(_data!['results'] as List).map((r) => Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: ClayCard(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                child: Row(
+                  children: [
+                    Icon(r['position'] == 'winner' ? Icons.emoji_events : Icons.star, color: p.amberFg),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(r['registrations']?['student_master']?['name'] ?? 'Unknown', style: TextStyle(color: p.textPrimary, fontWeight: FontWeight.w700)),
+                          Text('${r['position']} • Score: ${r['score'] ?? 'N/A'}', style: TextStyle(color: p.textSecondary, fontSize: 12)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            )),
           ],
         ),
       ),

@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../core/models/models.dart';
 import '../../../core/enums/enums.dart';
 import '../../../core/widgets/common_widgets.dart';
+import '../../../core/theme/theme.dart';
 import '../../../core/supabase/supabase_config.dart';
 import '../../../core/supabase/supabase_tables.dart';
 import '../../auth/providers/auth_provider.dart';
@@ -151,12 +152,12 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final role = ref.watch(currentUserRoleProvider);
     final eventsAsync = ref.watch(completedEventsProvider);
     final r = context.r;
+    final p = context.palette;
 
     return Scaffold(
-      backgroundColor: LitColors.void_,
+      backgroundColor: p.canvas,
       appBar: const LitLifeAppBar(title: 'Results & Standings', showBack: true),
       body: SingleChildScrollView(
         padding: EdgeInsets.only(
@@ -178,7 +179,7 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
                         return ClayCard(
                           margin: EdgeInsets.only(bottom: r.h(12)),
                           padding: EdgeInsets.all(r.w(14)),
-                          borderColor: isPublished ? LitColors.moss.withValues(alpha: 0.4) : null,
+                          borderColor: isPublished ? p.greenFg.withValues(alpha: 0.35) : null,
                           onTap: () {
                             _showResultsStandingsSheet(e);
                           },
@@ -188,15 +189,8 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
                                 width: r.w(44),
                                 height: r.w(44),
                                 decoration: BoxDecoration(
-                                  color: LitColors.clay2,
+                                  color: p.subtle,
                                   borderRadius: BorderRadius.circular(r.radius(12)),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.black.withValues(alpha: 0.35),
-                                      offset: Offset(r.w(2), r.w(2)),
-                                      blurRadius: r.radius(5),
-                                    ),
-                                  ],
                                 ),
                                 alignment: Alignment.center,
                                 child: _AnimatedTrophyIcon(isPublished: isPublished),
@@ -208,19 +202,19 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
                                   children: [
                                     Text(
                                       e.name,
-                                      style: GoogleFonts.fredoka(
-                                        fontWeight: FontWeight.bold,
+                                      style: GoogleFonts.inter(
+                                        fontWeight: FontWeight.w700,
                                         fontSize: r.sp(14.5),
-                                        color: LitColors.bone,
+                                        color: p.textPrimary,
                                       ),
                                     ),
                                     SizedBox(height: r.h(4)),
                                     Text(
                                       '${e.category.label} • ${isPublished ? "Results Published" : "Pending Scoring"}',
-                                      style: GoogleFonts.plusJakartaSans(
-                                        color: isPublished ? LitColors.moss : LitColors.ash,
-                                        fontSize: r.sp(11),
-                                        fontWeight: isPublished ? FontWeight.bold : FontWeight.normal,
+                                      style: GoogleFonts.inter(
+                                        color: isPublished ? p.greenFg : p.textSecondary,
+                                        fontSize: r.sp(11.5),
+                                        fontWeight: isPublished ? FontWeight.w700 : FontWeight.normal,
                                       ),
                                     ),
                                   ],
@@ -228,7 +222,7 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
                               ),
                               Icon(
                                 Icons.chevron_right,
-                                color: LitColors.ash,
+                                color: p.textMuted,
                                 size: r.icon(20),
                               ),
                             ],
@@ -242,7 +236,7 @@ class _ResultsScreenState extends ConsumerState<ResultsScreen> {
             if (_loadingStandings)
               Container(
                 color: Colors.black45,
-                child: const Center(child: CircularProgressIndicator(color: LitColors.ember)),
+                child: Center(child: CircularProgressIndicator(color: p.iosBlue)),
               ),
           ],
         ),
@@ -261,6 +255,7 @@ class ResultsStandingsSheet extends ConsumerWidget {
     final role = ref.watch(currentUserRoleProvider);
     final resultsAsync = ref.watch(eventResultsWithDetailsProvider(event.id));
     final r = context.r;
+    final p = context.palette;
     final isPublished = event.status == EventStatus.resultsPublished;
 
     // To get the user's branch for highlighting
@@ -268,7 +263,7 @@ class ResultsStandingsSheet extends ConsumerWidget {
     final userBranch = _getUserBranch(profile);
 
     return ClayCard(
-      color: LitColors.clay,
+      color: p.card,
       borderRadius: r.radius(24),
       padding: EdgeInsets.fromLTRB(r.w(20), r.h(24), r.w(20), r.h(24) + r.bottomSafeArea),
       child: Column(
@@ -284,33 +279,26 @@ class ResultsStandingsSheet extends ConsumerWidget {
                   children: [
                     Text(
                       event.name,
-                      style: GoogleFonts.fredoka(
+                      style: GoogleFonts.inter(
                         fontSize: r.sp(20),
-                        fontWeight: FontWeight.bold,
-                        color: LitColors.bone,
+                        fontWeight: FontWeight.w800,
+                        color: p.textPrimary,
                       ),
                     ),
                     SizedBox(height: r.h(2)),
                     Text(
                       '${event.category.label} • Results Standing',
-                      style: GoogleFonts.plusJakartaSans(
-                        color: LitColors.ash,
+                      style: GoogleFonts.inter(
+                        color: p.textSecondary,
                         fontSize: r.sp(12),
                       ),
                     ),
                   ],
                 ),
               ),
-              GestureDetector(
+              CircleIconButton(
+                icon: Icons.close,
                 onTap: () => Navigator.pop(context),
-                child: Container(
-                  padding: EdgeInsets.all(r.w(6)),
-                  decoration: const BoxDecoration(
-                    color: LitColors.clay2,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(Icons.close, color: LitColors.ash, size: r.icon(18)),
-                ),
               ),
             ],
           ),
@@ -318,8 +306,8 @@ class ResultsStandingsSheet extends ConsumerWidget {
           // Show Last Updated Timestamp
           Text(
             'Last updated: ${AppUtils.formatDateTime(event.updatedAt)}',
-            style: GoogleFonts.plusJakartaSans(
-              color: LitColors.ash,
+            style: GoogleFonts.inter(
+              color: p.textMuted,
               fontSize: r.sp(10.5),
               fontStyle: FontStyle.italic,
             ),
@@ -335,24 +323,24 @@ class ResultsStandingsSheet extends ConsumerWidget {
                         children: [
                           Icon(
                             Icons.hourglass_empty_rounded,
-                            color: LitColors.ash,
+                            color: p.textMuted,
                             size: r.icon(48),
                           ),
                           SizedBox(height: r.h(16)),
                           Text(
                             'Results have not been published yet.',
-                            style: GoogleFonts.plusJakartaSans(
-                              color: LitColors.bone,
+                            style: GoogleFonts.inter(
+                              color: p.textPrimary,
                               fontSize: r.sp(14),
-                              fontWeight: FontWeight.bold,
+                              fontWeight: FontWeight.w700,
                             ),
                             textAlign: TextAlign.center,
                           ),
                           SizedBox(height: r.h(6)),
                           Text(
                             'The event rankings will appear here once official points are submitted.',
-                            style: GoogleFonts.plusJakartaSans(
-                              color: LitColors.ash,
+                            style: GoogleFonts.inter(
+                              color: p.textSecondary,
                               fontSize: r.sp(11.5),
                             ),
                             textAlign: TextAlign.center,
@@ -378,29 +366,29 @@ class ResultsStandingsSheet extends ConsumerWidget {
                             },
                             defaultVerticalAlignment: TableCellVerticalAlignment.middle,
                             border: TableBorder.symmetric(
-                              inside: BorderSide(color: LitColors.ash.withValues(alpha: 0.1), width: 1),
+                              inside: BorderSide(color: p.borderSoft, width: 1),
                             ),
                             children: [
                               TableRow(
                                 decoration: BoxDecoration(
-                                  color: LitColors.clay.withValues(alpha: 0.3),
+                                  color: p.strip,
                                 ),
                                 children: [
                                   Padding(
                                     padding: EdgeInsets.symmetric(vertical: r.h(8)),
-                                    child: _tableHeader('Rank', r),
+                                    child: _tableHeader(context, 'Rank', r),
                                   ),
                                   Padding(
                                     padding: EdgeInsets.symmetric(vertical: r.h(8)),
-                                    child: _tableHeader('Department', r),
+                                    child: _tableHeader(context, 'Department', r),
                                   ),
                                   Padding(
                                     padding: EdgeInsets.symmetric(vertical: r.h(8)),
-                                    child: _tableHeader('Code', r),
+                                    child: _tableHeader(context, 'Code', r),
                                   ),
                                   Padding(
                                     padding: EdgeInsets.symmetric(vertical: r.h(8)),
-                                    child: _tableHeader('Total', r),
+                                    child: _tableHeader(context, 'Total', r),
                                   ),
                                 ],
                               ),
@@ -415,7 +403,7 @@ class ResultsStandingsSheet extends ConsumerWidget {
                                 
                                 return TableRow(
                                   decoration: BoxDecoration(
-                                    color: isMyBranch ? LitColors.ember.withValues(alpha: 0.08) : null,
+                                    color: isMyBranch ? p.blueBg : null,
                                   ),
                                   children: [
                                     Padding(
@@ -428,9 +416,9 @@ class ResultsStandingsSheet extends ConsumerWidget {
                                             if (isTie)
                                               Text(
                                                 '=',
-                                                style: GoogleFonts.plusJakartaSans(
-                                                  color: LitColors.amber,
-                                                  fontWeight: FontWeight.bold,
+                                                style: GoogleFonts.inter(
+                                                  color: p.amberFg,
+                                                  fontWeight: FontWeight.w700,
                                                   fontSize: r.sp(12),
                                                 ),
                                               ),
@@ -442,9 +430,9 @@ class ResultsStandingsSheet extends ConsumerWidget {
                                       padding: EdgeInsets.symmetric(vertical: r.h(10), horizontal: r.w(6)),
                                       child: Text(
                                         name,
-                                        style: GoogleFonts.plusJakartaSans(
-                                          color: isMyBranch ? LitColors.ember : LitColors.bone,
-                                          fontWeight: isMyBranch ? FontWeight.bold : FontWeight.w500,
+                                        style: GoogleFonts.inter(
+                                          color: isMyBranch ? p.blueFg : p.textPrimary,
+                                          fontWeight: isMyBranch ? FontWeight.w700 : FontWeight.w500,
                                           fontSize: r.sp(11.5),
                                         ),
                                       ),
@@ -454,9 +442,9 @@ class ResultsStandingsSheet extends ConsumerWidget {
                                       child: Center(
                                         child: Text(
                                           branch,
-                                          style: GoogleFonts.plusJakartaSans(
-                                            color: isMyBranch ? LitColors.ember : LitColors.ash,
-                                            fontWeight: isMyBranch ? FontWeight.bold : FontWeight.normal,
+                                          style: GoogleFonts.inter(
+                                            color: isMyBranch ? p.blueFg : p.textSecondary,
+                                            fontWeight: isMyBranch ? FontWeight.w700 : FontWeight.normal,
                                             fontSize: r.sp(11),
                                           ),
                                         ),
@@ -467,10 +455,11 @@ class ResultsStandingsSheet extends ConsumerWidget {
                                       child: Center(
                                         child: Text(
                                           '$points',
-                                          style: GoogleFonts.jetBrainsMono(
-                                            color: points > 0 ? LitColors.moss : LitColors.ash,
-                                            fontWeight: FontWeight.bold,
+                                          style: GoogleFonts.inter(
+                                            color: points > 0 ? p.greenFg : p.textMuted,
+                                            fontWeight: FontWeight.w700,
                                             fontSize: r.sp(12),
+                                            fontFeatures: const [FontFeature.tabularFigures()],
                                           ),
                                         ),
                                       ),
@@ -526,13 +515,13 @@ class ResultsStandingsSheet extends ConsumerWidget {
     );
   }
 
-  Widget _tableHeader(String text, Responsive r) {
+  Widget _tableHeader(BuildContext context, String text, Responsive r) {
     return Text(
       text,
-      style: GoogleFonts.fredoka(
-        color: LitColors.bone,
+      style: GoogleFonts.inter(
+        color: context.palette.textPrimary,
         fontSize: r.sp(11),
-        fontWeight: FontWeight.bold,
+        fontWeight: FontWeight.w700,
       ),
       textAlign: TextAlign.center,
     );
@@ -548,10 +537,11 @@ class ResultsStandingsSheet extends ConsumerWidget {
     } else {
       return Text(
         '$rank',
-        style: GoogleFonts.jetBrainsMono(
+        style: GoogleFonts.inter(
           color: LitColors.ash,
-          fontWeight: FontWeight.bold,
+          fontWeight: FontWeight.w700,
           fontSize: r.sp(12),
+          fontFeatures: const [FontFeature.tabularFigures()],
         ),
       );
     }

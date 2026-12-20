@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../../core/models/models.dart';
+import '../../../core/theme/theme.dart';
 import '../../../core/widgets/common_widgets.dart';
+import '../../../core/widgets/top_notification.dart';
 import '../providers/admin_providers.dart';
 import '../../auth/providers/auth_provider.dart';
 
@@ -31,14 +33,11 @@ class _YearlyDatabaseScreenState extends ConsumerState<YearlyDatabaseScreen> {
   Widget build(BuildContext context) {
     final archivesAsync = ref.watch(yearlyArchivesProvider);
 
+    final p = context.palette;
+
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Yearly Fest Databases'),
-        backgroundColor: const Color(0xFF0A0A0A),
-        foregroundColor: const Color(0xFFF3ECE2),
-        elevation: 0,
-      ),
-      backgroundColor: const Color(0xFF0A0A0A),
+      appBar: const LitLifeAppBar(title: 'Yearly Fest Databases', showBack: true),
+      backgroundColor: p.canvas,
       body: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(
@@ -53,16 +52,16 @@ class _YearlyDatabaseScreenState extends ConsumerState<YearlyDatabaseScreen> {
               children: [
                 Text(
                   'Archived Fests',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: GoogleFonts.inter(
                     fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white70,
+                    fontWeight: FontWeight.w700,
+                    color: p.textSecondary,
                   ),
                 ),
                 TextButton.icon(
                   onPressed: () => _showAddYearDialog(context),
-                  icon: const Icon(Icons.archive_outlined, color: Color(0xFF10B981), size: 18),
-                  label: const Text('Archive New Year', style: TextStyle(color: Color(0xFF10B981))),
+                  icon: Icon(Icons.archive_outlined, color: p.greenFg, size: 18),
+                  label: Text('Archive New Year', style: TextStyle(color: p.greenFg, fontWeight: FontWeight.w700)),
                 ),
               ],
             ),
@@ -103,16 +102,17 @@ class _YearlyDatabaseScreenState extends ConsumerState<YearlyDatabaseScreen> {
   }
 
   Widget _buildInfoCard() {
+    final p = context.palette;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF3B82F6).withValues(alpha: 0.1),
+        color: p.blueBg,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFF3B82F6).withValues(alpha: 0.25)),
+        border: Border.all(color: p.iosBlue.withValues(alpha: 0.25)),
       ),
       child: Row(
         children: [
-          const Icon(Icons.info_outline_rounded, color: Color(0xFF60A5FA), size: 28),
+          Icon(Icons.info_outline_rounded, color: p.iosBlue, size: 28),
           const SizedBox(width: 16),
           Expanded(
             child: Column(
@@ -120,19 +120,19 @@ class _YearlyDatabaseScreenState extends ConsumerState<YearlyDatabaseScreen> {
               children: [
                 Text(
                   'Storage Constraints Enforced',
-                  style: GoogleFonts.plusJakartaSans(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
+                  style: GoogleFonts.inter(
+                    color: p.textPrimary,
+                    fontWeight: FontWeight.w700,
                     fontSize: 14,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'To control database costs, Lit Life retains a maximum of 4 years of historical archives. '
+                  'To control database costs, LitOps retains a maximum of 4 years of historical archives. '
                   'Attempting to add a 5th year will trigger a system protection limit.',
-                  style: GoogleFonts.plusJakartaSans(
-                    color: Colors.white.withValues(alpha: 0.6),
-                    fontSize: 11,
+                  style: GoogleFonts.inter(
+                    color: p.textSecondary,
+                    fontSize: 11.5,
                   ),
                 ),
               ],
@@ -144,17 +144,19 @@ class _YearlyDatabaseScreenState extends ConsumerState<YearlyDatabaseScreen> {
   }
 
   Widget _buildArchiveCard(YearlyArchive archive, int totalArchives) {
+    final p = context.palette;
     final formattedDate = DateFormat('MMMM d, yyyy').format(archive.createdAt);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.03),
-        borderRadius: BorderRadius.circular(24),
+        color: p.card,
+        borderRadius: BorderRadius.circular(22),
         border: Border.all(
-          color: Colors.white.withValues(alpha: 0.06),
+          color: p.borderSoft,
           width: 1,
         ),
+        boxShadow: p.cardShadow,
       ),
       child: Padding(
         padding: const EdgeInsets.all(20.0),
@@ -169,16 +171,17 @@ class _YearlyDatabaseScreenState extends ConsumerState<YearlyDatabaseScreen> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF6366F1).withValues(alpha: 0.15),
+                        color: p.blueBg,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFF6366F1).withValues(alpha: 0.3)),
+                        border: Border.all(color: p.iosBlue.withValues(alpha: 0.3)),
                       ),
                       child: Text(
                         archive.festYear.toString(),
-                        style: GoogleFonts.plusJakartaSans(
-                          color: const Color(0xFF90CAF9),
+                        style: GoogleFonts.inter(
+                          color: p.blueFg,
                           fontWeight: FontWeight.w800,
                           fontSize: 18,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
                     ),
@@ -188,16 +191,16 @@ class _YearlyDatabaseScreenState extends ConsumerState<YearlyDatabaseScreen> {
                       children: [
                         Text(
                           archive.festName,
-                          style: GoogleFonts.plusJakartaSans(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
+                          style: GoogleFonts.inter(
+                            color: p.textPrimary,
+                            fontWeight: FontWeight.w700,
                             fontSize: 16,
                           ),
                         ),
                         Text(
                           'Created on $formattedDate',
-                          style: GoogleFonts.plusJakartaSans(
-                            color: Colors.white38,
+                          style: GoogleFonts.inter(
+                            color: p.textMuted,
                             fontSize: 11,
                           ),
                         ),
@@ -206,14 +209,14 @@ class _YearlyDatabaseScreenState extends ConsumerState<YearlyDatabaseScreen> {
                   ],
                 ),
                 IconButton(
-                  icon: const Icon(Icons.delete_forever_rounded, color: Colors.redAccent),
+                  icon: Icon(Icons.delete_forever_rounded, color: p.redFg),
                   onPressed: () => _confirmDeleteArchive(archive),
                   tooltip: 'Delete Year',
                 ),
               ],
             ),
             const SizedBox(height: 18),
-            const Divider(color: Colors.white12, height: 1),
+            Divider(color: p.borderSoft, height: 1),
             const SizedBox(height: 16),
 
             // Statistics Grid inside card
@@ -233,23 +236,25 @@ class _YearlyDatabaseScreenState extends ConsumerState<YearlyDatabaseScreen> {
   }
 
   Widget _buildStatItem(String label, String value) {
+    final p = context.palette;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           value,
-          style: GoogleFonts.plusJakartaSans(
-            color: Colors.white,
+          style: GoogleFonts.inter(
+            color: p.textPrimary,
             fontSize: 16,
-            fontWeight: FontWeight.bold,
+            fontWeight: FontWeight.w800,
+            fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),
         const SizedBox(height: 2),
         Text(
           label,
-          style: GoogleFonts.plusJakartaSans(
-            color: Colors.white38,
-            fontSize: 10,
+          style: GoogleFonts.inter(
+            color: p.textMuted,
+            fontSize: 10.5,
           ),
         ),
       ],
@@ -257,15 +262,19 @@ class _YearlyDatabaseScreenState extends ConsumerState<YearlyDatabaseScreen> {
   }
 
   void _showAddYearDialog(BuildContext context) {
+    final p = context.palette;
     showDialog(
       context: context,
       builder: (context) {
         return AlertDialog(
-          backgroundColor: const Color(0xFF131324),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+          backgroundColor: p.card,
+          surfaceTintColor: Colors.transparent,
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(22),
+              side: BorderSide(color: p.borderSoft)),
           title: Text(
             'Archive Year',
-            style: GoogleFonts.plusJakartaSans(color: Colors.white, fontWeight: FontWeight.bold),
+            style: GoogleFonts.inter(color: p.textPrimary, fontWeight: FontWeight.w800),
           ),
           content: Form(
             key: _formKey,
@@ -275,12 +284,12 @@ class _YearlyDatabaseScreenState extends ConsumerState<YearlyDatabaseScreen> {
                 TextFormField(
                   controller: _yearCtrl,
                   keyboardType: TextInputType.number,
-                  style: const TextStyle(color: Colors.white),
+                  style: TextStyle(color: p.textPrimary),
                   decoration: InputDecoration(
                     labelText: 'Fest Year',
-                    labelStyle: const TextStyle(color: Colors.white60),
+                    labelStyle: TextStyle(color: p.textSecondary),
                     filled: true,
-                    fillColor: Colors.white.withValues(alpha: 0.05),
+                    fillColor: p.subtle,
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                   ),
                   validator: (v) {
@@ -293,12 +302,12 @@ class _YearlyDatabaseScreenState extends ConsumerState<YearlyDatabaseScreen> {
                 const SizedBox(height: 16),
                 TextFormField(
                   controller: _nameCtrl,
-                  style: const TextStyle(color: Colors.white),
+                  style: TextStyle(color: p.textPrimary),
                   decoration: InputDecoration(
                     labelText: 'Fest Name',
-                    labelStyle: const TextStyle(color: Colors.white60),
+                    labelStyle: TextStyle(color: p.textSecondary),
                     filled: true,
-                    fillColor: Colors.white.withValues(alpha: 0.05),
+                    fillColor: p.subtle,
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                   ),
                   validator: (v) => v == null || v.trim().isEmpty ? 'Enter name' : null,
@@ -309,16 +318,27 @@ class _YearlyDatabaseScreenState extends ConsumerState<YearlyDatabaseScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel', style: TextStyle(color: Colors.white54)),
+              child: Text('Cancel', style: TextStyle(color: p.textSecondary)),
             ),
             StatefulBuilder(
               builder: (context, setBtnState) {
                 return ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: p.accentDark,
+                    foregroundColor: p.accentDarkFg,
+                    elevation: 0,
+                  ),
                   onPressed: _isSaving
                       ? null
                       : () async {
                           if (!_formKey.currentState!.validate()) return;
                           setBtnState(() => _isSaving = true);
+                          final toastId = AppToast.startTask(
+                            context,
+                            'Saving ${_nameCtrl.text.trim()}...',
+                            title: 'Archiving Year',
+                            type: ToastType.processing,
+                          );
                           try {
                             final user = ref.read(currentProfileProvider);
                             final createdBy = user?.id ?? '';
@@ -328,20 +348,28 @@ class _YearlyDatabaseScreenState extends ConsumerState<YearlyDatabaseScreen> {
                                   festName: _nameCtrl.text.trim(),
                                   createdBy: createdBy,
                                 );
-                            
+
                             Navigator.pop(context);
                             _yearCtrl.clear();
                             _nameCtrl.clear();
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Year archived successfully')),
+                            AppToast.finishTask(
+                              toastId,
+                              'Year archived successfully',
+                              title: 'Archived',
+                              type: ToastType.success,
                             );
                           } catch (e) {
                             String errMessage = e.toString();
                             if (errMessage.contains('Maximum storage limit reached')) {
+                              AppToast.dismiss(toastId);
                               _showLimitWarningDialog();
                             } else {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text('Failed to archive: $e')),
+                              AppToast.finishTask(
+                                toastId,
+                                'Failed to archive: $e',
+                                title: 'Archive Failed',
+                                type: ToastType.failed,
+                                duration: const Duration(seconds: 4),
                               );
                             }
                           } finally {
@@ -362,30 +390,34 @@ class _YearlyDatabaseScreenState extends ConsumerState<YearlyDatabaseScreen> {
 
   void _showLimitWarningDialog() {
     // Dismiss previous dialog first if needed, but since exception occurred during submission, the dialog is already closed or we pop it.
+    final p = context.palette;
     showDialog(
       context: context,
       builder: (context) {
         return AlertDialog(
-          backgroundColor: const Color(0xFF131324),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+          backgroundColor: p.card,
+          surfaceTintColor: Colors.transparent,
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(22),
+              side: BorderSide(color: p.borderSoft)),
           title: Row(
             children: [
-              const Icon(Icons.warning_amber_rounded, color: Colors.orangeAccent),
+              Icon(Icons.warning_amber_rounded, color: p.amberFg),
               const SizedBox(width: 10),
               Text(
                 'Storage Limit Reached',
-                style: GoogleFonts.plusJakartaSans(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18),
+                style: GoogleFonts.inter(color: p.textPrimary, fontWeight: FontWeight.w800, fontSize: 18),
               ),
             ],
           ),
           content: Text(
             'Maximum storage limit reached (4 years). Please delete the oldest fest database before archiving a new year.',
-            style: GoogleFonts.plusJakartaSans(color: Colors.white70, fontSize: 13),
+            style: GoogleFonts.inter(color: p.textSecondary, fontSize: 13),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Acknowledge', style: TextStyle(color: Colors.white70)),
+              child: Text('Acknowledge', style: TextStyle(color: p.iosBlue, fontWeight: FontWeight.w700)),
             ),
           ],
         );
@@ -411,17 +443,14 @@ class _YearlyDatabaseScreenState extends ConsumerState<YearlyDatabaseScreen> {
                 archive.festYear,
               );
           if (context.mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                  content: Text(
-                      'Yearly database and associated student records deleted successfully')),
+            AppToast.success(
+              context,
+              'Yearly database and associated student records deleted successfully',
             );
           }
         } catch (e) {
           if (context.mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('Failed to delete yearly database: $e')),
-            );
+            AppToast.error(context, 'Failed to delete yearly database: $e');
           }
         }
       },

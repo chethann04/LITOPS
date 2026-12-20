@@ -1,123 +1,204 @@
-import { createClient } from "@/utils/supabase/server";
 import { cookies } from "next/headers";
+import { createClient } from "@/utils/supabase/server";
+import { LitOpsThemeShell } from "@/components/LitOpsThemeShell";
+
+interface TodoRow {
+  id: number | string;
+  name: string;
+  completed?: boolean;
+  created_at?: string;
+}
+
+export const dynamic = "force-dynamic";
 
 export default async function Page() {
-  const cookieStore = await cookies();
-  const supabase = createClient(cookieStore);
+  let todos: TodoRow[] = [];
+  let errorMessage: string | null = null;
+  const hasEnv =
+    Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL) &&
+    Boolean(process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY);
 
-  // Fetch todos from Supabase
-  const { data: todos, error } = await supabase
-    .from("todos")
-    .select("*")
-    .order("created_at", { ascending: false })
-    .limit(50);
+  if (!hasEnv) {
+    errorMessage =
+      "NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY are not configured in this environment.";
+  } else {
+    try {
+      const cookieStore = await cookies();
+      const supabase = createClient(cookieStore);
+      const { data, error } = await supabase
+        .from("todos")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(50);
+
+      if (error) {
+        errorMessage = error.message;
+      } else {
+        todos = (data as TodoRow[]) ?? [];
+      }
+    } catch (err) {
+      errorMessage = err instanceof Error ? err.message : "Failed to connect to Supabase";
+    }
+  }
+
+  const statusTone = errorMessage ? "status-amber" : "status-green";
+  const statusLabel = errorMessage ? "Schema Pending" : "Connected";
 
   return (
-    <div className="min-h-screen bg-radial from-slate-900 via-slate-950 to-black text-slate-100 flex flex-col items-center justify-center p-6 sm:p-12 font-sans selection:bg-indigo-500 selection:text-white">
-      {/* Background Glows */}
-      <div className="absolute top-1/4 left-1/4 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-1/4 right-1/4 translate-x-1/2 translate-y-1/2 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
-
-      <div className="w-full max-w-2xl bg-slate-900/60 backdrop-blur-xl border border-slate-800/80 rounded-3xl p-8 shadow-2xl relative overflow-hidden">
-        {/* Header Decorator */}
-        <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-indigo-500 via-purple-500 to-emerald-500" />
-        
-        <div className="flex flex-col items-center sm:items-start gap-4 mb-8">
-          <div className="flex items-center gap-3">
-            <span className="flex h-3 w-3 relative">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
+    <LitOpsThemeShell>
+      {/* Hero Greeting Header */}
+      <div className="flex flex-wrap items-start justify-between gap-4 mb-5">
+        <div>
+          <div className="flex items-center gap-2 mb-1">
+            <span
+              className="text-[11px] font-bold uppercase tracking-[0.08em]"
+              style={{ color: "var(--text-muted)" }}
+            >
+              Supabase SSR Console
             </span>
-            <span className="text-xs font-semibold uppercase tracking-wider text-indigo-400">
-              Supabase SSR Connection
+            <span className={`status-chip ${statusTone}`}>
+              <span
+                className="w-1.5 h-1.5 rounded-full"
+                style={{
+                  backgroundColor: errorMessage ? "var(--amber-fg)" : "var(--green-fg)",
+                }}
+              />
+              {statusLabel}
             </span>
           </div>
-          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight bg-gradient-to-r from-white via-slate-200 to-slate-400 bg-clip-text text-transparent">
-            LitOps Tasks & Todos
+          <h1 className="text-[26px] font-bold tracking-tight-pro leading-tight">
+            LITOPS Web Operations
           </h1>
-          <p className="text-sm text-slate-400">
-            Realtime database entries from your Supabase instance.
+          <p className="text-[13px] mt-1" style={{ color: "var(--text-secondary)" }}>
+            Editorial Monochrome web portal synced to The Literary Club Supabase backend.
           </p>
         </div>
 
-        {error ? (
-          <div className="bg-amber-500/10 border border-amber-500/20 rounded-2xl p-6 text-amber-200/90 text-sm leading-relaxed flex flex-col gap-4">
-            <div className="flex items-center gap-2 font-bold text-amber-400">
-              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-              </svg>
+        <a
+          href="https://supabase.com/docs/guides/auth/server-side/nextjs"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="px-4 py-2.5 rounded-full pill-dark text-[12.5px] font-semibold shadow-sm transition hover:opacity-90"
+        >
+          Supabase SSR Docs
+        </a>
+      </div>
+
+      {/* 3-Column Surface Strip */}
+      <div className="surface-strip grid grid-cols-3 py-3.5 px-3 text-center mb-5">
+        <div>
+          <div className="text-[18px] font-bold tabular">{todos.length}</div>
+          <div className="text-[11px]" style={{ color: "var(--text-secondary)" }}>
+            tasks loaded
+          </div>
+        </div>
+        <div className="border-x" style={{ borderColor: "var(--border-soft)" }}>
+          <div
+            className="text-[18px] font-bold tabular"
+            style={{ color: errorMessage ? "var(--amber-fg)" : "var(--green-fg)" }}
+          >
+            {errorMessage ? "Notice" : "Live"}
+          </div>
+          <div className="text-[11px]" style={{ color: "var(--text-secondary)" }}>
+            SSR status
+          </div>
+        </div>
+        <div>
+          <div className="text-[18px] font-bold tabular">v2.4</div>
+          <div className="text-[11px]" style={{ color: "var(--text-secondary)" }}>
+            design system
+          </div>
+        </div>
+      </div>
+
+      {/* Live Supabase Todos Card */}
+      <section id="supabase-sync" className="surface-card p-5">
+        <div className="flex items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 className="text-[15px] font-bold tracking-tight">
+              Club Tasks &amp; Operational Todos
+            </h2>
+            <p className="text-[12px]" style={{ color: "var(--text-secondary)" }}>
+              Realtime records queried via Next.js App Router + Supabase SSR
+            </p>
+          </div>
+          <span className="status-chip status-blue">
+            <span
+              className="w-1.5 h-1.5 rounded-full"
+              style={{ backgroundColor: "var(--blue-fg)" }}
+            />
+            Inter · Tabular
+          </span>
+        </div>
+
+        {errorMessage ? (
+          <div
+            className="p-4 rounded-[18px] border space-y-3"
+            style={{
+              backgroundColor: "var(--amber-bg)",
+              borderColor: "var(--border-soft)",
+            }}
+          >
+            <div
+              className="text-[13px] font-bold flex items-center gap-2"
+              style={{ color: "var(--amber-fg)" }}
+            >
               Database Table Notice
             </div>
-            <p>
-              Successfully connected to Supabase, but could not query the <code className="bg-amber-500/20 px-1.5 py-0.5 rounded text-amber-300 font-mono text-xs">todos</code> table. 
-              This is typical if the table does not exist yet. You can create it in your Supabase SQL Editor:
+            <p className="text-[12.5px] leading-relaxed" style={{ color: "var(--text-primary)" }}>
+              {errorMessage}
             </p>
-            <pre className="bg-slate-950/80 p-4 rounded-xl font-mono text-xs text-indigo-300 overflow-x-auto border border-slate-800">
-{`CREATE TABLE todos (
+            <pre
+              className="surface-subtle p-3.5 text-[11.5px] font-mono overflow-x-auto leading-relaxed"
+              style={{ color: "var(--text-primary)" }}
+            >{`CREATE TABLE todos (
   id BIGSERIAL PRIMARY KEY,
   name TEXT NOT NULL,
   completed BOOLEAN DEFAULT false,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
--- Insert dummy data
-INSERT INTO todos (name) VALUES 
+INSERT INTO todos (name) VALUES
 ('Setup Next.js web application'),
 ('Connect Supabase SSR helpers'),
-('Secure user authentication & sessions');`}
-            </pre>
+('Secure user authentication & sessions');`}</pre>
           </div>
-        ) : !todos || todos.length === 0 ? (
-          <div className="text-center py-12 flex flex-col items-center justify-center gap-4 border border-dashed border-slate-800 rounded-2xl">
-            <div className="p-3 bg-indigo-500/10 rounded-full text-indigo-400">
-              <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
-              </svg>
-            </div>
-            <div>
-              <p className="font-semibold text-slate-200">No todos found</p>
-              <p className="text-xs text-slate-500 mt-1">Insert a row into the database to see it update here.</p>
-            </div>
+        ) : todos.length === 0 ? (
+          <div
+            className="py-10 text-center rounded-[18px] border-[1.5px] border-dashed"
+            style={{ borderColor: "var(--border-strong)" }}
+          >
+            <p className="text-[13.5px] font-bold">No todos found</p>
+            <p className="text-[12px] mt-1" style={{ color: "var(--text-secondary)" }}>
+              Insert a row into the Supabase todos table to see it rendered here.
+            </p>
           </div>
         ) : (
-          <ul className="flex flex-col gap-3">
+          <ul className="space-y-2.5">
             {todos.map((todo) => (
-              <li 
+              <li
                 key={todo.id}
-                className="flex items-center justify-between p-4 rounded-xl bg-slate-800/40 border border-slate-800 hover:border-slate-700/80 transition-all duration-300 hover:bg-slate-800/60 group"
+                className="surface-subtle px-4 py-3 flex items-center justify-between gap-3"
               >
-                <div className="flex items-center gap-3">
-                  <span className="h-5 w-5 rounded-full border border-indigo-500/30 flex items-center justify-center text-indigo-400 bg-indigo-500/5 group-hover:scale-105 transition-transform">
-                    ✓
+                <div className="flex items-center gap-3 min-w-0">
+                  <span
+                    className="w-6 h-6 rounded-full pill-dark flex items-center justify-center text-[11px] font-bold shrink-0"
+                  >
+                    {todo.completed ? "✓" : "•"}
                   </span>
-                  <span className="text-sm font-medium text-slate-200 group-hover:text-white transition-colors">
-                    {todo.name}
-                  </span>
+                  <span className="text-[13px] font-semibold truncate">{todo.name}</span>
                 </div>
-                <span className="text-xs text-slate-500 font-mono">
-                  ID: {todo.id}
+                <span
+                  className="text-[11px] font-mono tabular shrink-0"
+                  style={{ color: "var(--text-muted)" }}
+                >
+                  #{todo.id}
                 </span>
               </li>
             ))}
           </ul>
         )}
-        
-        {/* Footer info */}
-        <div className="mt-8 pt-6 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-          <p>Next.js App Router + Supabase SSR</p>
-          <a 
-            href="https://supabase.com/docs/guides/auth/server-side/nextjs"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hover:text-indigo-400 transition-colors flex items-center gap-1"
-          >
-            Documentation 
-            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-            </svg>
-          </a>
-        </div>
-      </div>
-    </div>
+      </section>
+    </LitOpsThemeShell>
   );
 }

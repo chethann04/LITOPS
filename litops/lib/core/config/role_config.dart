@@ -155,14 +155,14 @@ class RoleConfig {
   List<Map<String, dynamic>> getQuickServices() {
     final showAssignments = canAssignCrew;
     return [
-      {'icon': Icons.qr_code_scanner_rounded, 'label': 'Scan QR', 'route': '/registration', 'color': LitColors.ember},
-      {'icon': Icons.calendar_today_rounded, 'label': 'Events', 'route': '/events', 'color': LitColors.amber},
+      {'icon': Icons.qr_code_scanner_rounded, 'label': 'Scan QR', 'route': '/registration', 'color': LitColors.iosBlue},
+      {'icon': Icons.calendar_today_rounded, 'label': 'Events', 'route': '/events', 'color': const Color(0xFF6366F1)},
       if (showAssignments)
         {'icon': Icons.assignment_ind_rounded, 'label': 'Assign Crew', 'route': '/assignments', 'color': LitColors.amber},
-      {'icon': Icons.group_rounded, 'label': 'Students', 'route': '/students', 'color': LitColors.ash},
+      {'icon': Icons.group_rounded, 'label': 'Students', 'route': '/students', 'color': LitColors.blueFg},
       if (!isJunior) ...[
-        {'icon': Icons.emoji_events_rounded, 'label': 'Results', 'route': '/results', 'color': LitColors.ember},
-        {'icon': Icons.analytics_rounded, 'label': 'Analytics', 'route': '/analytics', 'color': LitColors.amber},
+        {'icon': Icons.emoji_events_rounded, 'label': 'Results', 'route': '/results', 'color': LitColors.moss},
+        {'icon': Icons.analytics_rounded, 'label': 'Analytics', 'route': '/analytics', 'color': LitColors.iosBlue},
       ],
     ];
   }

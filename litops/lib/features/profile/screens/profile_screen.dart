@@ -1,5 +1,6 @@
-import 'dart:typed_data';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -7,6 +8,9 @@ import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../../core/widgets/common_widgets.dart';
+import '../../../core/widgets/top_notification.dart';
+import '../../../core/theme/litops_tokens.dart';
+import '../../../core/theme/theme.dart';
 import '../../../core/models/models.dart';
 import '../../../core/enums/enums.dart';
 import '../widgets/profile_picture_editor.dart';
@@ -15,16 +19,16 @@ import '../../../core/utils/responsive.dart';
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
-  // Avatar color palettes matching the setup screen
+  // Avatar color palettes
   static const List<List<Color>> _avatarGradients = [
-    [Color(0xFFFF6A2C), Color(0xFFFFB14D)],
-    [Color(0xFFEC4899), Color(0xFFF472B6)],
+    [Color(0xFF18181B), Color(0xFF3F3F46)],
+    [Color(0xFF007AFF), Color(0xFF5AC8FA)],
     [Color(0xFF10B981), Color(0xFF34D399)],
     [Color(0xFFF59E0B), Color(0xFFFBBF24)],
     [Color(0xFF8B5CF6), Color(0xFFA78BFA)],
     [Color(0xFFEF4444), Color(0xFFF87171)],
     [Color(0xFF06B6D4), Color(0xFF22D3EE)],
-    [Color(0xFFD946EF), Color(0xFFE879F9)],
+    [Color(0xFFEC4899), Color(0xFFF472B6)],
   ];
 
   static const List<IconData> _avatarIcons = [
@@ -67,25 +71,81 @@ class ProfileScreen extends ConsumerWidget {
         : 'Not set';
 
     final r = context.r;
+    final p = context.palette;
 
     return Scaffold(
-      backgroundColor: LitColors.void_,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        title: Text(
-          'Member Profile',
-          style: GoogleFonts.fredoka(
-            fontWeight: FontWeight.bold,
-            color: LitColors.bone,
-          ),
-        ),
+      backgroundColor: p.canvas,
+      appBar: LitLifeAppBar(
+        title: 'Member Profile',
         actions: [
-          IconButton(
-            icon: const Icon(Icons.edit_rounded, color: LitColors.bone),
-            tooltip: 'Edit Profile',
-            onPressed: () => _showEditProfileDialog(context, ref, profile),
+          IosPillButton(
+            label: 'Edit',
+            onTap: () => _showEditProfileDialog(context, ref, profile),
+          ),
+          SizedBox(width: r.w(6)),
+          IosMoreButton(
+            tooltip: 'Profile Actions',
+            quickSegmentsBuilder: (ctx) => [
+              IosMenuQuickSegment(
+                icon: Icons.edit_outlined,
+                tooltip: 'Edit',
+                onTap: () => _showEditProfileDialog(context, ref, profile),
+              ),
+              IosMenuQuickSegment(
+                icon: Icons.photo_camera_outlined,
+                tooltip: 'Photo',
+                onTap: () => _pickAndEditAvatar(context, ref, profile),
+              ),
+              IosMenuQuickSegment(
+                icon: Icons.settings_outlined,
+                tooltip: 'Settings',
+                onTap: () => context.push('/settings'),
+              ),
+            ],
+            actionsBuilder: (ctx) => [
+              IosMenuAction(
+                label: 'Edit Profile Details',
+                subtitle: 'Update name, phone & bio',
+                icon: Icons.person_outline_rounded,
+                hasChevron: true,
+                onTap: () => _showEditProfileDialog(context, ref, profile),
+              ),
+              IosMenuAction(
+                label: 'Copy Email Address',
+                icon: Icons.copy_rounded,
+                onTap: () {
+                  Clipboard.setData(ClipboardData(text: profile.email));
+                  if (context.mounted) {
+                    AppToast.success(context, 'Email copied to clipboard');
+                  }
+                },
+              ),
+              if (profile.usn != null && profile.usn!.isNotEmpty)
+                IosMenuAction(
+                  label: 'Copy USN',
+                  icon: Icons.badge_outlined,
+                  onTap: () {
+                    Clipboard.setData(ClipboardData(text: profile.usn!));
+                    if (context.mounted) {
+                      AppToast.success(context, 'USN copied to clipboard');
+                    }
+                  },
+                ),
+              IosMenuAction(
+                label: 'Sign Out',
+                icon: Icons.logout_rounded,
+                isDestructive: true,
+                onTap: () => ConfirmDialog.show(
+                  context,
+                  title: 'Sign Out',
+                  message: 'Are you sure you want to sign out of LitOps?',
+                  confirmText: 'Sign Out',
+                  confirmColor: LitColors.coral,
+                  onConfirm: () =>
+                      ref.read(authStateProvider.notifier).signOut(),
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -105,7 +165,7 @@ class ProfileScreen extends ConsumerWidget {
                     decoration: BoxDecoration(
                       color: (profile.photoUrl != null &&
                               !profile.photoUrl!.startsWith('avatar:'))
-                          ? Colors.grey.shade900
+                          ? p.subtle
                           : null,
                       gradient: (profile.photoUrl == null ||
                               profile.photoUrl!.startsWith('avatar:'))
@@ -116,18 +176,8 @@ class ProfileScreen extends ConsumerWidget {
                             )
                           : null,
                       shape: BoxShape.circle,
-                      border: Border.all(color: LitColors.border, width: 4),
-                      boxShadow: [
-                        BoxShadow(
-                          color: (profile.photoUrl == null ||
-                                  profile.photoUrl!.startsWith('avatar:'))
-                              ? _avatarGradients[avatarIndex][0]
-                                  .withValues(alpha: 0.4)
-                              : Colors.black.withValues(alpha: 0.5),
-                          blurRadius: r.radius(28),
-                          offset: Offset(0, r.h(10)),
-                        ),
-                      ],
+                      border: Border.all(color: p.card, width: 4),
+                      boxShadow: p.cardShadow,
                       image: (profile.photoUrl != null &&
                               !profile.photoUrl!.startsWith('avatar:'))
                           ? DecorationImage(
@@ -149,14 +199,15 @@ class ProfileScreen extends ConsumerWidget {
                     onTap: () => _pickAndEditAvatar(context, ref, profile),
                     child: Container(
                       padding: EdgeInsets.all(r.w(8)),
-                      decoration: const BoxDecoration(
-                        color: LitColors.ember,
+                      decoration: BoxDecoration(
+                        color: p.accentDark,
                         shape: BoxShape.circle,
+                        border: Border.all(color: p.card, width: 2),
                       ),
                       child: Icon(
-                        Icons.edit,
-                        size: r.icon(18),
-                        color: Colors.white,
+                        Icons.edit_rounded,
+                        size: r.icon(16),
+                        color: p.accentDarkFg,
                       ),
                     ),
                   ),
@@ -169,251 +220,179 @@ class ProfileScreen extends ConsumerWidget {
             Text(
               profile.fullName,
               textAlign: TextAlign.center,
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: r.sp(26),
+              style: GoogleFonts.inter(
+                fontSize: r.sp(24),
                 fontWeight: FontWeight.w800,
-                color: LitColors.bone,
+                color: p.textPrimary,
+                letterSpacing: -0.5,
               ),
             ),
-            SizedBox(height: r.h(8)),
+            SizedBox(height: r.h(10)),
 
             // Badges Row
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: r.w(8),
+              runSpacing: r.h(6),
               children: [
-                // Post Badge
-                Container(
-                  padding: EdgeInsets.symmetric(
-                      horizontal: r.w(14), vertical: r.h(6)),
-                  decoration: BoxDecoration(
-                    color: LitColors.ember.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(r.radius(20)),
-                    border: Border.all(
-                        color: LitColors.ember.withValues(alpha: 0.4)),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.stars_rounded,
-                          color: LitColors.ember, size: r.icon(14)),
-                      SizedBox(width: r.w(6)),
-                      Text(
-                        profile.role.label,
-                        style: GoogleFonts.dancingScript(
-                          color: LitColors.amber,
-                          fontSize: r.sp(15),
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
+                StatusChip(
+                  label: profile.role.label,
+                  color: p.iosBlue,
                 ),
-                SizedBox(width: r.w(8)),
-                // Year Badge
                 if (profile.year != null)
-                  Container(
-                    padding: EdgeInsets.symmetric(
-                        horizontal: r.w(14), vertical: r.h(6)),
-                    decoration: BoxDecoration(
-                      color: LitColors.moss.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(r.radius(20)),
-                      border: Border.all(
-                          color: LitColors.moss.withValues(alpha: 0.35)),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.school_rounded,
-                            color: LitColors.moss, size: r.icon(14)),
-                        SizedBox(width: r.w(6)),
-                        Text(
-                          friendlyYear,
-                          style: GoogleFonts.plusJakartaSans(
-                            color: LitColors.moss,
-                            fontSize: r.sp(12),
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
+                  StatusChip(
+                    label: friendlyYear,
+                    color: p.greenFg,
                   ),
               ],
             ),
-            SizedBox(height: r.h(32)),
+            SizedBox(height: r.h(28)),
 
             // ── PERSONAL INFORMATION SECTION ──
-            _buildSectionHeader('Details & Contact', Icons.badge_outlined),
-            const SizedBox(height: 12),
-            _buildClayCard(
-              child: Column(
-                children: [
-                  _buildInfoTile(
+            IosGroupedSection(
+              title: 'DETAILS & CONTACT',
+              dividerIndent: 58,
+              children: [
+                IosListRow(
+                  leading: IosSquircleIcon(
                     icon: Icons.email_outlined,
-                    title: 'Email Address',
-                    value: profile.email,
+                    backgroundColor: p.iosBlue,
                   ),
-                  _buildDivider(),
-                  _buildInfoTile(
+                  title: 'Email Address',
+                  subtitle: profile.email,
+                ),
+                IosListRow(
+                  leading: const IosSquircleIcon(
                     icon: Icons.phone_outlined,
-                    title: 'Phone Number',
-                    value: profile.phone ?? 'Not set',
+                    backgroundColor: LitOpsTokens.iosGreen,
                   ),
-                  _buildDivider(),
-                  _buildInfoTile(
+                  title: 'Phone Number',
+                  trailingText: profile.phone ?? 'Not set',
+                ),
+                IosListRow(
+                  leading: const IosSquircleIcon(
                     icon: Icons.cake_outlined,
-                    title: 'Date of Birth',
-                    value: profile.dateOfBirth != null
-                        ? DateFormat('MMMM d, yyyy')
-                            .format(profile.dateOfBirth!)
-                        : 'Not set',
+                    backgroundColor: Color(0xFFFF9500),
                   ),
-                  if (!profile.role.isSuperAdmin) ...[
-                    _buildDivider(),
-                    _buildInfoTile(
+                  title: 'Date of Birth',
+                  trailingText: profile.dateOfBirth != null
+                      ? DateFormat('MMMM d, yyyy').format(profile.dateOfBirth!)
+                      : 'Not set',
+                ),
+                if (!profile.role.isSuperAdmin)
+                  IosListRow(
+                    leading: const IosSquircleIcon(
                       icon: Icons.badge_outlined,
-                      title: 'USN',
-                      value: profile.usn ?? 'Not set',
+                      backgroundColor: Color(0xFF5856D6),
                     ),
-                  ],
-                  _buildDivider(),
-                  _buildInfoTile(
+                    title: 'USN',
+                    trailingText: profile.usn ?? 'Not set',
+                  ),
+                IosListRow(
+                  leading: IosSquircleIcon(
                     icon: Icons.calendar_today_outlined,
-                    title: 'Academic Year',
-                    value: friendlyYear,
+                    backgroundColor: p.iosBlue,
                   ),
-                  _buildDivider(),
-                  _buildInfoTile(
+                  title: 'Academic Year',
+                  trailingText: friendlyYear,
+                ),
+                IosListRow(
+                  leading: const IosSquircleIcon(
                     icon: Icons.workspace_premium_outlined,
-                    title: 'Club Position',
-                    value: profile.role.label,
-                    isCursive: true,
+                    backgroundColor: Color(0xFFAF52DE),
                   ),
-                ],
-              ),
+                  title: 'Club Position',
+                  trailingText: profile.role.label,
+                ),
+              ],
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 22),
 
             // ── SECURITY & SESSION ──
-            _buildSectionHeader('Session details', Icons.security_rounded),
-            const SizedBox(height: 12),
-            _buildClayCard(
-              child: Column(
-                children: [
-                  ListTile(
-                    leading: Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: LitColors.moss.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: const Icon(Icons.devices_rounded,
-                          color: LitColors.moss, size: 20),
-                    ),
-                    title: Text(
-                      'Current Active Session',
-                      style: GoogleFonts.plusJakartaSans(
-                        color: LitColors.bone,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    subtitle: Text(
-                      'This Device • Secure Supabase Login',
-                      style: GoogleFonts.plusJakartaSans(
-                        color: LitColors.ash,
-                        fontSize: 12,
-                      ),
-                    ),
+            IosGroupedSection(
+              title: 'SESSION DETAILS',
+              dividerIndent: 58,
+              children: [
+                const IosListRow(
+                  leading: IosSquircleIcon(
+                    icon: Icons.devices_rounded,
+                    backgroundColor: LitOpsTokens.iosGreen,
                   ),
-                  if (profile.role.isSuperAdmin) ...[
-                    _buildDivider(),
-                    ListTile(
-                      leading: Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: LitColors.amber.withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: const Icon(Icons.dvr_rounded,
-                            color: LitColors.amber, size: 20),
-                      ),
-                      title: Text(
-                        'Manage Active Sessions',
-                        style: GoogleFonts.plusJakartaSans(
-                          color: LitColors.amber,
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      trailing: const Icon(Icons.chevron_right,
-                          color: LitColors.amber),
-                      onTap: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                                'All device sessions are currently active and healthy.'),
-                            behavior: SnackBarBehavior.floating,
-                          ),
-                        );
-                      },
+                  title: 'Current Active Session',
+                  subtitle: 'This Device • Secure Supabase Login',
+                ),
+                if (profile.role.isSuperAdmin)
+                  IosListRow(
+                    leading: const IosSquircleIcon(
+                      icon: Icons.dvr_rounded,
+                      backgroundColor: Color(0xFFFF9500),
                     ),
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(height: 24),
-
-            // ── SYSTEM SETTINGS & UTILITIES ──
-            _buildSectionHeader(
-                'App Settings & Verification', Icons.settings_outlined),
-            const SizedBox(height: 12),
-            _buildClayCard(
-              child: Column(
-                children: [
-                  _buildActionTile(
-                    context: context,
-                    icon: Icons.settings_suggest_outlined,
-                    title: 'Settings',
-                    subtitle: 'Change app preferences',
-                    onTap: () => context.push('/settings'),
-                  ),
-                  _buildDivider(),
-                  _buildActionTile(
-                    context: context,
-                    icon: Icons.info_outline_rounded,
-                    title: 'About Lit Life',
-                    subtitle: 'Version 1.0.0 (Stable Build)',
+                    title: 'Manage Active Sessions',
+                    showChevron: true,
                     onTap: () {
-                      showAboutDialog(
-                        context: context,
-                        applicationName: 'Lit Life',
-                        applicationVersion: '1.0.0',
-                        applicationIcon: Image.asset(
-                          'assets/images/logo.png',
-                          width: 48,
-                          height: 48,
-                          errorBuilder: (c, e, s) => Container(
-                            width: 48,
-                            height: 48,
-                            decoration: const BoxDecoration(
-                              color: LitColors.ember,
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(Icons.import_contacts,
-                                color: Colors.white),
-                          ),
-                        ),
-                        children: [
-                          Text(
-                            'Lit Life is the official operations and database management application for The Literary Club.',
-                            style: TextStyle(color: LitColors.ash),
-                          ),
-                        ],
+                      AppToast.info(
+                        context,
+                        'All device sessions are currently active and healthy.',
                       );
                     },
                   ),
-                ],
-              ),
+              ],
+            ),
+            const SizedBox(height: 22),
+
+            // ── SYSTEM SETTINGS & UTILITIES ──
+            IosGroupedSection(
+              title: 'APP SETTINGS & VERIFICATION',
+              dividerIndent: 58,
+              children: [
+                IosListRow(
+                  leading: IosSquircleIcon(
+                    icon: Icons.settings_suggest_outlined,
+                    backgroundColor: p.textSecondary,
+                  ),
+                  title: 'Settings',
+                  subtitle: 'Theme, preferences & device options',
+                  showChevron: true,
+                  onTap: () => context.push('/settings'),
+                ),
+                IosListRow(
+                  leading: IosSquircleIcon(
+                    icon: Icons.info_outline_rounded,
+                    backgroundColor: p.iosBlue,
+                  ),
+                  title: 'About LitOps',
+                  trailingText: 'Version 1.0.0',
+                  showChevron: true,
+                  onTap: () {
+                    showAboutDialog(
+                      context: context,
+                      applicationName: 'LitOps',
+                      applicationVersion: '1.0.0',
+                      applicationIcon: Image.asset(
+                        'assets/images/logo.png',
+                        width: 48,
+                        height: 48,
+                        errorBuilder: (c, e, s) => Container(
+                          width: 48,
+                          height: 48,
+                          decoration: BoxDecoration(
+                            color: p.accentDark,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(Icons.import_contacts,
+                              color: p.accentDarkFg),
+                        ),
+                      ),
+                      children: [
+                        Text(
+                          'LitOps is the official operations and database management application for The Literary Club.',
+                          style: TextStyle(color: p.textSecondary),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ],
             ),
             SizedBox(height: r.listBottomPadding),
           ],
@@ -437,20 +416,24 @@ class ProfileScreen extends ConsumerWidget {
 
     final isSuperAdmin = profile.role.isSuperAdmin;
 
+    final p = context.palette;
+
     showDialog(
       context: context,
       builder: (context) {
         return StatefulBuilder(
           builder: (context, setState) {
             return AlertDialog(
-              backgroundColor: const Color(0xFF1D1A18),
+              backgroundColor: p.card,
+              surfaceTintColor: Colors.transparent,
               shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20)),
+                  borderRadius: BorderRadius.circular(22),
+                  side: BorderSide(color: p.borderSoft)),
               title: Text(
                 'Edit Profile Details',
-                style: GoogleFonts.fredoka(
-                    color: const Color(0xFFF3ECE2),
-                    fontWeight: FontWeight.bold),
+                style: GoogleFonts.inter(
+                    color: p.textPrimary,
+                    fontWeight: FontWeight.w800),
               ),
               content: SingleChildScrollView(
                 child: Column(
@@ -458,46 +441,34 @@ class ProfileScreen extends ConsumerWidget {
                   children: [
                     TextField(
                       controller: nameCtrl,
-                      style: const TextStyle(color: Color(0xFFF3ECE2)),
-                      decoration: const InputDecoration(
+                      style: TextStyle(color: p.textPrimary),
+                      decoration: InputDecoration(
                         labelText: 'Full Name',
-                        labelStyle: TextStyle(color: Color(0xFF8C857C)),
+                        labelStyle: TextStyle(color: p.textSecondary),
                       ),
                     ),
                     const SizedBox(height: 12),
                     ListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: const Text('Date of Birth',
+                      title: Text('Date of Birth',
                           style: TextStyle(
-                              color: Color(0xFF8C857C), fontSize: 12)),
+                              color: p.textSecondary, fontSize: 12)),
                       subtitle: Text(
                         selectedDob != null
                             ? DateFormat('yyyy-MM-dd').format(selectedDob!)
                             : 'Not set',
-                        style: const TextStyle(
-                            color: Color(0xFFF3ECE2), fontSize: 15),
+                        style: TextStyle(
+                            color: p.textPrimary, fontSize: 15),
                       ),
-                      trailing: const Icon(Icons.calendar_month,
-                          color: LitColors.ember),
+                      trailing: Icon(Icons.calendar_month,
+                          color: p.iosBlue),
                       onTap: () async {
-                        final picked = await showDatePicker(
+                        final picked = await showIosDatePickerSheet(
                           context: context,
+                          title: 'Date of Birth',
                           initialDate: selectedDob ?? DateTime(2004, 1, 1),
-                          firstDate: DateTime(1980),
-                          lastDate: DateTime.now(),
-                          builder: (context, child) {
-                            return Theme(
-                              data: Theme.of(context).copyWith(
-                                colorScheme: const ColorScheme.dark(
-                                  primary: LitColors.ember,
-                                  onPrimary: Colors.white,
-                                  surface: Color(0xFF1D1A18),
-                                  onSurface: Color(0xFFF3ECE2),
-                                ),
-                              ),
-                              child: child!,
-                            );
-                          },
+                          minimumDate: DateTime(1980),
+                          maximumDate: DateTime.now(),
                         );
                         if (picked != null) {
                           setState(() {
@@ -506,14 +477,14 @@ class ProfileScreen extends ConsumerWidget {
                         }
                       },
                     ),
-                    const Divider(color: Color(0xFF262220)),
+                    Divider(color: p.borderSoft),
                     if (!isSuperAdmin) ...[
-                      const Padding(
-                        padding: EdgeInsets.only(top: 12.0),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 12.0),
                         child: Text(
                           'Other details can only be modified by the Super Admin.',
                           style: TextStyle(
-                              color: Color(0xFF8C857C),
+                              color: p.textMuted,
                               fontSize: 11,
                               fontStyle: FontStyle.italic),
                         ),
@@ -521,56 +492,56 @@ class ProfileScreen extends ConsumerWidget {
                     ] else ...[
                       TextField(
                         controller: emailCtrl,
-                        style: const TextStyle(color: Color(0xFFF3ECE2)),
-                        decoration: const InputDecoration(
+                        style: TextStyle(color: p.textPrimary),
+                        decoration: InputDecoration(
                           labelText: 'Email Address',
-                          labelStyle: TextStyle(color: Color(0xFF8C857C)),
+                          labelStyle: TextStyle(color: p.textSecondary),
                         ),
                       ),
                       const SizedBox(height: 12),
                       TextField(
                         controller: phoneCtrl,
-                        style: const TextStyle(color: Color(0xFFF3ECE2)),
-                        decoration: const InputDecoration(
+                        style: TextStyle(color: p.textPrimary),
+                        decoration: InputDecoration(
                           labelText: 'Phone Number',
-                          labelStyle: TextStyle(color: Color(0xFF8C857C)),
+                          labelStyle: TextStyle(color: p.textSecondary),
                         ),
                       ),
                       const SizedBox(height: 12),
                       TextField(
                         controller: usnCtrl,
-                        style: const TextStyle(color: Color(0xFFF3ECE2)),
-                        decoration: const InputDecoration(
+                        style: TextStyle(color: p.textPrimary),
+                        decoration: InputDecoration(
                           labelText: 'USN',
-                          labelStyle: TextStyle(color: Color(0xFF8C857C)),
+                          labelStyle: TextStyle(color: p.textSecondary),
                         ),
                       ),
                       const SizedBox(height: 12),
                       TextField(
                         controller: branchCtrl,
-                        style: const TextStyle(color: Color(0xFFF3ECE2)),
-                        decoration: const InputDecoration(
+                        style: TextStyle(color: p.textPrimary),
+                        decoration: InputDecoration(
                           labelText: 'Branch',
-                          labelStyle: TextStyle(color: Color(0xFF8C857C)),
+                          labelStyle: TextStyle(color: p.textSecondary),
                         ),
                       ),
                       const SizedBox(height: 12),
                       TextField(
                         controller: deptCtrl,
-                        style: const TextStyle(color: Color(0xFFF3ECE2)),
-                        decoration: const InputDecoration(
+                        style: TextStyle(color: p.textPrimary),
+                        decoration: InputDecoration(
                           labelText: 'Department',
-                          labelStyle: TextStyle(color: Color(0xFF8C857C)),
+                          labelStyle: TextStyle(color: p.textSecondary),
                         ),
                       ),
                       const SizedBox(height: 12),
                       DropdownButtonFormField<int>(
                         initialValue: selectedYear,
-                        dropdownColor: const Color(0xFF1D1A18),
-                        style: const TextStyle(color: Color(0xFFF3ECE2)),
-                        decoration: const InputDecoration(
+                        dropdownColor: p.card,
+                        style: TextStyle(color: p.textPrimary),
+                        decoration: InputDecoration(
                           labelText: 'Academic Year',
-                          labelStyle: TextStyle(color: Color(0xFF8C857C)),
+                          labelStyle: TextStyle(color: p.textSecondary),
                         ),
                         items: [1, 2, 3, 4].map((y) {
                           return DropdownMenuItem<int>(
@@ -592,11 +563,11 @@ class ProfileScreen extends ConsumerWidget {
                       const SizedBox(height: 12),
                       DropdownButtonFormField<String>(
                         initialValue: selectedRole.value,
-                        dropdownColor: const Color(0xFF1D1A18),
-                        style: const TextStyle(color: Color(0xFFF3ECE2)),
-                        decoration: const InputDecoration(
+                        dropdownColor: p.card,
+                        style: TextStyle(color: p.textPrimary),
+                        decoration: InputDecoration(
                           labelText: 'Role/Post',
-                          labelStyle: TextStyle(color: Color(0xFF8C857C)),
+                          labelStyle: TextStyle(color: p.textSecondary),
                         ),
                         items: UserRole.values.map((r) {
                           return DropdownMenuItem<String>(
@@ -619,8 +590,8 @@ class ProfileScreen extends ConsumerWidget {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(context),
-                  child: const Text('Cancel',
-                      style: TextStyle(color: Color(0xFF8C857C))),
+                  child: Text('Cancel',
+                      style: TextStyle(color: p.textSecondary)),
                 ),
                 ElevatedButton(
                   onPressed: () async {
@@ -647,24 +618,11 @@ class ProfileScreen extends ConsumerWidget {
                           .read(authStateProvider.notifier)
                           .updateProfile(updateData);
                       if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content:
-                                const Text('Profile updated successfully!'),
-                            backgroundColor: LitColors.moss,
-                            behavior: SnackBarBehavior.floating,
-                          ),
-                        );
+                        AppToast.success(context, 'Profile updated successfully!');
                       }
                     } catch (e) {
                       if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text('Failed to update profile: $e'),
-                            backgroundColor: LitColors.coral,
-                            behavior: SnackBarBehavior.floating,
-                          ),
-                        );
+                        AppToast.error(context, 'Failed to update profile: $e');
                       }
                     }
                   },
@@ -681,36 +639,21 @@ class ProfileScreen extends ConsumerWidget {
   Future<void> _pickAndEditAvatar(
       BuildContext context, WidgetRef ref, Profile profile) async {
     final ImagePicker picker = ImagePicker();
-    final source = await showModalBottomSheet<ImageSource>(
+    final source = await showIosActionSheet<ImageSource>(
       context: context,
-      useRootNavigator: true,
-      backgroundColor: LitColors.clay,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (context) => Material(
-        color: LitColors.clay,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-        clipBehavior: Clip.antiAlias,
-        child: SafeArea(
-          child: Wrap(
-            children: [
-              ListTile(
-                leading: const Icon(Icons.photo_library, color: LitColors.bone),
-                title: Text('Choose from Gallery',
-                    style: GoogleFonts.plusJakartaSans(color: LitColors.bone)),
-                onTap: () => Navigator.pop(context, ImageSource.gallery),
-              ),
-              ListTile(
-                leading: const Icon(Icons.camera_alt, color: LitColors.bone),
-                title: Text('Take Photo',
-                    style: GoogleFonts.plusJakartaSans(color: LitColors.bone)),
-                onTap: () => Navigator.pop(context, ImageSource.camera),
-              ),
-            ],
-          ),
+      title: 'Profile Photo',
+      options: const [
+        IosActionSheetOption(
+          value: ImageSource.gallery,
+          label: 'Choose from Photo Library',
+          icon: Icons.photo_library_outlined,
         ),
-      ),
+        IosActionSheetOption(
+          value: ImageSource.camera,
+          label: 'Take Photo',
+          icon: Icons.photo_camera_outlined,
+        ),
+      ],
     );
 
     if (source == null) return;
@@ -729,8 +672,11 @@ class ProfileScreen extends ConsumerWidget {
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) => const Center(
-        child: CircularProgressIndicator(color: LitColors.ember),
+      builder: (context) => Center(
+        child: CupertinoActivityIndicator(
+          radius: 15,
+          color: context.palette.iosBlue,
+        ),
       ),
     );
 
@@ -745,155 +691,13 @@ class ProfileScreen extends ConsumerWidget {
 
       if (context.mounted) {
         Navigator.pop(context);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Text('Profile picture updated successfully!'),
-            backgroundColor: LitColors.moss,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+        AppToast.success(context, 'Profile picture updated successfully!');
       }
     } catch (e) {
       if (context.mounted) {
         Navigator.pop(context);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Failed to save profile picture: $e'),
-            backgroundColor: LitColors.coral,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+        AppToast.error(context, 'Failed to save profile picture: $e');
       }
     }
-  }
-
-  Widget _buildSectionHeader(String title, IconData icon) {
-    return Row(
-      children: [
-        Icon(icon, color: LitColors.ember, size: 18),
-        const SizedBox(width: 8),
-        Text(
-          title.toUpperCase(),
-          style: GoogleFonts.plusJakartaSans(
-            color: LitColors.ember,
-            fontSize: 12,
-            fontWeight: FontWeight.w800,
-            letterSpacing: 1.2,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildClayCard({required Widget child}) {
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: LitColors.clay,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: LitColors.border),
-        boxShadow: const [
-          BoxShadow(
-            color: Colors.black38,
-            blurRadius: 8,
-            offset: Offset(0, 4),
-          ),
-        ],
-      ),
-      child: child,
-    );
-  }
-
-  Widget _buildInfoTile({
-    required IconData icon,
-    required String title,
-    required String value,
-    bool isCursive = false,
-  }) {
-    return Material(
-      color: Colors.transparent,
-      child: ListTile(
-        leading: Container(
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: LitColors.clay2,
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Icon(icon, color: LitColors.ash, size: 18),
-        ),
-        title: Text(
-          title,
-          style: GoogleFonts.plusJakartaSans(
-            color: LitColors.ash,
-            fontSize: 11,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        subtitle: Text(
-          value,
-          style: isCursive
-              ? GoogleFonts.dancingScript(
-                  color: LitColors.amber,
-                  fontSize: 17,
-                  fontWeight: FontWeight.bold,
-                )
-              : GoogleFonts.plusJakartaSans(
-                  color: LitColors.bone,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildActionTile({
-    required BuildContext context,
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required VoidCallback onTap,
-  }) {
-    return Material(
-      color: Colors.transparent,
-      child: ListTile(
-        onTap: onTap,
-        leading: Container(
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: LitColors.ember.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Icon(icon, color: LitColors.ember, size: 18),
-        ),
-        title: Text(
-          title,
-          style: GoogleFonts.plusJakartaSans(
-            color: LitColors.bone,
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        subtitle: Text(
-          subtitle,
-          style: GoogleFonts.plusJakartaSans(
-            color: LitColors.ash,
-            fontSize: 12,
-          ),
-        ),
-        trailing:
-            const Icon(Icons.chevron_right, color: LitColors.ash, size: 18),
-      ),
-    );
-  }
-
-  Widget _buildDivider() {
-    return Divider(
-      height: 1,
-      thickness: 1,
-      color: LitColors.border,
-      indent: 16,
-      endIndent: 16,
-    );
   }
 }

@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../../core/models/models.dart';
+import '../../../core/theme/theme.dart';
+import '../../../core/widgets/common_widgets.dart';
 import '../providers/admin_providers.dart';
 
 class PendingProfilesScreen extends ConsumerWidget {
@@ -13,103 +15,47 @@ class PendingProfilesScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final pendingProfilesAsync = ref.watch(pendingProfilesProvider);
     final adminController = ref.watch(adminControllerProvider);
+    final p = context.palette;
 
     return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Color(0xFF0A0A0A),
-              Color(0xFF0D0D0D),
-              Color(0xFF151312),
-            ],
+      backgroundColor: p.canvas,
+      appBar: LitLifeAppBar(
+        title: 'Pending Approvals',
+        showBack: true,
+        leading: Padding(
+          padding: const EdgeInsets.only(left: 12),
+          child: Center(
+            child: CircleIconButton(
+              icon: Icons.arrow_back_rounded,
+              tooltip: 'Back',
+              onTap: () => context.go('/admin'),
+            ),
           ),
         ),
-        child: SafeArea(
-          child: CustomScrollView(
+      ),
+      body: pendingProfilesAsync.when(
+        data: (profiles) {
+          if (profiles.isEmpty) {
+            return const EmptyView(
+              icon: Icons.check_circle_outline_rounded,
+              title: 'No pending approvals',
+            );
+          }
+          return ListView.builder(
             physics: const BouncingScrollPhysics(),
-            slivers: [
-              SliverAppBar(
-                expandedHeight: 100.0,
-                floating: false,
-                pinned: true,
-                backgroundColor: const Color(0xFF0A0A0A).withValues(alpha: 0.8),
-                elevation: 0,
-                flexibleSpace: FlexibleSpaceBar(
-                  centerTitle: false,
-                  titlePadding: const EdgeInsets.only(left: 20, bottom: 16),
-                  title: Text(
-                    'Pending Approvals',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 24,
-                      color: const Color(0xFFF3ECE2),
-                    ),
-                  ),
-                ),
-                leading: IconButton(
-                  icon: const Icon(Icons.arrow_back_ios_new, color: Colors.white),
-                  onPressed: () => context.go('/admin'),
-                ),
-              ),
-
-              pendingProfilesAsync.when(
-                data: (profiles) {
-                  if (profiles.isEmpty) {
-                    return SliverToBoxAdapter(
-                      child: Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(40.0),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.check_circle_outline_rounded,
-                                size: 64,
-                                color: Colors.grey[600],
-                              ),
-                              const SizedBox(height: 16),
-                              Text(
-                                'No pending approvals',
-                                style: TextStyle(
-                                  color: Colors.grey[400],
-                                  fontSize: 18,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    );
-                  }
-                  return SliverPadding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-                    sliver: SliverList(
-                      delegate: SliverChildBuilderDelegate(
-                        (context, index) {
-                          final profile = profiles[index];
-                          return _buildProfileCard(context, profile, adminController);
-                        },
-                        childCount: profiles.length,
-                      ),
-                    ),
-                  );
-                },
-                loading: () => const SliverToBoxAdapter(
-                  child: Center(child: CircularProgressIndicator()),
-                ),
-                error: (e, _) => SliverToBoxAdapter(
-                  child: Center(
-                    child: Text(
-                      'Error loading pending profiles: $e',
-                      style: const TextStyle(color: Colors.redAccent),
-                    ),
-                  ),
-                ),
-              ),
-            ],
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+            itemCount: profiles.length,
+            itemBuilder: (context, index) {
+              final profile = profiles[index];
+              return _buildProfileCard(context, profile, adminController);
+            },
+          );
+        },
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (e, _) => Center(
+          child: Text(
+            'Error loading pending profiles: $e',
+            style: TextStyle(color: p.redFg),
           ),
         ),
       ),
@@ -118,16 +64,18 @@ class PendingProfilesScreen extends ConsumerWidget {
 
   Widget _buildProfileCard(BuildContext context, Profile profile, AdminController adminController) {
     final dateStr = DateFormat('MMM d, yyyy').format(profile.createdAt);
+    final p = context.palette;
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: const Color(0xFF1D1A18),
-        borderRadius: BorderRadius.circular(24),
+        color: p.card,
+        borderRadius: BorderRadius.circular(22),
         border: Border.all(
-          color: const Color(0xFF262220),
-          width: 1.2,
+          color: p.borderSoft,
+          width: 1,
         ),
+        boxShadow: p.cardShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -141,49 +89,32 @@ class PendingProfilesScreen extends ConsumerWidget {
                   children: [
                     Text(
                       profile.fullName,
-                      style: GoogleFonts.plusJakartaSans(
-                        color: const Color(0xFFF3ECE2),
+                      style: GoogleFonts.inter(
+                        color: p.textPrimary,
                         fontSize: 18,
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       profile.email,
-                      style: GoogleFonts.plusJakartaSans(
-                        color: const Color(0xFFFF6A2C).withValues(alpha: 0.8),
+                      style: GoogleFonts.inter(
+                        color: p.iosBlue,
                         fontSize: 13,
                       ),
                     ),
                     const SizedBox(height: 6),
                     Text(
                       'Registered: $dateStr',
-                      style: GoogleFonts.plusJakartaSans(
-                        color: const Color(0xFF8C857C),
+                      style: GoogleFonts.inter(
+                        color: p.textSecondary,
                         fontSize: 12,
                       ),
                     ),
                   ],
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF59E0B).withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: const Color(0xFFF59E0B).withValues(alpha: 0.3),
-                  ),
-                ),
-                child: Text(
-                  'Pending',
-                  style: GoogleFonts.plusJakartaSans(
-                    color: const Color(0xFFF59E0B),
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
+              StatusChip(label: 'Pending', color: p.amberFg),
             ],
           ),
           const SizedBox(height: 20),
@@ -193,18 +124,18 @@ class PendingProfilesScreen extends ConsumerWidget {
                 child: ElevatedButton(
                   onPressed: () => _showRejectDialog(context, profile, adminController),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFEF4444).withValues(alpha: 0.15),
-                    foregroundColor: const Color(0xFFEF4444),
+                    backgroundColor: p.redBg,
+                    foregroundColor: p.redFg,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(14),
                     ),
                     elevation: 0,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                   ),
                   child: Text(
                     'Reject',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontWeight: FontWeight.bold,
+                    style: GoogleFonts.inter(
+                      fontWeight: FontWeight.w700,
                       fontSize: 15,
                     ),
                   ),
@@ -215,18 +146,18 @@ class PendingProfilesScreen extends ConsumerWidget {
                 child: ElevatedButton(
                   onPressed: () => adminController.approveProfile(profile.id),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF10B981),
+                    backgroundColor: p.greenFg,
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(14),
                     ),
                     elevation: 0,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                   ),
                   child: Text(
                     'Approve',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontWeight: FontWeight.bold,
+                    style: GoogleFonts.inter(
+                      fontWeight: FontWeight.w700,
                       fontSize: 15,
                     ),
                   ),
@@ -244,9 +175,11 @@ class PendingProfilesScreen extends ConsumerWidget {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
+        backgroundColor: context.palette.card,
+        surfaceTintColor: Colors.transparent,
         title: Text(
           'Reject ${profile.fullName}?',
-          style: GoogleFonts.plusJakartaSans(),
+          style: GoogleFonts.inter(color: context.palette.textPrimary, fontWeight: FontWeight.w800),
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -274,8 +207,8 @@ class PendingProfilesScreen extends ConsumerWidget {
               }
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.white,
-              foregroundColor: const Color(0xFF1A0D05),
+              backgroundColor: LitColors.coral,
+              foregroundColor: Colors.white,
             ),
             child: const Text('Reject'),
           ),

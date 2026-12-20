@@ -5,6 +5,7 @@ import '../../../core/supabase/supabase_config.dart';
 import '../../../core/supabase/supabase_tables.dart';
 import '../../../core/utils/app_utils.dart';
 import '../../../core/widgets/common_widgets.dart';
+import '../../../core/theme/theme.dart';
 import '../../../core/utils/responsive.dart';
 
 class VerifyCertificateScreen extends ConsumerStatefulWidget {
@@ -48,11 +49,12 @@ class _VerifyCertificateScreenState extends ConsumerState<VerifyCertificateScree
   @override
   Widget build(BuildContext context) {
     final r = context.r;
+    final p = context.palette;
     return Scaffold(
-      backgroundColor: LitColors.void_,
+      backgroundColor: p.canvas,
       appBar: LitLifeAppBar(
         title: 'Certificate Verification',
-        showBack: Navigator.canPop(context),
+        showBack: true,
       ),
       body: Center(
         child: Padding(
@@ -61,18 +63,18 @@ class _VerifyCertificateScreenState extends ConsumerState<VerifyCertificateScree
               ? const LoadingView(message: 'Verifying Certificate...')
               : _valid
                   ? ClayCard(
-                      borderColor: LitColors.moss.withValues(alpha: 0.3),
+                      borderColor: p.greenFg.withValues(alpha: 0.35),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.verified, size: r.icon(64), color: LitColors.moss),
+                          Icon(Icons.verified, size: r.icon(64), color: p.greenFg),
                           SizedBox(height: r.h(16)),
                           Text(
                             'VALID CERTIFICATE',
-                            style: GoogleFonts.fredoka(
+                            style: GoogleFonts.inter(
                               fontSize: r.sp(18),
-                              fontWeight: FontWeight.bold,
-                              color: LitColors.moss,
+                              fontWeight: FontWeight.w800,
+                              color: p.greenFg,
                               letterSpacing: 0.5,
                             ),
                           ),
@@ -91,18 +93,18 @@ class _VerifyCertificateScreenState extends ConsumerState<VerifyCertificateScree
                       ),
                     )
                   : ClayCard(
-                      borderColor: LitColors.coral.withValues(alpha: 0.3),
+                      borderColor: p.redFg.withValues(alpha: 0.35),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.error_outline, size: r.icon(64), color: LitColors.coral),
+                          Icon(Icons.error_outline, size: r.icon(64), color: p.redFg),
                           SizedBox(height: r.h(16)),
                           Text(
                             'INVALID CERTIFICATE',
-                            style: GoogleFonts.fredoka(
+                            style: GoogleFonts.inter(
                               fontSize: r.sp(18),
-                              fontWeight: FontWeight.bold,
-                              color: LitColors.coral,
+                              fontWeight: FontWeight.w800,
+                              color: p.redFg,
                               letterSpacing: 0.5,
                             ),
                           ),
@@ -110,8 +112,8 @@ class _VerifyCertificateScreenState extends ConsumerState<VerifyCertificateScree
                           Text(
                             'This QR code does not match any certificate in our records.',
                             textAlign: TextAlign.center,
-                            style: GoogleFonts.plusJakartaSans(
-                              color: LitColors.ash,
+                            style: GoogleFonts.inter(
+                              color: p.textSecondary,
                               fontSize: r.sp(12.5),
                             ),
                           ),
@@ -125,6 +127,7 @@ class _VerifyCertificateScreenState extends ConsumerState<VerifyCertificateScree
 
   Widget _infoRow(String label, String value) {
     final r = context.r;
+    final p = context.palette;
     return Padding(
       padding: EdgeInsets.symmetric(vertical: r.h(6)),
       child: Row(
@@ -133,9 +136,9 @@ class _VerifyCertificateScreenState extends ConsumerState<VerifyCertificateScree
             width: r.w(80),
             child: Text(
               label,
-              style: GoogleFonts.plusJakartaSans(
-                fontWeight: FontWeight.bold,
-                color: LitColors.ash,
+              style: GoogleFonts.inter(
+                fontWeight: FontWeight.w700,
+                color: p.textMuted,
                 fontSize: r.sp(12),
               ),
             ),
@@ -144,8 +147,8 @@ class _VerifyCertificateScreenState extends ConsumerState<VerifyCertificateScree
           Expanded(
             child: Text(
               value,
-              style: GoogleFonts.plusJakartaSans(
-                color: LitColors.bone,
+              style: GoogleFonts.inter(
+                color: p.textPrimary,
                 fontSize: r.sp(12.5),
                 fontWeight: FontWeight.w500,
               ),

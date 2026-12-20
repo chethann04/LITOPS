@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../core/models/models.dart';
 import '../../../core/enums/enums.dart';
 import '../../../core/widgets/common_widgets.dart';
+import '../../../core/theme/theme.dart';
 import '../../../core/widgets/top_notification.dart';
 import '../../../core/supabase/supabase_config.dart';
 import '../../../core/supabase/supabase_tables.dart';
@@ -111,18 +112,10 @@ class _AssignmentScreenState extends ConsumerState<AssignmentScreen> {
           u.role.label.toLowerCase().contains(query);
     }).toList();
 
+    final p = context.palette;
     return Scaffold(
-      backgroundColor: LitColors.void_,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        title: Text('Event Assignments',
-            style: GoogleFonts.fredoka(
-                fontWeight: FontWeight.w600,
-                fontSize: 16,
-                color: LitColors.bone)),
-      ),
+      backgroundColor: p.canvas,
+      appBar: const LitLifeAppBar(title: 'Event Assignments', showBack: true),
       body: Column(
         children: [
           // Select Event dropdown card
@@ -135,10 +128,10 @@ class _AssignmentScreenState extends ConsumerState<AssignmentScreen> {
                 children: [
                   Text(
                     'Select Event',
-                    style: GoogleFonts.fredoka(
+                    style: GoogleFonts.inter(
                         fontSize: 13.5,
-                        fontWeight: FontWeight.bold,
-                        color: LitColors.bone),
+                        fontWeight: FontWeight.w700,
+                        color: p.textPrimary),
                   ),
                   const SizedBox(height: 10),
                   ClayInsetCard(
@@ -146,15 +139,15 @@ class _AssignmentScreenState extends ConsumerState<AssignmentScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     child: DropdownButtonFormField<Event>(
                       initialValue: _selectedEvent,
-                      dropdownColor: LitColors.clay,
+                      dropdownColor: p.card,
                       decoration:
                           const InputDecoration(border: InputBorder.none),
                       items: _events
                           .map((e) => DropdownMenuItem(
                               value: e,
                               child: Text(e.name,
-                                  style: GoogleFonts.plusJakartaSans(
-                                      color: LitColors.bone, fontSize: 13))))
+                                  style: GoogleFonts.inter(
+                                      color: p.textPrimary, fontSize: 13))))
                           .toList(),
                       onChanged: (v) {
                         setState(() => _selectedEvent = v);
@@ -183,14 +176,14 @@ class _AssignmentScreenState extends ConsumerState<AssignmentScreen> {
                     child: Text(
                         'Select an event to view and manage assignments.',
                         style:
-                            GoogleFonts.plusJakartaSans(color: LitColors.ash)))
+                            GoogleFonts.inter(color: p.textSecondary)))
                 : _loading
                     ? const LoadingView()
                     : filteredUsers.isEmpty
                         ? Center(
                             child: Text('No members found.',
-                                style: GoogleFonts.plusJakartaSans(
-                                    color: LitColors.ash)))
+                                style: GoogleFonts.inter(
+                                    color: p.textSecondary)))
                         : ListView.builder(
                             padding: const EdgeInsets.only(
                                 left: 16, right: 16, top: 8, bottom: 130),
@@ -218,30 +211,27 @@ class _AssignmentScreenState extends ConsumerState<AssignmentScreen> {
                                         children: [
                                           Text(
                                             user.fullName,
-                                            style: GoogleFonts.plusJakartaSans(
-                                              fontWeight: FontWeight.bold,
+                                            style: GoogleFonts.inter(
+                                              fontWeight: FontWeight.w700,
                                               fontSize: 13,
-                                              color: LitColors.bone,
+                                              color: p.textPrimary,
                                             ),
                                           ),
-                                          const SizedBox(height: 2),
-                                          Row(
+                                          const SizedBox(height: 4),
+                                          Wrap(
+                                            spacing: 6,
+                                            runSpacing: 4,
+                                            crossAxisAlignment: WrapCrossAlignment.center,
                                             children: [
-                                              Text(
-                                                user.role.label,
-                                                style:
-                                                    GoogleFonts.dancingScript(
-                                                        color: LitColors.amber,
-                                                        fontSize: 14,
-                                                        fontWeight:
-                                                            FontWeight.bold),
+                                              StatusChip(
+                                                label: user.role.label,
+                                                color: p.iosBlue,
                                               ),
-                                              if (userAssignments
-                                                  .isNotEmpty) ...[
-                                                const SizedBox(width: 8),
-                                                const StatusChip(
-                                                    label: 'Assigned'),
-                                              ],
+                                              if (userAssignments.isNotEmpty)
+                                                StatusChip(
+                                                  label: 'Assigned',
+                                                  color: p.greenFg,
+                                                ),
                                             ],
                                           ),
                                         ],
@@ -277,11 +267,11 @@ class _AssignmentScreenState extends ConsumerState<AssignmentScreen> {
                                             userAssignments.isNotEmpty
                                                 ? 'Unassign'
                                                 : 'Assign',
-                                            style: GoogleFonts.plusJakartaSans(
+                                            style: GoogleFonts.inter(
                                               color: userAssignments.isNotEmpty
-                                                  ? const Color(0xFF1A0D05)
-                                                  : LitColors.ember,
-                                              fontWeight: FontWeight.bold,
+                                                  ? p.redFg
+                                                  : p.iosBlue,
+                                              fontWeight: FontWeight.w700,
                                               fontSize: 12,
                                             ),
                                           ),

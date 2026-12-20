@@ -4,7 +4,10 @@ import 'package:go_router/go_router.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../../core/theme/litops_tokens.dart';
+import '../../../core/theme/theme.dart';
 import '../../../core/widgets/common_widgets.dart';
+import '../../../core/widgets/top_notification.dart';
 import '../../../core/supabase/supabase_config.dart';
 import '../../../core/supabase/supabase_tables.dart';
 import '../../../core/utils/responsive.dart';
@@ -14,266 +17,228 @@ class SettingsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final p = context.palette;
     final profile = ref.watch(currentProfileProvider);
+    final isDark = ref.watch(themeModeProvider) == ThemeMode.dark;
     final offlineBox = Hive.box('offline_attendance');
     final offlineCount = offlineBox.length;
     final r = context.r;
 
     return Scaffold(
-      backgroundColor: LitColors.void_,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        title: Text(
-          'Settings',
-          style: GoogleFonts.fredoka(
-            color: LitColors.bone,
-            fontWeight: FontWeight.bold,
-            fontSize: r.sp(16),
-          ),
-        ),
+      backgroundColor: p.canvas,
+      appBar: const LitLifeAppBar(
+        title: 'Settings',
+        showBack: true,
       ),
       body: ListView(
         padding: EdgeInsets.only(
           left: r.w(16),
           right: r.w(16),
-          top: r.h(16),
+          top: r.h(8),
           bottom: r.listBottomPadding,
         ),
         children: [
-          // Profile Section
-          Text(
-            'Account',
-            style: GoogleFonts.fredoka(
-              fontWeight: FontWeight.bold,
-              fontSize: r.sp(14),
-              color: LitColors.bone,
-            ),
-          ),
-          SizedBox(height: r.h(8)),
-          ClayCard(
-            padding: EdgeInsets.zero,
-            child: Column(
-              children: [
-                ListTile(
-                  leading: Icon(Icons.person, color: LitColors.ember, size: r.icon(20)),
-                  title: Text(
-                    'Profile',
-                    style: GoogleFonts.plusJakartaSans(
-                      color: LitColors.bone,
-                      fontSize: r.sp(13),
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  subtitle: Text(
-                    profile?.fullName ?? 'Loading...',
-                    style: GoogleFonts.plusJakartaSans(
-                      color: LitColors.ash,
-                      fontSize: r.sp(11),
-                    ),
-                  ),
-                  trailing: Icon(Icons.chevron_right, color: LitColors.ash, size: r.icon(20)),
-                  onTap: () => context.go('/profile'),
-                ),
-                Divider(height: 1, color: LitColors.border),
-                ListTile(
-                  leading: Icon(Icons.admin_panel_settings, color: LitColors.ember, size: r.icon(20)),
-                  title: Text(
-                    'Role',
-                    style: GoogleFonts.plusJakartaSans(
-                      color: LitColors.bone,
-                      fontSize: r.sp(13),
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  subtitle: Text(
-                    profile?.role.label ?? 'Loading...',
-                    style: GoogleFonts.dancingScript(
-                      color: LitColors.amber,
-                      fontSize: r.sp(14),
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          SizedBox(height: r.h(24)),
-          // Offline Data
-          Text(
-            'Offline Data',
-            style: GoogleFonts.fredoka(
-              fontWeight: FontWeight.bold,
-              fontSize: r.sp(14),
-              color: LitColors.bone,
-            ),
-          ),
-          SizedBox(height: r.h(8)),
-          ClayCard(
-            padding: EdgeInsets.zero,
-            child: Column(
-              children: [
-                ListTile(
-                  leading: Icon(Icons.cloud_off, color: LitColors.amber, size: r.icon(20)),
-                  title: Text(
-                    'Pending Offline Records',
-                    style: GoogleFonts.plusJakartaSans(
-                      color: LitColors.bone,
-                      fontSize: r.sp(13),
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  subtitle: Text(
-                    '$offlineCount records waiting to sync',
-                    style: GoogleFonts.plusJakartaSans(
-                      color: LitColors.ash,
-                      fontSize: r.sp(11),
-                    ),
-                  ),
-                  trailing: offlineCount > 0
-                      ? ClayButton(
-                          width: r.w(90),
-                          height: r.h(32),
-                          onPressed: () => _syncOffline(context),
-                          child: Text(
-                            'Sync Now',
-                            style: GoogleFonts.plusJakartaSans(
-                              fontSize: r.sp(11),
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        )
-                      : Icon(Icons.check_circle, color: LitColors.moss, size: r.icon(20)),
-                ),
-              ],
-            ),
-          ),
-
-          SizedBox(height: r.h(24)),
-          // Database Management
-          if (profile?.role.canManageDatabase == true) ...[
-            Text(
-              'Database',
-              style: GoogleFonts.fredoka(
-                fontWeight: FontWeight.bold,
-                fontSize: r.sp(14),
-                color: LitColors.bone,
-              ),
-            ),
-            SizedBox(height: r.h(8)),
-            ClayCard(
-              padding: EdgeInsets.zero,
-              child: Column(
-                children: [
-                  ListTile(
-                    leading: Icon(Icons.storage, color: LitColors.amber, size: r.icon(20)),
-                    title: Text(
-                      'Student Database Management',
-                      style: GoogleFonts.plusJakartaSans(
-                        color: LitColors.bone,
-                        fontSize: r.sp(13),
-                        fontWeight: FontWeight.w600,
+          const IosLargeTitleHeader(title: 'Settings'),
+          // Top iOS Profile Identity Card
+          IosGroupedSection(
+            children: [
+              InkWell(
+                onTap: () => context.go('/profile'),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(
+                      horizontal: r.w(16), vertical: r.h(14)),
+                  child: Row(
+                    children: [
+                      UserAvatar(
+                        name: profile?.fullName ?? 'U',
+                        imageUrl: profile?.photoUrl,
+                        radius: 26,
                       ),
-                    ),
-                    trailing: Icon(Icons.chevron_right, color: LitColors.ash, size: r.icon(20)),
-                    onTap: () => context.push('/students/manage'),
+                      SizedBox(width: r.w(14)),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              profile?.fullName ?? 'LitOps Member',
+                              style: GoogleFonts.inter(
+                                color: p.textPrimary,
+                                fontSize: r.sp(16),
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -0.3,
+                              ),
+                            ),
+                            SizedBox(height: r.h(2)),
+                            Text(
+                              profile?.email ?? 'Tap to view member profile',
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.inter(
+                                color: p.textSecondary,
+                                fontSize: r.sp(12.5),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        color: p.textMuted,
+                        size: r.icon(20),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
-            ),
-            SizedBox(height: r.h(24)),
-          ],
-
-          // Notifications
-          Text(
-            'Notifications',
-            style: GoogleFonts.fredoka(
-              fontWeight: FontWeight.bold,
-              fontSize: r.sp(14),
-              color: LitColors.bone,
-            ),
-          ),
-          SizedBox(height: r.h(8)),
-          ClayCard(
-            padding: EdgeInsets.zero,
-            child: Column(
-              children: [
-                ListTile(
-                  leading: Icon(Icons.notifications, color: LitColors.amber, size: r.icon(20)),
-                  title: Text(
-                    'Notifications',
-                    style: GoogleFonts.plusJakartaSans(
-                      color: LitColors.bone,
-                      fontSize: r.sp(13),
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  trailing: Icon(Icons.chevron_right, color: LitColors.ash, size: r.icon(20)),
-                  onTap: () => _showNotifications(context),
-                ),
-              ],
-            ),
+            ],
           ),
 
-          SizedBox(height: r.h(24)),
-          // About
-          Text(
-            'About',
-            style: GoogleFonts.fredoka(
-              fontWeight: FontWeight.bold,
-              fontSize: r.sp(14),
-              color: LitColors.bone,
-            ),
-          ),
-          SizedBox(height: r.h(8)),
-          ClayCard(
-            padding: EdgeInsets.zero,
-            child: Column(
-              children: [
-                ListTile(
-                  leading: Icon(Icons.info, color: LitColors.ember, size: r.icon(20)),
-                  title: Text(
-                    'Lit Life',
-                    style: GoogleFonts.plusJakartaSans(
-                      color: LitColors.bone,
-                      fontSize: r.sp(13),
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  subtitle: Text(
-                    'Event Operations Platform\nThe Literary Club, Malnad College of Engineering\nVersion 1.0.0',
-                    style: GoogleFonts.plusJakartaSans(
-                      color: LitColors.ash,
-                      fontSize: r.sp(11),
-                    ),
-                  ),
+          SizedBox(height: r.h(20)),
+          IosGroupedSection(
+            title: 'APPEARANCE',
+            dividerIndent: 58,
+            children: [
+              IosListRow(
+                leading: IosSquircleIcon(
+                  icon: isDark
+                      ? Icons.dark_mode_rounded
+                      : Icons.light_mode_rounded,
+                  backgroundColor: isDark
+                      ? const Color(0xFF5856D6)
+                      : const Color(0xFFFF9500),
                 ),
-              ],
-            ),
+                title: 'Dark Theme',
+                subtitle: isDark ? 'Monochrome dark mode' : 'Crisp light canvas',
+                trailing: ClaySwitch(
+                  value: isDark,
+                  onChanged: (val) =>
+                      ref.read(themeModeProvider.notifier).setDark(val),
+                ),
+              ),
+            ],
           ),
 
-          SizedBox(height: r.h(32)),
-          // Logout
-          ClayButton(
-            onPressed: () => _confirmLogout(context, ref),
-            isDanger: true,
-            height: r.h(45),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.logout, size: r.icon(16)),
-                SizedBox(width: r.w(8)),
-                Text(
-                  'Sign Out',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: r.sp(13),
-                    fontWeight: FontWeight.bold,
+          SizedBox(height: r.h(20)),
+          IosGroupedSection(
+            title: 'ACCOUNT & ACCESS',
+            dividerIndent: 58,
+            children: [
+              IosListRow(
+                leading: IosSquircleIcon(
+                  icon: Icons.person_rounded,
+                  backgroundColor: p.iosBlue,
+                ),
+                title: 'Member Profile',
+                trailingText: profile?.usn ?? profile?.role.label ?? '',
+                showChevron: true,
+                onTap: () => context.go('/profile'),
+              ),
+              IosListRow(
+                leading: const IosSquircleIcon(
+                  icon: Icons.verified_user_rounded,
+                  backgroundColor: LitOpsTokens.iosGreen,
+                ),
+                title: 'Access Role',
+                trailingText: profile?.role.label ?? 'Member',
+              ),
+            ],
+          ),
+
+          SizedBox(height: r.h(20)),
+          IosGroupedSection(
+            title: 'OPERATIONS & SYNC',
+            dividerIndent: 58,
+            children: [
+              IosListRow(
+                leading: IosSquircleIcon(
+                  icon: Icons.cloud_sync_rounded,
+                  backgroundColor: offlineCount > 0
+                      ? const Color(0xFFFF9500)
+                      : LitOpsTokens.iosGreen,
+                ),
+                title: 'Offline Attendance',
+                subtitle: '$offlineCount records waiting to sync',
+                trailing: offlineCount > 0
+                    ? IosPillButton(
+                        label: 'Sync Now',
+                        backgroundColor: p.accentDark,
+                        textColor: p.accentDarkFg,
+                        onTap: () => _syncOffline(context),
+                      )
+                    : const Icon(Icons.check_circle_rounded,
+                        color: LitOpsTokens.iosGreen, size: 20),
+              ),
+              if (profile?.role.canManageDatabase == true)
+                IosListRow(
+                  leading: const IosSquircleIcon(
+                    icon: Icons.storage_rounded,
+                    backgroundColor: Color(0xFF5856D6),
+                  ),
+                  title: 'Student Database',
+                  subtitle: 'Import, edit & master directory',
+                  showChevron: true,
+                  onTap: () => context.push('/students/manage'),
+                ),
+              IosListRow(
+                leading: const IosSquircleIcon(
+                  icon: Icons.notifications_rounded,
+                  backgroundColor: LitOpsTokens.iosDestructiveRed,
+                ),
+                title: 'Notification Inbox',
+                subtitle: 'Alerts, fest broadcasts & updates',
+                showChevron: true,
+                onTap: () => _showNotifications(context),
+              ),
+            ],
+          ),
+
+          SizedBox(height: r.h(20)),
+          const IosGroupedSection(
+            title: 'ABOUT',
+            children: [
+              IosListRow(
+                title: 'Platform',
+                trailingText: 'LITOPS · MCE',
+              ),
+              IosListRow(
+                title: 'Version',
+                trailingText: '2.4.0',
+              ),
+              IosListRow(
+                title: 'Backend',
+                trailingText: 'Supabase + FCM',
+              ),
+            ],
+          ),
+
+          SizedBox(height: r.h(22)),
+          IosGroupedSection(
+            children: [
+              InkWell(
+                onTap: () => _confirmLogout(context, ref),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(vertical: r.h(14)),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(
+                        Icons.logout_rounded,
+                        color: LitOpsTokens.iosDestructiveRed,
+                        size: 17,
+                      ),
+                      SizedBox(width: r.w(8)),
+                      Text(
+                        'Sign Out',
+                        style: GoogleFonts.inter(
+                          color: LitOpsTokens.iosDestructiveRed,
+                          fontSize: r.sp(15),
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
           SizedBox(height: r.h(24)),
         ],
@@ -283,11 +248,22 @@ class SettingsScreen extends ConsumerWidget {
 
   Future<void> _syncOffline(BuildContext context) async {
     final box = Hive.box('offline_attendance');
+    final keys = box.keys.toList();
+    final total = keys.length;
     final keysToDelete = [];
     int synced = 0;
     int failed = 0;
 
-    for (var key in box.keys) {
+    final toastId = AppToast.startTask(
+      context,
+      total == 0 ? 'Checking offline records...' : 'Syncing 0 of $total...',
+      title: 'Syncing Attendance',
+      type: ToastType.updating,
+      progress: total == 0 ? null : 0.0,
+    );
+
+    for (var i = 0; i < total; i++) {
+      final key = keys[i];
       final record = box.get(key);
       if (record != null) {
         try {
@@ -306,26 +282,29 @@ class SettingsScreen extends ConsumerWidget {
           failed++;
         }
       }
+      AppToast.updateProgress(
+        toastId,
+        progress: (i + 1) / total,
+        message: 'Synced ${i + 1} of $total...',
+      );
     }
 
     for (var key in keysToDelete) {
       await box.delete(key);
     }
 
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Synced: $synced, Failed: $failed'),
-          backgroundColor: failed > 0 ? LitColors.coral : LitColors.moss,
-        ),
-      );
-    }
+    final msg = 'Synced: $synced, Failed: $failed';
+    AppToast.finishTask(
+      toastId,
+      msg,
+      title: failed > 0 ? 'Sync Complete' : 'Synced',
+      type: failed > 0 ? ToastType.warning : ToastType.success,
+    );
   }
 
   Future<void> _showNotifications(BuildContext context) async {
     final userId = SupabaseConfig.client.auth.currentUser?.id;
     if (userId == null) return;
-
     if (!context.mounted) return;
 
     showModalBottomSheet(
@@ -407,7 +386,8 @@ class _NotificationsSheetState extends State<NotificationsSheet> {
 
   Future<void> _markAllAsRead() async {
     try {
-      final unreadIds = _notifications.where((n) => n['is_read'] != true).map((n) => n['id']).toList();
+      final unreadIds =
+          _notifications.where((n) => n['is_read'] != true).map((n) => n['id']).toList();
       if (unreadIds.isEmpty) return;
 
       await SupabaseConfig.client
@@ -426,80 +406,83 @@ class _NotificationsSheetState extends State<NotificationsSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     final r = context.r;
-    return Material(
-      color: LitColors.clay,
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+
+    return Container(
+      height: MediaQuery.of(context).size.height * 0.82,
+      decoration: BoxDecoration(
+        color: p.card,
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(LitOpsTokens.sheetRadius),
+        ),
+        border: Border(top: BorderSide(color: p.borderSoft, width: 1.0)),
+      ),
       clipBehavior: Clip.antiAlias,
-      child: SizedBox(
-        height: MediaQuery.of(context).size.height * 0.85,
-        child: Column(
+      child: Column(
         children: [
           SizedBox(height: r.h(12)),
           Container(
             width: r.w(40),
             height: r.h(4),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.2),
-              borderRadius: BorderRadius.circular(r.radius(2)),
+              color: p.borderStrong,
+              borderRadius: BorderRadius.circular(999),
             ),
           ),
-          SizedBox(height: r.h(16)),
+          SizedBox(height: r.h(14)),
           Padding(
-            padding: EdgeInsets.symmetric(horizontal: r.w(24)),
+            padding: EdgeInsets.symmetric(horizontal: r.w(20)),
             child: Row(
               children: [
-                Container(
-                  padding: EdgeInsets.all(r.w(8)),
-                  decoration: BoxDecoration(
-                    color: LitColors.ember.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(r.radius(12)),
-                  ),
-                  child: Icon(Icons.notifications_active_rounded, color: LitColors.ember, size: r.icon(20)),
-                ),
-                SizedBox(width: r.w(16)),
                 Text(
                   'Notifications',
-                  style: GoogleFonts.fredoka(
-                    fontSize: r.sp(20),
-                    fontWeight: FontWeight.bold,
-                    color: LitColors.bone,
+                  style: GoogleFonts.inter(
+                    fontSize: r.sp(17),
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.4,
+                    color: p.textPrimary,
                   ),
                 ),
                 const Spacer(),
                 if (_notifications.any((n) => n['is_read'] != true))
-                  TextButton.icon(
+                  TextButton(
                     onPressed: _markAllAsRead,
-                    icon: Icon(Icons.done_all_rounded, size: r.icon(16), color: LitColors.ember),
-                    label: Text(
+                    child: Text(
                       'Mark all read',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: GoogleFonts.inter(
                         fontSize: r.sp(11.5),
-                        fontWeight: FontWeight.bold,
-                        color: LitColors.ember,
+                        fontWeight: FontWeight.w600,
+                        color: p.iosBlue,
                       ),
                     ),
                   ),
-                IconButton(
-                  onPressed: () => Navigator.pop(context),
-                  icon: Icon(Icons.close_rounded, color: LitColors.ash, size: r.icon(20)),
+                CircleIconButton(
+                  icon: Icons.close_rounded,
+                  size: 34,
+                  onTap: () => Navigator.pop(context),
                 ),
               ],
             ),
           ),
-          SizedBox(height: r.h(12)),
-          Divider(height: 1, color: LitColors.border),
+          SizedBox(height: r.h(10)),
+          Divider(height: 1, color: p.borderSoft),
           Expanded(
             child: _isLoading
-                ? const Center(child: CircularProgressIndicator(color: LitColors.ember))
+                ? const LoadingView()
                 : _notifications.isEmpty
                     ? const EmptyView(
                         icon: Icons.notifications_off_outlined,
                         title: "You're all caught up!",
-                        subtitle: "No notifications right now.",
+                        subtitle: 'No notifications right now.',
                       )
                     : ListView.separated(
-                        padding: EdgeInsets.fromLTRB(r.w(16), r.h(16), r.w(16), r.h(16) + r.bottomSafeArea),
+                        padding: EdgeInsets.fromLTRB(
+                          r.w(16),
+                          r.h(14),
+                          r.w(16),
+                          r.h(16) + r.bottomSafeArea,
+                        ),
                         itemCount: _notifications.length,
                         separatorBuilder: (_, __) => SizedBox(height: r.h(10)),
                         itemBuilder: (context, index) {
@@ -507,7 +490,6 @@ class _NotificationsSheetState extends State<NotificationsSheet> {
                           final isRead = n['is_read'] == true;
                           final date = DateTime.parse(n['created_at']).toLocal();
 
-                          // Quick rough 'time ago' calculation
                           final diff = DateTime.now().difference(date);
                           String timeAgo;
                           if (diff.inDays > 0) {
@@ -523,38 +505,27 @@ class _NotificationsSheetState extends State<NotificationsSheet> {
                           final title = n['title'] as String? ?? 'Notification';
                           final isResult = title.toLowerCase().contains('result');
                           final iconColor = isResult
-                              ? LitColors.amber
-                              : (isRead ? LitColors.ash : LitColors.ember);
+                              ? p.amberFg
+                              : (isRead ? p.textMuted : p.iosBlue);
 
-                          return Material(
-                            color: Colors.transparent,
-                            child: InkWell(
+                          return InkWell(
                             onTap: () {
                               if (!isRead) _markAsRead(n['id']);
                             },
-                            borderRadius: BorderRadius.circular(r.radius(16)),
+                            borderRadius:
+                                BorderRadius.circular(LitOpsTokens.subtleRadius),
                             child: Container(
                               padding: EdgeInsets.all(r.w(14)),
                               decoration: BoxDecoration(
-                                color: isRead
-                                    ? const Color(0xFF161312)
-                                    : const Color(0xFF221B18),
-                                borderRadius: BorderRadius.circular(r.radius(16)),
+                                color: isRead ? p.subtle : p.card,
+                                borderRadius:
+                                    BorderRadius.circular(LitOpsTokens.subtleRadius),
                                 border: Border.all(
                                   color: isRead
-                                      ? const Color(0xFF282220)
-                                      : LitColors.ember.withValues(alpha: 0.35),
-                                  width: isRead ? 1.0 : 1.2,
+                                      ? p.borderSoft
+                                      : p.iosBlue.withValues(alpha: 0.35),
+                                  width: isRead ? 1.0 : 1.3,
                                 ),
-                                boxShadow: isRead
-                                    ? null
-                                    : [
-                                        BoxShadow(
-                                          color: LitColors.ember.withValues(alpha: 0.08),
-                                          blurRadius: 10,
-                                          offset: const Offset(0, 4),
-                                        ),
-                                      ],
                               ),
                               child: Row(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -563,11 +534,8 @@ class _NotificationsSheetState extends State<NotificationsSheet> {
                                     width: r.w(36),
                                     height: r.w(36),
                                     decoration: BoxDecoration(
-                                      color: iconColor.withValues(alpha: isRead ? 0.08 : 0.16),
+                                      color: iconColor.withValues(alpha: 0.12),
                                       borderRadius: BorderRadius.circular(10),
-                                      border: Border.all(
-                                        color: iconColor.withValues(alpha: isRead ? 0.15 : 0.35),
-                                      ),
                                     ),
                                     child: Icon(
                                       isResult
@@ -589,10 +557,12 @@ class _NotificationsSheetState extends State<NotificationsSheet> {
                                             Expanded(
                                               child: Text(
                                                 title,
-                                                style: GoogleFonts.plusJakartaSans(
-                                                  color: LitColors.bone,
-                                                  fontWeight: isRead ? FontWeight.w600 : FontWeight.bold,
-                                                  fontSize: r.sp(13.5),
+                                                style: GoogleFonts.inter(
+                                                  color: p.textPrimary,
+                                                  fontWeight: isRead
+                                                      ? FontWeight.w600
+                                                      : FontWeight.w700,
+                                                  fontSize: r.sp(13),
                                                 ),
                                               ),
                                             ),
@@ -600,16 +570,17 @@ class _NotificationsSheetState extends State<NotificationsSheet> {
                                               Container(
                                                 width: 7,
                                                 height: 7,
-                                                margin: EdgeInsets.symmetric(horizontal: r.w(6)),
-                                                decoration: const BoxDecoration(
-                                                  color: LitColors.ember,
+                                                margin: EdgeInsets.symmetric(
+                                                    horizontal: r.w(6)),
+                                                decoration: BoxDecoration(
+                                                  color: p.redFg,
                                                   shape: BoxShape.circle,
                                                 ),
                                               ),
                                             Text(
                                               timeAgo,
-                                              style: GoogleFonts.plusJakartaSans(
-                                                color: LitColors.ash,
+                                              style: GoogleFonts.inter(
+                                                color: p.textMuted,
                                                 fontSize: r.sp(10.5),
                                               ),
                                             ),
@@ -618,10 +589,10 @@ class _NotificationsSheetState extends State<NotificationsSheet> {
                                         SizedBox(height: r.h(4)),
                                         Text(
                                           n['message'] ?? '',
-                                          style: GoogleFonts.plusJakartaSans(
+                                          style: GoogleFonts.inter(
                                             color: isRead
-                                                ? LitColors.ash
-                                                : LitColors.bone.withValues(alpha: 0.85),
+                                                ? p.textSecondary
+                                                : p.textPrimary.withValues(alpha: 0.85),
                                             fontSize: r.sp(12),
                                             height: 1.35,
                                           ),
@@ -631,15 +602,13 @@ class _NotificationsSheetState extends State<NotificationsSheet> {
                                   ),
                                 ],
                               ),
-                              ),
                             ),
                           );
                         },
-          ),
+                      ),
           ),
         ],
       ),
-    ),
-  );
-}
+    );
+  }
 }

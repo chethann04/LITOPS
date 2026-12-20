@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../providers/admin_providers.dart';
 import '../../auth/providers/auth_settings_provider.dart';
 import '../../../core/widgets/common_widgets.dart';
+import '../../../core/widgets/top_notification.dart';
+import '../../../core/theme/theme.dart';
 import '../../../core/utils/responsive.dart';
 
 class AuthControlScreen extends ConsumerStatefulWidget {
@@ -31,23 +32,15 @@ class _AuthControlScreenState extends ConsumerState<AuthControlScreen> {
     try {
       await ref.read(adminControllerProvider).toggleSignIn(enabled);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(enabled ? 'Sign-in is now open' : 'Sign-in is now closed'),
-            backgroundColor: enabled ? const Color(0xFF10B981) : const Color(0xFFF59E0B),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+        if (enabled) {
+          AppToast.success(context, 'Sign-in is now open');
+        } else {
+          AppToast.warning(context, 'Sign-in is now closed');
+        }
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Failed to update sign-in setting: $e'),
-            backgroundColor: LitColors.coral,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+        AppToast.error(context, 'Failed to update sign-in setting: $e');
       }
     } finally {
       if (mounted) setState(() => _isTogglingSignIn = false);
@@ -59,23 +52,15 @@ class _AuthControlScreenState extends ConsumerState<AuthControlScreen> {
     try {
       await ref.read(adminControllerProvider).toggleRegistration(enabled);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(enabled ? 'Registration is now open' : 'Registration is now closed'),
-            backgroundColor: enabled ? const Color(0xFF10B981) : const Color(0xFFF59E0B),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+        if (enabled) {
+          AppToast.success(context, 'Registration is now open');
+        } else {
+          AppToast.warning(context, 'Registration is now closed');
+        }
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Failed to update registration setting: $e'),
-            backgroundColor: LitColors.coral,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+        AppToast.error(context, 'Failed to update registration setting: $e');
       }
     } finally {
       if (mounted) setState(() => _isTogglingRegistration = false);
@@ -85,13 +70,7 @@ class _AuthControlScreenState extends ConsumerState<AuthControlScreen> {
   Future<void> _saveMessage() async {
     final message = _messageController.text.trim();
     if (message.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Message cannot be empty'),
-          backgroundColor: LitColors.coral,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      AppToast.warning(context, 'Message cannot be empty');
       return;
     }
 
@@ -99,23 +78,11 @@ class _AuthControlScreenState extends ConsumerState<AuthControlScreen> {
     try {
       await ref.read(adminControllerProvider).updateSignInDisabledMessage(message);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Maintenance message saved'),
-            backgroundColor: Color(0xFF10B981),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+        AppToast.success(context, 'Maintenance message saved');
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Failed to save message: $e'),
-            backgroundColor: LitColors.coral,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+        AppToast.error(context, 'Failed to save message: $e');
       }
     } finally {
       if (mounted) setState(() => _isSavingMessage = false);
@@ -125,26 +92,12 @@ class _AuthControlScreenState extends ConsumerState<AuthControlScreen> {
   @override
   Widget build(BuildContext context) {
     final r = Responsive(context);
+    final p = context.palette;
     final settingsAsync = ref.watch(authSettingsProvider);
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0A0A),
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, color: Colors.white),
-          onPressed: () => context.pop(),
-        ),
-        title: Text(
-          'Authentication Control',
-          style: GoogleFonts.plusJakartaSans(
-            color: const Color(0xFFF3ECE2),
-            fontWeight: FontWeight.bold,
-            fontSize: r.sp(18),
-          ),
-        ),
-      ),
+      backgroundColor: p.canvas,
+      appBar: const LitLifeAppBar(title: 'Authentication Control', showBack: true),
       body: settingsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(
@@ -153,7 +106,7 @@ class _AuthControlScreenState extends ConsumerState<AuthControlScreen> {
             child: Text(
               'Could not load auth settings.\nRun supabase/app_settings.sql in your project.\n\n$e',
               textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.redAccent),
+              style: TextStyle(color: p.redFg),
             ),
           ),
         ),
@@ -167,8 +120,8 @@ class _AuthControlScreenState extends ConsumerState<AuthControlScreen> {
             children: [
               Text(
                 'Control who can sign in or register. Super Admin can always sign in, even when sign-in is closed.',
-                style: GoogleFonts.plusJakartaSans(
-                  color: const Color(0xFF8C857C),
+                style: GoogleFonts.inter(
+                  color: p.textSecondary,
                   fontSize: r.sp(13),
                   height: 1.5,
                 ),
@@ -182,8 +135,8 @@ class _AuthControlScreenState extends ConsumerState<AuthControlScreen> {
                     : 'Sign-in is closed for all users except Super Admin',
                 icon: Icons.login_rounded,
                 accentColor: settings.signInEnabled
-                    ? const Color(0xFF10B981)
-                    : const Color(0xFFEF4444),
+                    ? p.greenFg
+                    : p.redFg,
                 value: settings.signInEnabled,
                 isLoading: _isTogglingSignIn,
                 onChanged: _toggleSignIn,
@@ -197,8 +150,8 @@ class _AuthControlScreenState extends ConsumerState<AuthControlScreen> {
                     : 'Account creation is disabled',
                 icon: Icons.person_add_alt_1_rounded,
                 accentColor: settings.registrationEnabled
-                    ? const Color(0xFF10B981)
-                    : const Color(0xFFEF4444),
+                    ? p.greenFg
+                    : p.redFg,
                 value: settings.registrationEnabled,
                 isLoading: _isTogglingRegistration,
                 onChanged: _toggleRegistration,
@@ -206,17 +159,17 @@ class _AuthControlScreenState extends ConsumerState<AuthControlScreen> {
               SizedBox(height: r.h(24)),
               Text(
                 'Sign-in closed message',
-                style: GoogleFonts.plusJakartaSans(
-                  color: const Color(0xFFF3ECE2),
+                style: GoogleFonts.inter(
+                  color: p.textPrimary,
                   fontSize: r.sp(15),
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
               SizedBox(height: r.h(8)),
               Text(
                 'Shown on the login screen when sign-in is disabled.',
-                style: GoogleFonts.plusJakartaSans(
-                  color: const Color(0xFF8C857C),
+                style: GoogleFonts.inter(
+                  color: p.textSecondary,
                   fontSize: r.sp(12),
                 ),
               ),
@@ -224,23 +177,24 @@ class _AuthControlScreenState extends ConsumerState<AuthControlScreen> {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF1D1A18),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: const Color(0xFF262220)),
+                  color: p.card,
+                  borderRadius: BorderRadius.circular(22),
+                  border: Border.all(color: p.borderSoft),
+                  boxShadow: p.cardShadow,
                 ),
                 child: Column(
                   children: [
                     TextField(
                       controller: _messageController,
                       maxLines: 4,
-                      style: GoogleFonts.plusJakartaSans(
-                        color: const Color(0xFFF3ECE2),
+                      style: GoogleFonts.inter(
+                        color: p.textPrimary,
                         fontSize: r.sp(13),
                       ),
                       decoration: InputDecoration(
                         hintText: AuthSettings.defaultSignInDisabledMessage,
-                        hintStyle: GoogleFonts.plusJakartaSans(
-                          color: const Color(0xFF8C857C),
+                        hintStyle: GoogleFonts.inter(
+                          color: p.textMuted,
                           fontSize: r.sp(12),
                         ),
                         border: InputBorder.none,
@@ -259,9 +213,9 @@ class _AuthControlScreenState extends ConsumerState<AuthControlScreen> {
                               )
                             : Text(
                                 'Save message',
-                                style: GoogleFonts.plusJakartaSans(
-                                  color: const Color(0xFFFF6A2C),
-                                  fontWeight: FontWeight.w600,
+                                style: GoogleFonts.inter(
+                                  color: p.iosBlue,
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
                       ),
@@ -287,12 +241,14 @@ class _AuthControlScreenState extends ConsumerState<AuthControlScreen> {
     required ValueChanged<bool> onChanged,
   }) {
     final r = Responsive(context);
+    final p = context.palette;
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: const Color(0xFF1D1A18),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFF262220)),
+        color: p.card,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: p.borderSoft),
+        boxShadow: p.cardShadow,
       ),
       child: Row(
         children: [
@@ -300,9 +256,9 @@ class _AuthControlScreenState extends ConsumerState<AuthControlScreen> {
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: accentColor.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(14),
             ),
-            child: Icon(icon, color: accentColor, size: 26),
+            child: Icon(icon, color: accentColor, size: 24),
           ),
           SizedBox(width: r.w(14)),
           Expanded(
@@ -311,18 +267,18 @@ class _AuthControlScreenState extends ConsumerState<AuthControlScreen> {
               children: [
                 Text(
                   title,
-                  style: GoogleFonts.plusJakartaSans(
-                    color: const Color(0xFFF3ECE2),
+                  style: GoogleFonts.inter(
+                    color: p.textPrimary,
                     fontSize: r.sp(15),
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   subtitle,
-                  style: GoogleFonts.plusJakartaSans(
-                    color: const Color(0xFF8C857C),
-                    fontSize: r.sp(11),
+                  style: GoogleFonts.inter(
+                    color: p.textSecondary,
+                    fontSize: r.sp(11.5),
                   ),
                 ),
               ],

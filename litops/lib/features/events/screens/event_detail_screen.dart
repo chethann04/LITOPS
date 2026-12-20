@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../core/models/models.dart';
 import '../../../core/enums/enums.dart';
 import '../../../core/widgets/common_widgets.dart';
+import '../../../core/theme/theme.dart';
 import '../../../core/utils/responsive.dart';
 
 
@@ -112,6 +113,12 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
     });
 
     final previousStatus = currentStatus;
+    final toastId = AppToast.startTask(
+      context,
+      'Updating to "${newStatus.label}"...',
+      title: 'Updating Status',
+      type: ToastType.updating,
+    );
     try {
       bool updatedViaRpc = false;
       try {
@@ -141,29 +148,102 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
       ref.invalidate(eventsListProvider);
       ref.invalidate(ongoingEventsProvider);
 
-      if (mounted && context.mounted) {
-        AppToast.success(
-          context,
-          'Event status updated to "${newStatus.label}"',
-          title: 'Status Updated',
-        );
-      }
+      AppToast.finishTask(
+        toastId,
+        'Event status updated to "${newStatus.label}"',
+        title: 'Status Updated',
+        type: ToastType.success,
+      );
     } catch (e) {
       debugPrint('Error updating event status: $e');
       if (mounted) {
         setState(() => _optimisticStatus = previousStatus);
-        if (context.mounted) {
-          AppToast.failed(
-            context,
-            'Failed to update event status: $e',
-            title: 'Status Update Failed',
-          );
-        }
       }
+      AppToast.finishTask(
+        toastId,
+        'Failed to update event status: $e',
+        title: 'Status Update Failed',
+        type: ToastType.failed,
+        duration: const Duration(seconds: 4),
+      );
     } finally {
       if (mounted) {
         setState(() => _isUpdatingStatus = false);
       }
+    }
+  }
+
+  Future<void> _showStatusPickerSheet(EventStatus currentStatus) async {
+    final p = context.palette;
+    final newStatus = await showModalBottomSheet<EventStatus>(
+      context: context,
+      useRootNavigator: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => ClayCard(
+        color: p.card,
+        padding: EdgeInsets.fromLTRB(
+          context.r.w(16),
+          context.r.h(16),
+          context.r.w(16),
+          context.r.h(16) + context.r.bottomSafeArea,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 36,
+                height: 4,
+                margin: const EdgeInsets.only(bottom: 12),
+                decoration: BoxDecoration(
+                  color: p.borderStrong,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+              ),
+            ),
+            Text(
+              'Change Event Status',
+              style: GoogleFonts.inter(
+                fontWeight: FontWeight.w800,
+                fontSize: context.r.sp(16),
+                color: p.textPrimary,
+              ),
+            ),
+            const SizedBox(height: 8),
+            ...EventStatus.values.map((status) {
+              final isSelected = currentStatus == status;
+              return Material(
+                color: Colors.transparent,
+                child: ListTile(
+                  dense: true,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  title: Text(
+                    status.label,
+                    style: GoogleFonts.inter(
+                      color: p.textPrimary,
+                      fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                    ),
+                  ),
+                  leading: Icon(
+                    isSelected
+                        ? Icons.check_circle_rounded
+                        : Icons.radio_button_unchecked_rounded,
+                    color: isSelected ? p.greenFg : p.textMuted,
+                    size: 20,
+                  ),
+                  onTap: () => Navigator.pop(ctx, status),
+                ),
+              );
+            }),
+          ],
+        ),
+      ),
+    );
+    if (newStatus != null && newStatus != currentStatus) {
+      await _updateStatus(newStatus, currentStatus);
     }
   }
 
@@ -179,150 +259,104 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                     roleConfig.canManageEventSchedule ||
                     roleConfig.isAdmin ||
                     roleConfig.year == 4;
+    final canChangeStatus = roleConfig.canManageEvents || roleConfig.canManageEventSchedule;
+
+    final p = context.palette;
 
     return Scaffold(
-      backgroundColor: LitColors.void_,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: LitColors.bone),
-          onPressed: () => context.pop(),
-        ),
-        title: Text(
-          'Event Details',
-          style: GoogleFonts.fredoka(fontWeight: FontWeight.w600, fontSize: context.r.sp(16), color: LitColors.bone),
-        ),
+      backgroundColor: p.canvas,
+      appBar: LitLifeAppBar(
+        title: 'Event Details',
+        showBack: true,
         actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh, color: LitColors.bone),
-            onPressed: () {
+          CircleIconButton(
+            icon: Icons.refresh_rounded,
+            tooltip: 'Refresh',
+            onTap: () {
               ref.invalidate(eventDetailProvider(eventId));
               ref.invalidate(eventRegistrationsCountProvider(eventId));
               ref.invalidate(eventAttendanceCountProvider(eventId));
             },
           ),
-          if (roleConfig.canManageEvents)
-            PopupMenuButton<String>(
-              color: LitColors.clay,
-              elevation: 8,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-                side: const BorderSide(color: LitColors.border, width: 1.3),
-              ),
-              icon: const Icon(Icons.more_vert, color: LitColors.bone),
-              onSelected: (value) async {
-                if (value == 'command') {
-                  context.push('/command-center/$eventId');
-                } else if (value == 'report') {
-                  context.push('/reports/$eventId');
-                } else if (value == 'rounds') {
-                  context.push('/rounds/$eventId');
-                } else if (value == 'assign') {
-                  final event = eventAsync.value;
-                  if (event != null) {
-                    context.push('/assignments', extra: event);
-                  }
-                } else if (value == 'edit') {
-                  final event = eventAsync.value;
-                  if (event != null) {
-                    context.push('/events/$eventId/edit', extra: event);
-                  }
-                } else if (value == 'duplicate') {
-                  _duplicateEvent(context, ref);
-                } else if (value == 'archive') {
-                  _archiveEvent(context, ref);
-                } else if (value == 'delete') {
-                  _deleteEvent(context, ref);
-                }
-              },
-              itemBuilder: (context) => [
-                PopupMenuItem(
-                  value: 'command',
-                  child: Row(
-                    children: [
-                      const Icon(Icons.monitor, color: LitColors.ash, size: 18),
-                      const SizedBox(width: 12),
-                      Text('Command Center', style: GoogleFonts.plusJakartaSans(color: LitColors.bone)),
-                    ],
-                  ),
+          if (canChangeStatus) ...[
+            const SizedBox(width: 8),
+            IosMoreButton(
+              tooltip: 'Event Actions',
+              quickSegmentsBuilder: (ctx) => [
+                IosMenuQuickSegment(
+                  icon: Icons.monitor_rounded,
+                  tooltip: 'Command Center',
+                  onTap: () => context.push('/command-center/$eventId'),
                 ),
-                PopupMenuItem(
-                  value: 'rounds',
-                  child: Row(
-                    children: [
-                      const Icon(Icons.layers, color: LitColors.ash, size: 18),
-                      const SizedBox(width: 12),
-                      Text('Rounds', style: GoogleFonts.plusJakartaSans(color: LitColors.bone)),
-                    ],
-                  ),
+                IosMenuQuickSegment(
+                  icon: Icons.layers_rounded,
+                  tooltip: 'Rounds',
+                  onTap: () => context.push('/rounds/$eventId'),
                 ),
-                PopupMenuItem(
-                  value: 'report',
-                  child: Row(
-                    children: [
-                      const Icon(Icons.description, color: LitColors.ash, size: 18),
-                      const SizedBox(width: 12),
-                      Text('Generate Report', style: GoogleFonts.plusJakartaSans(color: LitColors.bone)),
-                    ],
-                  ),
+                IosMenuQuickSegment(
+                  icon: Icons.description_outlined,
+                  tooltip: 'Report',
+                  onTap: () => context.push('/reports/$eventId'),
                 ),
-                if (roleConfig.canAssignMembers)
-                  PopupMenuItem(
-                    value: 'assign',
-                    child: Row(
-                      children: [
-                        const Icon(Icons.assignment_ind, color: LitColors.ash, size: 18),
-                        const SizedBox(width: 12),
-                        Text('Assign Crew', style: GoogleFonts.plusJakartaSans(color: LitColors.bone)),
-                      ],
-                    ),
-                  ),
+              ],
+              actionsBuilder: (ctx) => [
+                IosMenuAction(
+                  label: 'Change Status',
+                  subtitle: 'Open, close, start, complete or publish',
+                  icon: Icons.swap_horiz_rounded,
+                  hasChevron: true,
+                  onTap: () {
+                    final event = eventAsync.value;
+                    if (event != null) {
+                      _showStatusPickerSheet(_optimisticStatus ?? event.status);
+                    }
+                  },
+                ),
                 if (roleConfig.canCreateEvents)
-                  PopupMenuItem(
-                    value: 'edit',
-                    child: Row(
-                      children: [
-                        const Icon(Icons.edit, color: LitColors.ash, size: 18),
-                        const SizedBox(width: 12),
-                        Text('Edit Event', style: GoogleFonts.plusJakartaSans(color: LitColors.bone)),
-                      ],
-                    ),
+                  IosMenuAction(
+                    label: 'Edit Event',
+                    subtitle: 'Modify schedule, venue & rules',
+                    icon: Icons.edit_outlined,
+                    hasChevron: true,
+                    onTap: () {
+                      final event = eventAsync.value;
+                      if (event != null) {
+                        context.push('/events/$eventId/edit', extra: event);
+                      }
+                    },
                   ),
-                PopupMenuItem(
-                  value: 'duplicate',
-                  child: Row(
-                    children: [
-                      const Icon(Icons.copy, color: LitColors.ash, size: 18),
-                      const SizedBox(width: 12),
-                      Text('Duplicate', style: GoogleFonts.plusJakartaSans(color: LitColors.bone)),
-                    ],
+                if (roleConfig.canAssignMembers)
+                  IosMenuAction(
+                    label: 'Assign Crew',
+                    icon: Icons.assignment_ind_outlined,
+                    hasChevron: true,
+                    onTap: () {
+                      final event = eventAsync.value;
+                      if (event != null) {
+                        context.push('/assignments', extra: event);
+                      }
+                    },
                   ),
+                IosMenuAction(
+                  label: 'Duplicate Event',
+                  icon: Icons.copy_rounded,
+                  onTap: () => _duplicateEvent(context, ref),
                 ),
-                PopupMenuItem(
-                  value: 'archive',
-                  child: Row(
-                    children: [
-                      const Icon(Icons.archive, color: LitColors.ash, size: 18),
-                      const SizedBox(width: 12),
-                      Text('Archive', style: GoogleFonts.plusJakartaSans(color: LitColors.bone)),
-                    ],
-                  ),
+                IosMenuAction(
+                  label: 'Archive Event',
+                  icon: Icons.archive_outlined,
+                  onTap: () => _archiveEvent(context, ref),
                 ),
                 if (roleConfig.isAdmin)
-                  PopupMenuItem(
-                    value: 'delete',
-                    child: Row(
-                      children: [
-                        const Icon(Icons.delete, color: LitColors.coral, size: 18),
-                        const SizedBox(width: 12),
-                        Text('Delete', style: GoogleFonts.plusJakartaSans(color: LitColors.coral)),
-                      ],
-                    ),
+                  IosMenuAction(
+                    label: 'Delete Event',
+                    icon: Icons.delete_outline_rounded,
+                    isDestructive: true,
+                    onTap: () => _deleteEvent(context, ref),
                   ),
               ],
             ),
+          ],
         ],
       ),
       body: eventAsync.when(
@@ -344,8 +378,8 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                       await ref.read(eventDetailProvider(eventId).future);
                     } catch (_) {}
                   },
-                  color: LitColors.ember,
-                  backgroundColor: LitColors.clay,
+                  color: p.iosBlue,
+                  backgroundColor: p.card,
                   child: SingleChildScrollView(
                     physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
                     padding: context.r.pageInsets,
@@ -357,52 +391,22 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                         children: [
                           CategoryChip(category: event.category.value),
                           SizedBox(width: context.r.w(8)),
-                          if (roleConfig.canManageEvents)
+                          if (canChangeStatus)
                             Flexible(
                               child: GestureDetector(
-                                onTap: () async {
-                                  final newStatus = await showModalBottomSheet<EventStatus>(
-                                    context: context,
-                                    useRootNavigator: true,
-                                    backgroundColor: Colors.transparent,
-                                    builder: (ctx) => ClayCard(
-                                      color: LitColors.clay,
-                                      padding: EdgeInsets.fromLTRB(context.r.w(16), context.r.h(16), context.r.w(16), context.r.h(16) + context.r.bottomSafeArea),
-                                      child: Column(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Text(
-                                            'Change Status',
-                                            style: GoogleFonts.fredoka(
-                                              fontWeight: FontWeight.bold,
-                                              fontSize: context.r.sp(16),
-                                              color: LitColors.bone,
-                                            ),
-                                          ),
-                                          SizedBox(height: context.r.h(16)),
-                                          ...EventStatus.values.map((status) {
-                                            return Material(
-                                              color: Colors.transparent,
-                                              child: ListTile(
-                                                title: Text(status.label),
-                                                leading: currentStatus == status
-                                                    ? const Icon(Icons.check_circle, color: LitColors.moss)
-                                                    : null,
-                                                onTap: () {
-                                                  Navigator.pop(ctx, status);
-                                                },
-                                              ),
-                                            );
-                                          }),
-                                        ],
-                                      ),
+                                onTap: () => _showStatusPickerSheet(currentStatus),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    StatusChip(label: currentStatus.label),
+                                    const SizedBox(width: 2),
+                                    Icon(
+                                      Icons.keyboard_arrow_down_rounded,
+                                      size: 16,
+                                      color: p.textSecondary,
                                     ),
-                                  );
-                                  if (newStatus != null && newStatus != currentStatus) {
-                                    await _updateStatus(newStatus, currentStatus);
-                                  }
-                                },
-                                child: StatusChip(label: currentStatus.label),
+                                  ],
+                                ),
                               ),
                             )
                           else
@@ -411,36 +415,47 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                       ),
                       SizedBox(height: context.r.h(12)),
 
-                      // Wavy Poster Block
+                      // Category Banner Block
                       Container(
                         height: context.r.h(120),
                         width: double.infinity,
                         decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [LitColors.clay3, LitColors.clay],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                          borderRadius: BorderRadius.circular(context.r.radius(16)),
+                          color: p.strip,
+                          borderRadius: BorderRadius.circular(context.r.radius(18)),
+                          border: Border.all(color: p.borderSoft),
                         ),
                         alignment: Alignment.center,
                         child: Icon(
                           _getCategoryIcon(event.category),
-                          color: LitColors.ember,
-                          size: context.r.icon(38),
+                          color: AppTheme.getCategoryColor(event.category.value),
+                          size: context.r.icon(40),
                         ),
                       ),
                       SizedBox(height: context.r.h(16)),
 
                       Text(
                         event.name,
-                        style: GoogleFonts.fredoka(
-                          fontSize: context.r.sp(20),
-                          fontWeight: FontWeight.bold,
-                          color: LitColors.bone,
+                        style: GoogleFonts.inter(
+                          fontSize: context.r.sp(22),
+                          fontWeight: FontWeight.w800,
+                          color: p.textPrimary,
+                          letterSpacing: -0.4,
                         ),
                       ),
-                      SizedBox(height: context.r.h(8)),
+                      SizedBox(height: context.r.h(14)),
+
+                      // Interactive Event Status Pipeline
+                      _EventStatusPipelineCard(
+                        currentStatus: currentStatus,
+                        canManage: canChangeStatus,
+                        isUpdating: _isUpdatingStatus,
+                        onSelectStatus: (targetStatus) {
+                          if (targetStatus != currentStatus) {
+                            _updateStatus(targetStatus, currentStatus);
+                          }
+                        },
+                      ),
+                      SizedBox(height: context.r.h(14)),
 
                       // Tabs Layout
                       SingleChildScrollView(
@@ -460,9 +475,9 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                       if (event.description != null)
                         Text(
                           event.description!,
-                          style: GoogleFonts.plusJakartaSans(
-                            color: LitColors.ash,
-                            fontSize: context.r.sp(12),
+                          style: GoogleFonts.inter(
+                            color: p.textSecondary,
+                            fontSize: context.r.sp(12.5),
                             height: 1.5,
                           ),
                         ),
@@ -509,23 +524,23 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                             child: ExpansionTile(
                               title: Text(
                                 'Rules & Eligibility',
-                                style: GoogleFonts.plusJakartaSans(
-                                  color: LitColors.bone,
-                                  fontSize: context.r.sp(12),
-                                  fontWeight: FontWeight.w600,
+                                style: GoogleFonts.inter(
+                                  color: p.textPrimary,
+                                  fontSize: context.r.sp(12.5),
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
-                              iconColor: LitColors.ash,
-                              collapsedIconColor: LitColors.ash,
+                              iconColor: p.textSecondary,
+                              collapsedIconColor: p.textSecondary,
                               tilePadding: EdgeInsets.zero,
                               children: [
                                 Padding(
                                   padding: EdgeInsets.only(top: context.r.h(8.0)),
                                   child: Text(
                                     event.rules!,
-                                    style: GoogleFonts.plusJakartaSans(
-                                      color: LitColors.ash,
-                                      fontSize: context.r.sp(11.5),
+                                    style: GoogleFonts.inter(
+                                      color: p.textSecondary,
+                                      fontSize: context.r.sp(12),
                                       height: 1.5,
                                     ),
                                   ),
@@ -540,14 +555,16 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                       _buildOperationButton(
                         context,
                         'Waiting List',
-                        Icons.hourglass_empty,
+                        Icons.hourglass_empty_rounded,
                         () => context.push('/waiting-list/$eventId'),
+                        iconColor: const Color(0xFFD97706),
                       ),
                       _buildOperationButton(
                         context,
                         'Results Board',
-                        Icons.emoji_events,
+                        Icons.emoji_events_rounded,
                         () => context.push('/results/score/$eventId'),
+                        iconColor: const Color(0xFFB45309),
                       ),
                     ],
                   ),
@@ -558,10 +575,10 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
               // Bottom Action Bar with Complete Event Lifecycle
               Container(
                 padding: EdgeInsets.all(context.r.w(16)),
-                decoration: const BoxDecoration(
-                  color: Color(0xFF141110),
+                decoration: BoxDecoration(
+                  color: p.card,
                   border: Border(
-                    top: BorderSide(color: Color(0xFF262220), width: 1.0),
+                    top: BorderSide(color: p.borderSoft, width: 1.0),
                   ),
                 ),
                 child: SafeArea(
@@ -569,7 +586,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       // Stage 1: Upcoming or Draft
-                      if ((currentStatus == EventStatus.upcoming || currentStatus == EventStatus.draft) && roleConfig.canManageEvents) ...[
+                      if ((currentStatus == EventStatus.upcoming || currentStatus == EventStatus.draft) && canChangeStatus) ...[
                         ClayButton(
                           onPressed: _isUpdatingStatus
                               ? null
@@ -581,7 +598,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                                 SizedBox(
                                   width: context.r.icon(16),
                                   height: context.r.icon(16),
-                                  child: const CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                  child: CircularProgressIndicator(strokeWidth: 2, color: p.accentDarkFg),
                                 )
                               else ...[
                                 Icon(Icons.how_to_reg_rounded, size: context.r.icon(16)),
@@ -594,9 +611,9 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                         SizedBox(height: context.r.h(6)),
                         Text(
                           'Tap to open registrations for students and members',
-                          style: GoogleFonts.plusJakartaSans(
-                            color: LitColors.ash,
-                            fontSize: context.r.sp(10),
+                          style: GoogleFonts.inter(
+                            color: p.textMuted,
+                            fontSize: context.r.sp(10.5),
                           ),
                         ),
                       ]
@@ -613,14 +630,14 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                             ],
                           ),
                         ),
-                        if (roleConfig.canManageEvents) ...[
+                        if (canChangeStatus) ...[
                           SizedBox(height: context.r.h(8)),
                           SizedBox(
                             width: double.infinity,
                             child: OutlinedButton(
                               style: OutlinedButton.styleFrom(
-                                side: BorderSide(color: LitColors.amber.withValues(alpha: 0.5)),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                side: BorderSide(color: p.amberFg.withValues(alpha: 0.45)),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                                 padding: EdgeInsets.symmetric(vertical: context.r.h(10)),
                               ),
                               onPressed: _isUpdatingStatus
@@ -633,17 +650,17 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                                     SizedBox(
                                       width: context.r.icon(14),
                                       height: context.r.icon(14),
-                                      child: const CircularProgressIndicator(strokeWidth: 2, color: LitColors.amber),
+                                      child: CircularProgressIndicator(strokeWidth: 2, color: p.amberFg),
                                     )
                                   else ...[
-                                    Icon(Icons.lock_clock_rounded, size: context.r.icon(14), color: LitColors.amber),
+                                    Icon(Icons.lock_clock_rounded, size: context.r.icon(14), color: p.amberFg),
                                     SizedBox(width: context.r.w(6)),
                                     Text(
                                       'Close Registration',
-                                      style: GoogleFonts.plusJakartaSans(
-                                        color: LitColors.amber,
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: context.r.sp(11.5),
+                                      style: GoogleFonts.inter(
+                                        color: p.amberFg,
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: context.r.sp(12),
                                       ),
                                     ),
                                   ],
@@ -655,15 +672,15 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                         SizedBox(height: context.r.h(6)),
                         Text(
                           'Registration Open · Any member can register participants',
-                          style: GoogleFonts.plusJakartaSans(
-                            color: LitColors.ash,
-                            fontSize: context.r.sp(10),
+                          style: GoogleFonts.inter(
+                            color: p.textMuted,
+                            fontSize: context.r.sp(10.5),
                           ),
                         ),
                       ]
                       // Stage 3: Registration Closed
                       else if (currentStatus == EventStatus.registrationClosed) ...[
-                        if (roleConfig.canManageEvents) ...[
+                        if (canChangeStatus) ...[
                           ClayButton(
                             onPressed: _isUpdatingStatus
                                 ? null
@@ -675,10 +692,10 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                                   SizedBox(
                                     width: context.r.icon(16),
                                     height: context.r.icon(16),
-                                    child: const CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                    child: CircularProgressIndicator(strokeWidth: 2, color: p.accentDarkFg),
                                   )
                                 else ...[
-                                  Icon(Icons.play_circle_fill_rounded, size: context.r.icon(18), color: Colors.white),
+                                  Icon(Icons.play_circle_fill_rounded, size: context.r.icon(18), color: p.accentDarkFg),
                                   SizedBox(width: context.r.w(8)),
                                   const Text('Start Event (Ongoing)'),
                                 ],
@@ -688,9 +705,9 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                           SizedBox(height: context.r.h(6)),
                           Text(
                             'Registration closed · Tap to transition event to Ongoing',
-                            style: GoogleFonts.plusJakartaSans(
-                              color: LitColors.ash,
-                              fontSize: context.r.sp(10),
+                            style: GoogleFonts.inter(
+                              color: p.textMuted,
+                              fontSize: context.r.sp(10.5),
                             ),
                           ),
                         ] else ...[
@@ -698,20 +715,20 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                             width: double.infinity,
                             padding: EdgeInsets.symmetric(vertical: context.r.h(12)),
                             decoration: BoxDecoration(
-                              color: LitColors.clay2,
+                              color: p.subtle,
                               borderRadius: BorderRadius.circular(context.r.radius(12)),
-                              border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+                              border: Border.all(color: p.borderSoft),
                             ),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(Icons.lock_rounded, size: context.r.icon(15), color: LitColors.ash),
+                                Icon(Icons.lock_rounded, size: context.r.icon(15), color: p.textMuted),
                                 SizedBox(width: context.r.w(6)),
                                 Text(
                                   'Registration Closed — No New Registrations',
-                                  style: GoogleFonts.plusJakartaSans(
-                                    color: LitColors.ash,
-                                    fontWeight: FontWeight.bold,
+                                  style: GoogleFonts.inter(
+                                    color: p.textSecondary,
+                                    fontWeight: FontWeight.w700,
                                     fontSize: context.r.sp(12),
                                   ),
                                 ),
@@ -722,7 +739,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                       ]
                       // Stage 4: Ongoing Event
                       else if (isOngoing) ...[
-                        if (roleConfig.canManageEvents) ...[
+                        if (canChangeStatus) ...[
                           ClayButton(
                             onPressed: _isUpdatingStatus
                                 ? null
@@ -734,10 +751,10 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                                   SizedBox(
                                     width: context.r.icon(16),
                                     height: context.r.icon(16),
-                                    child: const CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                    child: CircularProgressIndicator(strokeWidth: 2, color: p.accentDarkFg),
                                   )
                                 else ...[
-                                  Icon(Icons.task_alt_rounded, size: context.r.icon(18), color: Colors.white),
+                                  Icon(Icons.task_alt_rounded, size: context.r.icon(18), color: p.accentDarkFg),
                                   SizedBox(width: context.r.w(8)),
                                   const Text('Complete Event'),
                                 ],
@@ -747,9 +764,9 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                           SizedBox(height: context.r.h(6)),
                           Text(
                             'Event is live · Tap when rounds conclude to mark Completed',
-                            style: GoogleFonts.plusJakartaSans(
-                              color: LitColors.ash,
-                              fontSize: context.r.sp(10),
+                            style: GoogleFonts.inter(
+                              color: p.textMuted,
+                              fontSize: context.r.sp(10.5),
                             ),
                           ),
                         ] else ...[
@@ -757,20 +774,20 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                             width: double.infinity,
                             padding: EdgeInsets.symmetric(vertical: context.r.h(12)),
                             decoration: BoxDecoration(
-                              color: LitColors.clay2,
+                              color: p.blueBg,
                               borderRadius: BorderRadius.circular(context.r.radius(12)),
-                              border: Border.all(color: LitColors.ember.withValues(alpha: 0.25)),
+                              border: Border.all(color: p.iosBlue.withValues(alpha: 0.25)),
                             ),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(Icons.play_circle_fill_rounded, size: context.r.icon(16), color: LitColors.ember),
+                                Icon(Icons.play_circle_fill_rounded, size: context.r.icon(16), color: p.blueFg),
                                 SizedBox(width: context.r.w(6)),
                                 Text(
                                   'Event Live & Ongoing — Registration Closed',
-                                  style: GoogleFonts.plusJakartaSans(
-                                    color: LitColors.bone,
-                                    fontWeight: FontWeight.bold,
+                                  style: GoogleFonts.inter(
+                                    color: p.blueFg,
+                                    fontWeight: FontWeight.w700,
                                     fontSize: context.r.sp(12),
                                   ),
                                 ),
@@ -781,13 +798,13 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                       ]
                       // Stage 5: Completed Event -> Publish Results enabled!
                       else if (currentStatus == EventStatus.completed) ...[
-                        if (roleConfig.canManageResults || roleConfig.canManageEvents) ...[
+                        if (roleConfig.canManageResults || canChangeStatus) ...[
                           ClayButton(
                             onPressed: () => context.push('/results/score/$eventId'),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(Icons.emoji_events, size: context.r.icon(18), color: Colors.white),
+                                Icon(Icons.emoji_events, size: context.r.icon(18), color: p.accentDarkFg),
                                 SizedBox(width: context.r.w(8)),
                                 const Text('Publish Results'),
                               ],
@@ -796,22 +813,22 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                           SizedBox(height: context.r.h(6)),
                           Text(
                             'Event completed · Assign 1st, 2nd, 3rd, or custom positions to publish',
-                            style: GoogleFonts.plusJakartaSans(
-                              color: LitColors.ash,
-                              fontSize: context.r.sp(10),
+                            style: GoogleFonts.inter(
+                              color: p.textMuted,
+                              fontSize: context.r.sp(10.5),
                             ),
                           ),
                         ],
                       ]
                       // Stage 6: Results Published
                       else if (currentStatus == EventStatus.resultsPublished) ...[
-                        if (roleConfig.canManageResults || roleConfig.canManageEvents) ...[
+                        if (roleConfig.canManageResults || canChangeStatus) ...[
                           ClayButton(
                             onPressed: () => context.push('/results/score/$eventId'),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(Icons.emoji_events, size: context.r.icon(18), color: Colors.white),
+                                Icon(Icons.emoji_events, size: context.r.icon(18), color: p.accentDarkFg),
                                 SizedBox(width: context.r.w(8)),
                                 const Text('Edit & Re-Publish Results'),
                               ],
@@ -820,12 +837,29 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                           SizedBox(height: context.r.h(6)),
                           Text(
                             'Results published · Tap to edit positions or points',
-                            style: GoogleFonts.plusJakartaSans(
-                              color: LitColors.moss,
-                              fontSize: context.r.sp(10),
+                            style: GoogleFonts.inter(
+                              color: p.greenFg,
+                              fontSize: context.r.sp(10.5),
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                         ],
+                      ]
+                      // Stage 7: Archived -> Restore to Draft
+                      else if (currentStatus == EventStatus.archived && canChangeStatus) ...[
+                        ClayButton(
+                          onPressed: _isUpdatingStatus
+                              ? null
+                              : () => _updateStatus(EventStatus.draft, currentStatus),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.restore_rounded, size: context.r.icon(18), color: p.accentDarkFg),
+                              SizedBox(width: context.r.w(8)),
+                              const Text('Restore Event to Draft'),
+                            ],
+                          ),
+                        ),
                       ],
                     ],
                   ),
@@ -849,22 +883,21 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
 
   Widget _buildTabItem(BuildContext context, String text, bool active, VoidCallback? onTap) {
     final r = Responsive(context);
+    final p = context.palette;
     final content = Container(
       margin: EdgeInsets.only(right: r.w(6)),
       padding: EdgeInsets.symmetric(horizontal: r.w(14), vertical: r.h(8)),
       decoration: BoxDecoration(
-        gradient: active
-            ? const LinearGradient(colors: [LitColors.ember, LitColors.emberDark])
-            : null,
-        color: active ? null : LitColors.clay2,
+        color: active ? p.accentDark : p.subtle,
         borderRadius: BorderRadius.circular(r.radius(12)),
+        border: Border.all(color: active ? p.accentDark : p.borderSoft),
       ),
       child: Text(
         text,
-        style: GoogleFonts.plusJakartaSans(
-          color: active ? const Color(0xFF1A0D05) : LitColors.ash,
-          fontWeight: active ? FontWeight.bold : FontWeight.w600,
-          fontSize: r.sp(10.5),
+        style: GoogleFonts.inter(
+          color: active ? p.accentDarkFg : p.textSecondary,
+          fontWeight: active ? FontWeight.w700 : FontWeight.w600,
+          fontSize: r.sp(11),
         ),
       ),
     );
@@ -876,6 +909,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
 
   Future<void> _showEditVenueDialog(BuildContext context, Event event) async {
     final r = Responsive(context);
+    final p = context.palette;
     final controller = TextEditingController(text: event.venue ?? '');
     final commonVenues = [
       'Auditorium',
@@ -896,10 +930,11 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
         return StatefulBuilder(
           builder: (ctx, setDialogState) {
             return AlertDialog(
-              backgroundColor: const Color(0xFF191614),
+              backgroundColor: p.card,
+              surfaceTintColor: Colors.transparent,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(r.radius(20)),
-                side: const BorderSide(color: Color(0xFF2C2623), width: 1.2),
+                borderRadius: BorderRadius.circular(r.radius(22)),
+                side: BorderSide(color: p.borderSoft, width: 1.2),
               ),
               titlePadding: EdgeInsets.fromLTRB(r.w(20), r.h(20), r.w(20), r.h(10)),
               contentPadding: EdgeInsets.symmetric(horizontal: r.w(20)),
@@ -909,10 +944,10 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                   Container(
                     padding: EdgeInsets.all(r.w(8)),
                     decoration: BoxDecoration(
-                      color: LitColors.ember.withValues(alpha: 0.15),
+                      color: p.blueBg,
                       borderRadius: BorderRadius.circular(r.radius(10)),
                     ),
-                    child: Icon(Icons.location_on_rounded, color: LitColors.ember, size: r.icon(20)),
+                    child: Icon(Icons.location_on_rounded, color: p.iosBlue, size: r.icon(20)),
                   ),
                   SizedBox(width: r.w(12)),
                   Expanded(
@@ -921,17 +956,17 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                       children: [
                         Text(
                           'Edit Venue',
-                          style: GoogleFonts.fredoka(
+                          style: GoogleFonts.inter(
                             fontSize: r.sp(16),
-                            fontWeight: FontWeight.bold,
-                            color: LitColors.bone,
+                            fontWeight: FontWeight.w800,
+                            color: p.textPrimary,
                           ),
                         ),
                         Text(
                           event.name,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: GoogleFonts.inter(
                             fontSize: r.sp(11.5),
-                            color: LitColors.ash,
+                            color: p.textSecondary,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -949,26 +984,26 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                     SizedBox(height: r.h(8)),
                     Text(
                       'VENUE LOCATION',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: GoogleFonts.inter(
                         fontSize: r.sp(10),
-                        fontWeight: FontWeight.bold,
-                        color: LitColors.ash,
+                        fontWeight: FontWeight.w700,
+                        color: p.textMuted,
                         letterSpacing: 0.5,
                       ),
                     ),
                     SizedBox(height: r.h(8)),
                     TextField(
                       controller: controller,
-                      style: GoogleFonts.plusJakartaSans(color: LitColors.bone, fontSize: r.sp(13.5)),
+                      style: GoogleFonts.inter(color: p.textPrimary, fontSize: r.sp(13.5)),
                       decoration: InputDecoration(
                         hintText: 'Enter venue (e.g. Auditorium, OAT)',
-                        hintStyle: TextStyle(color: LitColors.ash.withValues(alpha: 0.5)),
+                        hintStyle: TextStyle(color: p.textMuted),
                         filled: true,
-                        fillColor: LitColors.clay2,
-                        prefixIcon: const Icon(Icons.place_outlined, color: LitColors.ember, size: 20),
+                        fillColor: p.subtle,
+                        prefixIcon: Icon(Icons.place_outlined, color: p.iosBlue, size: 20),
                         suffixIcon: controller.text.isNotEmpty
                             ? IconButton(
-                                icon: const Icon(Icons.clear, color: LitColors.ash, size: 18),
+                                icon: Icon(Icons.clear, color: p.textMuted, size: 18),
                                 onPressed: () {
                                   controller.clear();
                                   setDialogState(() {});
@@ -977,15 +1012,15 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                             : null,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(r.radius(12)),
-                          borderSide: BorderSide(color: LitColors.ember.withValues(alpha: 0.3)),
+                          borderSide: BorderSide(color: p.borderSoft),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(r.radius(12)),
-                          borderSide: const BorderSide(color: LitColors.clay3),
+                          borderSide: BorderSide(color: p.borderSoft),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(r.radius(12)),
-                          borderSide: const BorderSide(color: LitColors.ember, width: 1.5),
+                          borderSide: BorderSide(color: p.iosBlue, width: 1.5),
                         ),
                       ),
                       onChanged: (_) => setDialogState(() {}),
@@ -993,9 +1028,9 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                     SizedBox(height: r.h(12)),
                     Text(
                       'Quick suggestions:',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: GoogleFonts.inter(
                         fontSize: r.sp(10.5),
-                        color: LitColors.ash,
+                        color: p.textSecondary,
                       ),
                     ),
                     SizedBox(height: r.h(8)),
@@ -1006,15 +1041,15 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                         final isSelected = controller.text.trim() == v;
                         return ChoiceChip(
                           label: Text(v),
-                          labelStyle: GoogleFonts.plusJakartaSans(
+                          labelStyle: GoogleFonts.inter(
                             fontSize: r.sp(10.5),
-                            color: isSelected ? Colors.white : LitColors.bone,
-                            fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                            color: isSelected ? p.accentDarkFg : p.textPrimary,
+                            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                           ),
                           selected: isSelected,
-                          selectedColor: LitColors.ember,
-                          backgroundColor: LitColors.clay2,
-                          side: BorderSide(color: isSelected ? LitColors.ember : LitColors.clay3),
+                          selectedColor: p.accentDark,
+                          backgroundColor: p.subtle,
+                          side: BorderSide(color: isSelected ? p.accentDark : p.borderSoft),
                           onSelected: (selected) {
                             controller.text = selected ? v : '';
                             setDialogState(() {});
@@ -1030,8 +1065,8 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                   onPressed: saving ? null : () => Navigator.pop(ctx),
                   child: Text(
                     'Cancel',
-                    style: GoogleFonts.plusJakartaSans(
-                      color: LitColors.ash,
+                    style: GoogleFonts.inter(
+                      color: p.textSecondary,
                       fontWeight: FontWeight.w600,
                       fontSize: r.sp(13),
                     ),
@@ -1077,21 +1112,22 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                           }
                         },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: LitColors.ember,
+                    backgroundColor: p.accentDark,
+                    foregroundColor: p.accentDarkFg,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     padding: EdgeInsets.symmetric(horizontal: r.w(16), vertical: r.h(10)),
                   ),
                   child: saving
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 16,
                           height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                          child: CircularProgressIndicator(strokeWidth: 2, color: p.accentDarkFg),
                         )
                       : Text(
                           'Save Venue',
-                          style: GoogleFonts.plusJakartaSans(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
+                          style: GoogleFonts.inter(
+                            color: p.accentDarkFg,
+                            fontWeight: FontWeight.w700,
                             fontSize: r.sp(13),
                           ),
                         ),
@@ -1106,6 +1142,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
 
   Future<void> _showEditDateDialog(BuildContext context, Event event) async {
     final r = Responsive(context);
+    final p = context.palette;
     DateTime selectedDate = event.eventDate ?? DateTime.now();
     TimeOfDay? selectedTime;
     if (event.eventTime != null && event.eventTime!.isNotEmpty) {
@@ -1123,10 +1160,11 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
         return StatefulBuilder(
           builder: (ctx, setDialogState) {
             return AlertDialog(
-              backgroundColor: const Color(0xFF191614),
+              backgroundColor: p.card,
+              surfaceTintColor: Colors.transparent,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(r.radius(20)),
-                side: const BorderSide(color: Color(0xFF2C2623), width: 1.2),
+                borderRadius: BorderRadius.circular(r.radius(22)),
+                side: BorderSide(color: p.borderSoft, width: 1.2),
               ),
               titlePadding: EdgeInsets.fromLTRB(r.w(20), r.h(20), r.w(20), r.h(10)),
               contentPadding: EdgeInsets.symmetric(horizontal: r.w(20)),
@@ -1136,10 +1174,10 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                   Container(
                     padding: EdgeInsets.all(r.w(8)),
                     decoration: BoxDecoration(
-                      color: LitColors.amber.withValues(alpha: 0.15),
+                      color: p.blueBg,
                       borderRadius: BorderRadius.circular(r.radius(10)),
                     ),
-                    child: Icon(Icons.calendar_month_rounded, color: LitColors.amber, size: r.icon(20)),
+                    child: Icon(Icons.calendar_month_rounded, color: p.iosBlue, size: r.icon(20)),
                   ),
                   SizedBox(width: r.w(12)),
                   Expanded(
@@ -1148,17 +1186,17 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                       children: [
                         Text(
                           'Edit Date & Time',
-                          style: GoogleFonts.fredoka(
+                          style: GoogleFonts.inter(
                             fontSize: r.sp(16),
-                            fontWeight: FontWeight.bold,
-                            color: LitColors.bone,
+                            fontWeight: FontWeight.w800,
+                            color: p.textPrimary,
                           ),
                         ),
                         Text(
                           event.name,
-                          style: GoogleFonts.plusJakartaSans(
+                          style: GoogleFonts.inter(
                             fontSize: r.sp(11.5),
-                            color: LitColors.ash,
+                            color: p.textSecondary,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -1176,10 +1214,10 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                     SizedBox(height: r.h(8)),
                     Text(
                       'EVENT DATE',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: GoogleFonts.inter(
                         fontSize: r.sp(10),
-                        fontWeight: FontWeight.bold,
-                        color: LitColors.ash,
+                        fontWeight: FontWeight.w700,
+                        color: p.textMuted,
                         letterSpacing: 0.5,
                       ),
                     ),
@@ -1194,20 +1232,6 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                           initialDate: selectedDate,
                           firstDate: DateTime(2020),
                           lastDate: DateTime(2035),
-                          builder: (context, child) {
-                            return Theme(
-                              data: Theme.of(context).copyWith(
-                                colorScheme: const ColorScheme.dark(
-                                  primary: LitColors.amber,
-                                  onPrimary: Color(0xFF161312),
-                                  surface: Color(0xFF1F1B19),
-                                  onSurface: LitColors.bone,
-                                ),
-                                dialogTheme: const DialogThemeData(backgroundColor: Color(0xFF161312)),
-                              ),
-                              child: child!,
-                            );
-                          },
                         );
                         if (picked != null) {
                           setDialogState(() => selectedDate = picked);
@@ -1217,33 +1241,33 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                       child: Container(
                         padding: EdgeInsets.symmetric(horizontal: r.w(14), vertical: r.h(12)),
                         decoration: BoxDecoration(
-                          color: LitColors.clay2,
+                          color: p.subtle,
                           borderRadius: BorderRadius.circular(r.radius(12)),
-                          border: Border.all(color: LitColors.clay3),
+                          border: Border.all(color: p.borderSoft),
                         ),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Row(
                               children: [
-                                const Icon(Icons.event, color: LitColors.amber, size: 20),
+                                Icon(Icons.event, color: p.iosBlue, size: 20),
                                 SizedBox(width: r.w(10)),
                                 Text(
                                   AppUtils.formatDate(selectedDate),
-                                  style: GoogleFonts.plusJakartaSans(
-                                    color: LitColors.bone,
+                                  style: GoogleFonts.inter(
+                                    color: p.textPrimary,
                                     fontSize: r.sp(13.5),
-                                    fontWeight: FontWeight.bold,
+                                    fontWeight: FontWeight.w700,
                                   ),
                                 ),
                               ],
                             ),
                             Text(
                               'Change',
-                              style: GoogleFonts.plusJakartaSans(
-                                color: LitColors.amber,
+                              style: GoogleFonts.inter(
+                                color: p.iosBlue,
                                 fontSize: r.sp(12),
-                                fontWeight: FontWeight.bold,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                           ],
@@ -1254,10 +1278,10 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                     SizedBox(height: r.h(16)),
                     Text(
                       'EVENT TIME (OPTIONAL)',
-                      style: GoogleFonts.plusJakartaSans(
+                      style: GoogleFonts.inter(
                         fontSize: r.sp(10),
-                        fontWeight: FontWeight.bold,
-                        color: LitColors.ash,
+                        fontWeight: FontWeight.w700,
+                        color: p.textMuted,
                         letterSpacing: 0.5,
                       ),
                     ),
@@ -1270,20 +1294,6 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                           context: ctx,
                           useRootNavigator: true,
                           initialTime: selectedTime ?? const TimeOfDay(hour: 10, minute: 0),
-                          builder: (context, child) {
-                            return Theme(
-                              data: Theme.of(context).copyWith(
-                                colorScheme: const ColorScheme.dark(
-                                  primary: LitColors.amber,
-                                  onPrimary: Color(0xFF161312),
-                                  surface: Color(0xFF1F1B19),
-                                  onSurface: LitColors.bone,
-                                ),
-                                dialogTheme: const DialogThemeData(backgroundColor: Color(0xFF161312)),
-                              ),
-                              child: child!,
-                            );
-                          },
                         );
                         if (picked != null) {
                           setDialogState(() => selectedTime = picked);
@@ -1293,35 +1303,35 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                       child: Container(
                         padding: EdgeInsets.symmetric(horizontal: r.w(14), vertical: r.h(12)),
                         decoration: BoxDecoration(
-                          color: LitColors.clay2,
+                          color: p.subtle,
                           borderRadius: BorderRadius.circular(r.radius(12)),
-                          border: Border.all(color: LitColors.clay3),
+                          border: Border.all(color: p.borderSoft),
                         ),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Row(
                               children: [
-                                const Icon(Icons.access_time_rounded, color: LitColors.amber, size: 20),
+                                Icon(Icons.access_time_rounded, color: p.iosBlue, size: 20),
                                 SizedBox(width: r.w(10)),
                                 Text(
                                   selectedTime != null
                                       ? selectedTime!.format(context)
                                       : (event.eventTime ?? 'Not specified'),
-                                  style: GoogleFonts.plusJakartaSans(
-                                    color: selectedTime != null || event.eventTime != null ? LitColors.bone : LitColors.ash,
+                                  style: GoogleFonts.inter(
+                                    color: selectedTime != null || event.eventTime != null ? p.textPrimary : p.textMuted,
                                     fontSize: r.sp(13.5),
-                                    fontWeight: selectedTime != null || event.eventTime != null ? FontWeight.bold : FontWeight.normal,
+                                    fontWeight: selectedTime != null || event.eventTime != null ? FontWeight.w700 : FontWeight.normal,
                                   ),
                                 ),
                               ],
                             ),
                             Text(
                               selectedTime != null || event.eventTime != null ? 'Change' : 'Set Time',
-                              style: GoogleFonts.plusJakartaSans(
-                                color: LitColors.amber,
+                              style: GoogleFonts.inter(
+                                color: p.iosBlue,
                                 fontSize: r.sp(12),
-                                fontWeight: FontWeight.bold,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                           ],
@@ -1337,8 +1347,8 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                   onPressed: saving ? null : () => Navigator.pop(ctx),
                   child: Text(
                     'Cancel',
-                    style: GoogleFonts.plusJakartaSans(
-                      color: LitColors.ash,
+                    style: GoogleFonts.inter(
+                      color: p.textSecondary,
                       fontWeight: FontWeight.w600,
                       fontSize: r.sp(13),
                     ),
@@ -1389,21 +1399,22 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                           }
                         },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: LitColors.amber,
+                    backgroundColor: p.accentDark,
+                    foregroundColor: p.accentDarkFg,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     padding: EdgeInsets.symmetric(horizontal: r.w(16), vertical: r.h(10)),
                   ),
                   child: saving
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 16,
                           height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF161312)),
+                          child: CircularProgressIndicator(strokeWidth: 2, color: p.accentDarkFg),
                         )
                       : Text(
                           'Save Date & Time',
-                          style: GoogleFonts.plusJakartaSans(
-                            color: const Color(0xFF161312),
-                            fontWeight: FontWeight.bold,
+                          style: GoogleFonts.inter(
+                            color: p.accentDarkFg,
+                            fontWeight: FontWeight.w700,
                             fontSize: r.sp(13),
                           ),
                         ),
@@ -1424,26 +1435,17 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
     IconData? editIcon,
   }) {
     final r = Responsive(context);
+    final p = context.palette;
     final cardContent = Container(
-      padding: EdgeInsets.all(r.w(10)),
+      padding: EdgeInsets.all(r.w(12)),
       decoration: BoxDecoration(
-        color: LitColors.clay2,
-        borderRadius: BorderRadius.circular(r.radius(14)),
-        border: onEdit != null
-            ? Border.all(color: LitColors.ember.withValues(alpha: 0.35), width: 1.2)
-            : null,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.5),
-            offset: const Offset(4, 4),
-            blurRadius: 9,
-          ),
-          BoxShadow(
-            color: Colors.white.withValues(alpha: 0.02),
-            offset: const Offset(-2, -2),
-            blurRadius: 5,
-          ),
-        ],
+        color: p.card,
+        borderRadius: BorderRadius.circular(r.radius(16)),
+        border: Border.all(
+          color: onEdit != null ? p.iosBlue.withValues(alpha: 0.35) : p.borderSoft,
+          width: 1,
+        ),
+        boxShadow: p.cardShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1454,11 +1456,11 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
             children: [
               Text(
                 label,
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: r.sp(8.5),
-                  fontWeight: FontWeight.bold,
-                  color: LitColors.ash,
-                  letterSpacing: 0.04,
+                style: GoogleFonts.inter(
+                  fontSize: r.sp(9),
+                  fontWeight: FontWeight.w700,
+                  color: p.textMuted,
+                  letterSpacing: 0.5,
                 ),
               ),
               if (onEdit != null)
@@ -1468,15 +1470,15 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                     Icon(
                       editIcon ?? Icons.edit_rounded,
                       size: r.icon(11),
-                      color: LitColors.ember,
+                      color: p.iosBlue,
                     ),
                     SizedBox(width: r.w(3)),
                     Text(
                       'Edit',
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: r.sp(8.5),
-                        fontWeight: FontWeight.bold,
-                        color: LitColors.ember,
+                      style: GoogleFonts.inter(
+                        fontSize: r.sp(9),
+                        fontWeight: FontWeight.w700,
+                        color: p.iosBlue,
                       ),
                     ),
                   ],
@@ -1486,10 +1488,10 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
           SizedBox(height: r.h(2)),
           Text(
             value,
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: r.sp(12),
-              fontWeight: FontWeight.bold,
-              color: LitColors.bone,
+            style: GoogleFonts.inter(
+              fontSize: r.sp(12.5),
+              fontWeight: FontWeight.w700,
+              color: p.textPrimary,
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -1516,8 +1518,9 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
     BuildContext context,
     String label,
     IconData icon,
-    VoidCallback onTap,
-  ) {
+    VoidCallback onTap, {
+    Color? iconColor,
+  }) {
     final r = context.r;
     return Padding(
       padding: EdgeInsets.only(bottom: r.h(10)),
@@ -1527,7 +1530,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: r.icon(16)),
+            Icon(icon, size: r.icon(16), color: iconColor),
             SizedBox(width: r.w(8)),
             Text(label),
           ],
@@ -1590,5 +1593,318 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
         context.go('/events');
       }
     }
+  }
+}
+
+class _PipelineStage {
+  final EventStatus status;
+  final String shortLabel;
+  final IconData icon;
+  final Color color;
+
+  const _PipelineStage({
+    required this.status,
+    required this.shortLabel,
+    required this.icon,
+    required this.color,
+  });
+}
+
+class _EventStatusPipelineCard extends StatelessWidget {
+  final EventStatus currentStatus;
+  final bool canManage;
+  final bool isUpdating;
+  final ValueChanged<EventStatus> onSelectStatus;
+
+  static const List<_PipelineStage> _stages = [
+    _PipelineStage(
+      status: EventStatus.draft,
+      shortLabel: 'Draft',
+      icon: Icons.edit_note_rounded,
+      color: Color(0xFF6366F1), // Indigo
+    ),
+    _PipelineStage(
+      status: EventStatus.upcoming,
+      shortLabel: 'Upcoming',
+      icon: Icons.schedule_rounded,
+      color: Color(0xFF111114), // Monochrome Ink
+    ),
+    _PipelineStage(
+      status: EventStatus.registrationOpen,
+      shortLabel: 'Reg Open',
+      icon: Icons.how_to_reg_rounded,
+      color: Color(0xFF16A34A), // Emerald
+    ),
+    _PipelineStage(
+      status: EventStatus.registrationClosed,
+      shortLabel: 'Reg Closed',
+      icon: Icons.lock_outline_rounded,
+      color: Color(0xFFD97706), // Amber
+    ),
+    _PipelineStage(
+      status: EventStatus.ongoing,
+      shortLabel: 'Ongoing',
+      icon: Icons.play_arrow_rounded,
+      color: Color(0xFFE11D48), // Live Coral/Rose
+    ),
+    _PipelineStage(
+      status: EventStatus.completed,
+      shortLabel: 'Completed',
+      icon: Icons.check_circle_outline_rounded,
+      color: Color(0xFF0D9488), // Teal
+    ),
+    _PipelineStage(
+      status: EventStatus.resultsPublished,
+      shortLabel: 'Published',
+      icon: Icons.emoji_events_rounded,
+      color: Color(0xFFB45309), // Gold
+    ),
+  ];
+
+  const _EventStatusPipelineCard({
+    required this.currentStatus,
+    required this.canManage,
+    required this.isUpdating,
+    required this.onSelectStatus,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final isArchived = currentStatus == EventStatus.archived;
+    final activeIndex = _stages.indexWhere((s) => s.status == currentStatus);
+    final hasNext = !isArchived && activeIndex >= 0 && activeIndex < _stages.length - 1;
+    final nextStage = hasNext ? _stages[activeIndex + 1] : null;
+
+    return ClayCard(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(
+                'EVENT PIPELINE',
+                style: GoogleFonts.inter(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.0,
+                  color: p.textMuted,
+                ),
+              ),
+              const SizedBox(width: 8),
+              if (isArchived)
+                StatusChip(label: 'Archived', color: p.textSecondary)
+              else if (activeIndex >= 0)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: p.strip,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    'Step ${activeIndex + 1} of ${_stages.length}',
+                    style: GoogleFonts.inter(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                      color: p.textSecondary,
+                    ),
+                  ),
+                ),
+              const Spacer(),
+              if (isUpdating)
+                SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: p.iosBlue,
+                  ),
+                )
+              else if (canManage)
+                Text(
+                  'Tap stage',
+                  style: GoogleFonts.inter(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w500,
+                    color: p.textMuted,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            physics: const BouncingScrollPhysics(),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: List.generate(_stages.length * 2 - 1, (i) {
+                if (i.isOdd) {
+                  final leftIndex = i ~/ 2;
+                  final lineCompleted = !isArchived && activeIndex > leftIndex;
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 15),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 240),
+                      width: 24,
+                      height: 2.5,
+                      decoration: BoxDecoration(
+                        color: lineCompleted ? p.greenFg : p.borderStrong,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                    ),
+                  );
+                }
+
+                final idx = i ~/ 2;
+                final stage = _stages[idx];
+                final isCompleted = !isArchived && activeIndex > idx;
+                final isCurrent = !isArchived && activeIndex == idx;
+
+                final Color nodeBg = isCurrent
+                    ? stage.color
+                    : isCompleted
+                        ? stage.color.withValues(alpha: 0.18)
+                        : p.strip;
+                final Color nodeFg = isCurrent
+                    ? Colors.white
+                    : isCompleted
+                        ? stage.color
+                        : p.textMuted;
+                final Color borderColor = isCurrent
+                    ? stage.color
+                    : isCompleted
+                        ? stage.color.withValues(alpha: 0.55)
+                        : p.borderStrong;
+
+                return GestureDetector(
+                  onTap: (!canManage || isUpdating || isCurrent)
+                      ? null
+                      : () => onSelectStatus(stage.status),
+                  behavior: HitTestBehavior.opaque,
+                  child: SizedBox(
+                    width: 62,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 240),
+                          width: isCurrent ? 32 : 30,
+                          height: isCurrent ? 32 : 30,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: nodeBg,
+                            border: Border.all(
+                              color: borderColor,
+                              width: isCurrent ? 2.0 : 1.0,
+                            ),
+                            boxShadow: isCurrent
+                                ? [
+                                    BoxShadow(
+                                      color: stage.color.withValues(alpha: 0.30),
+                                      blurRadius: 10,
+                                      offset: const Offset(0, 3),
+                                    ),
+                                  ]
+                                : null,
+                          ),
+                          child: Icon(
+                            isCompleted ? Icons.check_rounded : stage.icon,
+                            size: 16,
+                            color: nodeFg,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          stage.shortLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.inter(
+                            fontSize: 10,
+                            fontWeight: isCurrent
+                                ? FontWeight.w700
+                                : isCompleted
+                                    ? FontWeight.w600
+                                    : FontWeight.w500,
+                            color: isCurrent
+                                ? stage.color
+                                : isCompleted
+                                    ? stage.color
+                                    : p.textMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }),
+            ),
+          ),
+          if (canManage && (nextStage != null || isArchived)) ...[
+            const SizedBox(height: 12),
+            Divider(height: 1, color: p.borderSoft),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    isArchived
+                        ? 'Event is archived. Restore to resume lifecycle.'
+                        : 'Next: ${nextStage!.status.label}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.inter(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: p.textSecondary,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                GestureDetector(
+                  onTap: isUpdating
+                      ? null
+                      : () => onSelectStatus(
+                            isArchived ? EventStatus.draft : nextStage!.status,
+                          ),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isUpdating ? p.strip : p.accentDark,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          isArchived ? 'Restore' : 'Advance',
+                          style: GoogleFonts.inter(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: isUpdating ? p.textMuted : p.accentDarkFg,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Icon(
+                          isArchived
+                              ? Icons.restore_rounded
+                              : Icons.arrow_forward_rounded,
+                          size: 13,
+                          color: isUpdating ? p.textMuted : p.accentDarkFg,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
   }
 }

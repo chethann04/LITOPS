@@ -6,7 +6,9 @@ import '../../../core/enums/enums.dart';
 import '../../../core/models/models.dart';
 import '../../../core/supabase/supabase_config.dart';
 import '../../../core/supabase/supabase_tables.dart';
+import '../../../core/theme/theme.dart';
 import '../../../core/widgets/common_widgets.dart';
+import '../../../core/widgets/top_notification.dart';
 import '../providers/admin_providers.dart';
 import '../../auth/providers/auth_provider.dart';
 
@@ -31,26 +33,21 @@ class _PointsManagementScreenState extends ConsumerState<PointsManagementScreen>
   @override
   Widget build(BuildContext context) {
     final pointsAsync = ref.watch(eventPointsProvider);
+    final p = context.palette;
 
     return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: const Text('Sarvottam Point Governance'),
-        backgroundColor: const Color(0xFF0A0A0A),
-        foregroundColor: const Color(0xFFF3ECE2),
-        elevation: 0,
+      appBar: LitLifeAppBar(
+        title: 'Sarvottam Point Governance',
+        showBack: true,
         actions: [
-          IconButton(
-            icon: const Icon(Icons.add_moderator_rounded, color: Color(0xFF10B981)),
-            onPressed: () => _showAllocatePointsSheet(context),
-            tooltip: 'Allocate Points',
+          CircleIconButton(
+            icon: Icons.add_moderator_rounded,
+            iconColor: p.greenFg,
+            onTap: () => _showAllocatePointsSheet(context),
           ),
         ],
       ),
-      backgroundColor: const Color(0xFF0A0A0A),
+      backgroundColor: p.canvas,
       body: Column(
         children: [
           // Department Rankings Summary Card
@@ -65,10 +62,10 @@ class _PointsManagementScreenState extends ConsumerState<PointsManagementScreen>
               children: [
                 Text(
                   'Point Allocations History',
-                  style: GoogleFonts.plusJakartaSans(
+                  style: GoogleFonts.inter(
                     fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white70,
+                    fontWeight: FontWeight.w700,
+                    color: p.textSecondary,
                   ),
                 ),
               ],
@@ -111,105 +108,86 @@ class _PointsManagementScreenState extends ConsumerState<PointsManagementScreen>
 
   Widget _buildPointRecordCard(EventPoint record) {
     final dateStr = DateFormat('MMM d, yyyy • h:mm a').format(record.createdAt);
-    
-    return Container(
+    final p = context.palette;
+
+    return ClayCard(
       margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.03),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.05),
-          width: 1,
-        ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF59E0B).withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFF59E0B).withValues(alpha: 0.3)),
-              ),
-              child: Column(
-                children: [
-                  Text(
-                    '+${record.points}',
-                    style: GoogleFonts.plusJakartaSans(
-                      color: const Color(0xFFF59E0B),
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                    ),
+      padding: const EdgeInsets.all(16.0),
+      borderRadius: 20,
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            decoration: BoxDecoration(
+              color: p.amberBg,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Column(
+              children: [
+                Text(
+                  '+${record.points}',
+                  style: GoogleFonts.inter(
+                    color: p.amberFg,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
-                  Text(
-                    'PTS',
-                    style: GoogleFonts.plusJakartaSans(
-                      color: const Color(0xFFF59E0B).withValues(alpha: 0.8),
-                      fontSize: 9,
-                      fontWeight: FontWeight.bold,
-                    ),
+                ),
+                Text(
+                  'PTS',
+                  style: GoogleFonts.inter(
+                    color: p.amberFg.withValues(alpha: 0.8),
+                    fontSize: 9,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Branch: ${record.branch}',
+                  style: GoogleFonts.inter(
+                    color: p.textPrimary,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  record.reason,
+                  style: GoogleFonts.inter(
+                    color: p.textSecondary,
+                    fontSize: 12,
+                  ),
+                ),
+                if (record.position != null) ...[
+                  const SizedBox(height: 6),
+                  StatusChip(
+                    label: record.position!.label,
+                    color: p.greenFg,
                   ),
                 ],
-              ),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Branch: ${record.branch}',
-                    style: GoogleFonts.plusJakartaSans(
-                      color: Colors.white,
-                      fontSize: 15,
-                      fontWeight: FontWeight.bold,
-                    ),
+                const SizedBox(height: 8),
+                Text(
+                  dateStr,
+                  style: GoogleFonts.inter(
+                    color: p.textMuted,
+                    fontSize: 11,
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    record.reason,
-                    style: GoogleFonts.plusJakartaSans(
-                      color: Colors.white70,
-                      fontSize: 12,
-                    ),
-                  ),
-                  if (record.position != null) ...[
-                    const SizedBox(height: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF10B981).withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        record.position!.label,
-                        style: GoogleFonts.plusJakartaSans(
-                          color: const Color(0xFF10B981),
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 8),
-                  Text(
-                    dateStr,
-                    style: GoogleFonts.plusJakartaSans(
-                      color: Colors.white38,
-                      fontSize: 10,
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
-            IconButton(
-              icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent),
-              onPressed: () => _confirmDeletePoints(record),
-            ),
-          ],
-        ),
+          ),
+          IconButton(
+            icon: Icon(Icons.delete_outline_rounded, color: p.redFg),
+            onPressed: () => _confirmDeletePoints(record),
+          ),
+        ],
       ),
     );
   }
@@ -224,23 +202,20 @@ class _PointsManagementScreenState extends ConsumerState<PointsManagementScreen>
       onConfirm: () async {
         try {
           await ref.read(adminControllerProvider).deleteEventPoints(record.id);
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Point allocation revoked successfully')),
-          );
+          AppToast.success(context, 'Point allocation revoked successfully');
         } catch (e) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Failed to revoke points: $e')),
-          );
+          AppToast.error(context, 'Failed to revoke points: $e');
         }
       },
     );
   }
 
   void _showAllocatePointsSheet(BuildContext context) {
+    final p = context.palette;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF131324),
+      backgroundColor: p.card,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
@@ -266,14 +241,11 @@ class _DepartmentRankingsPreview extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final rankingsAsync = ref.watch(departmentRankingsProvider);
+    final p = context.palette;
 
-    return Container(
+    return ClayCard(
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.04),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
-      ),
+      borderRadius: 22,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -282,22 +254,22 @@ class _DepartmentRankingsPreview extends ConsumerWidget {
             children: [
               Text(
                 'Department Rankings (Live)',
-                style: GoogleFonts.plusJakartaSans(
-                  color: Colors.white,
+                style: GoogleFonts.inter(
+                  color: p.textPrimary,
                   fontSize: 15,
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
-              const Icon(Icons.leaderboard_rounded, color: Color(0xFFF59E0B), size: 20),
+              Icon(Icons.leaderboard_rounded, color: p.amberFg, size: 20),
             ],
           ),
           const SizedBox(height: 12),
           rankingsAsync.when(
             data: (rankings) {
               if (rankings.isEmpty) {
-                return const Text(
+                return Text(
                   'No point data recorded for the current fest.',
-                  style: TextStyle(color: Colors.white38, fontSize: 13),
+                  style: GoogleFonts.inter(color: p.textMuted, fontSize: 13),
                 );
               }
 
@@ -307,11 +279,11 @@ class _DepartmentRankingsPreview extends ConsumerWidget {
                 children: List.generate(topRankings.length, (index) {
                   final rank = topRankings[index];
                   final medalColors = [
-                    const Color(0xFFF59E0B), // Gold
-                    const Color(0xFF94A3B8), // Silver
+                    p.amberFg, // Gold
+                    p.textSecondary, // Silver
                     const Color(0xFFB45309), // Bronze
                   ];
-                  final color = index < medalColors.length ? medalColors[index] : Colors.white54;
+                  final color = index < medalColors.length ? medalColors[index] : p.textMuted;
 
                   return Padding(
                     padding: const EdgeInsets.symmetric(vertical: 6.0),
@@ -325,21 +297,22 @@ class _DepartmentRankingsPreview extends ConsumerWidget {
                               backgroundColor: color.withValues(alpha: 0.15),
                               child: Text(
                                 '${index + 1}',
-                                style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.bold),
+                                style: GoogleFonts.inter(color: color, fontSize: 11, fontWeight: FontWeight.w700),
                               ),
                             ),
                             const SizedBox(width: 12),
                             Text(
                               rank.branch,
-                              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+                              style: GoogleFonts.inter(color: p.textPrimary, fontWeight: FontWeight.w600),
                             ),
                           ],
                         ),
                         Text(
                           '${rank.totalPoints} pts',
-                          style: GoogleFonts.plusJakartaSans(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
+                          style: GoogleFonts.inter(
+                            color: p.textPrimary,
+                            fontWeight: FontWeight.w700,
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
                       ],
@@ -408,6 +381,7 @@ class _AllocatePointsSheetState extends ConsumerState<_AllocatePointsSheet> {
   @override
   Widget build(BuildContext context) {
     final eventsAsync = ref.watch(adminEventsProvider);
+    final p = context.palette;
 
     return Container(
       padding: const EdgeInsets.all(20),
@@ -421,15 +395,15 @@ class _AllocatePointsSheetState extends ConsumerState<_AllocatePointsSheet> {
               children: [
                 Text(
                   'Allocate Event Points',
-                  style: GoogleFonts.plusJakartaSans(
-                    color: Colors.white,
+                  style: GoogleFonts.inter(
+                    color: p.textPrimary,
                     fontSize: 20,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
-                IconButton(
-                  icon: const Icon(Icons.close, color: Colors.white54),
-                  onPressed: () => Navigator.pop(context),
+                CircleIconButton(
+                  icon: Icons.close_rounded,
+                  onTap: () => Navigator.pop(context),
                 ),
               ],
             ),
@@ -438,23 +412,24 @@ class _AllocatePointsSheetState extends ConsumerState<_AllocatePointsSheet> {
             // Select Event
             Text(
               'Select Event',
-              style: GoogleFonts.plusJakartaSans(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.bold),
+              style: GoogleFonts.inter(color: p.textSecondary, fontSize: 13, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 8),
             eventsAsync.when(
               data: (events) => Container(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.05),
-                  borderRadius: BorderRadius.circular(12),
+                  color: p.subtle,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: p.borderSoft),
                 ),
                 child: DropdownButtonHideUnderline(
                   child: DropdownButtonFormField<Event>(
                     initialValue: _selectedEvent,
-                    dropdownColor: const Color(0xFF131324),
+                    dropdownColor: p.card,
                     decoration: const InputDecoration(border: InputBorder.none, filled: false),
-                    style: const TextStyle(color: Colors.white),
-                    hint: const Text('Choose Event', style: TextStyle(color: Colors.white30)),
+                    style: GoogleFonts.inter(color: p.textPrimary),
+                    hint: Text('Choose Event', style: GoogleFonts.inter(color: p.textMuted)),
                     onChanged: (val) {
                       setState(() {
                         _selectedEvent = val;
@@ -471,29 +446,30 @@ class _AllocatePointsSheetState extends ConsumerState<_AllocatePointsSheet> {
                 ),
               ),
               loading: () => const Center(child: LinearProgressIndicator()),
-              error: (e, _) => Text('Error loading events: $e', style: const TextStyle(color: Colors.redAccent)),
+              error: (e, _) => Text('Error loading events: $e', style: TextStyle(color: p.redFg)),
             ),
             const SizedBox(height: 16),
 
             // Select Branch
             Text(
               'Select Branch/Department',
-              style: GoogleFonts.plusJakartaSans(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.bold),
+              style: GoogleFonts.inter(color: p.textSecondary, fontSize: 13, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 8),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.05),
-                borderRadius: BorderRadius.circular(12),
+                color: p.subtle,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: p.borderSoft),
               ),
               child: DropdownButtonHideUnderline(
                 child: DropdownButtonFormField<String>(
                   initialValue: _selectedBranch,
-                  dropdownColor: const Color(0xFF131324),
+                  dropdownColor: p.card,
                   decoration: const InputDecoration(border: InputBorder.none, filled: false),
-                  style: const TextStyle(color: Colors.white),
-                  hint: const Text('Choose Department', style: TextStyle(color: Colors.white30)),
+                  style: GoogleFonts.inter(color: p.textPrimary),
+                  hint: Text('Choose Department', style: GoogleFonts.inter(color: p.textMuted)),
                   onChanged: (val) {
                     setState(() {
                       _selectedBranch = val;
@@ -514,22 +490,23 @@ class _AllocatePointsSheetState extends ConsumerState<_AllocatePointsSheet> {
             // Select Position
             Text(
               'Result Position (Optional)',
-              style: GoogleFonts.plusJakartaSans(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.bold),
+              style: GoogleFonts.inter(color: p.textSecondary, fontSize: 13, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 8),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.05),
-                borderRadius: BorderRadius.circular(12),
+                color: p.subtle,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: p.borderSoft),
               ),
               child: DropdownButtonHideUnderline(
                 child: DropdownButtonFormField<ResultPosition?>(
                   initialValue: _selectedPosition,
-                  dropdownColor: const Color(0xFF131324),
+                  dropdownColor: p.card,
                   decoration: const InputDecoration(border: InputBorder.none, filled: false),
-                  style: const TextStyle(color: Colors.white),
-                  hint: const Text('None / Custom Points', style: TextStyle(color: Colors.white30)),
+                  style: GoogleFonts.inter(color: p.textPrimary),
+                  hint: Text('None / Custom Points', style: GoogleFonts.inter(color: p.textMuted)),
                   onChanged: _onPositionChanged,
                   items: [
                     const DropdownMenuItem(
@@ -551,19 +528,30 @@ class _AllocatePointsSheetState extends ConsumerState<_AllocatePointsSheet> {
             // Enter Points
             Text(
               'Points To Award',
-              style: GoogleFonts.plusJakartaSans(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.bold),
+              style: GoogleFonts.inter(color: p.textSecondary, fontSize: 13, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 8),
             TextFormField(
               controller: _pointsCtrl,
               keyboardType: TextInputType.number,
-              style: const TextStyle(color: Colors.white),
+              style: GoogleFonts.inter(color: p.textPrimary),
               decoration: InputDecoration(
                 hintText: 'Enter points quantity...',
-                hintStyle: TextStyle(color: Colors.white.withValues(alpha: 0.4)),
+                hintStyle: GoogleFonts.inter(color: p.textMuted),
                 filled: true,
-                fillColor: Colors.white.withValues(alpha: 0.05),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                fillColor: p.subtle,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide(color: p.borderSoft),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide(color: p.borderSoft),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide(color: p.iosBlue, width: 1.4),
+                ),
               ),
               validator: (v) {
                 if (v == null || v.trim().isEmpty) return 'Enter points value';
@@ -577,18 +565,29 @@ class _AllocatePointsSheetState extends ConsumerState<_AllocatePointsSheet> {
             // Enter Reason
             Text(
               'Reason / Description',
-              style: GoogleFonts.plusJakartaSans(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.bold),
+              style: GoogleFonts.inter(color: p.textSecondary, fontSize: 13, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 8),
             TextFormField(
               controller: _reasonCtrl,
-              style: const TextStyle(color: Colors.white),
+              style: GoogleFonts.inter(color: p.textPrimary),
               decoration: InputDecoration(
                 hintText: 'Awarded for winning Quiz, etc.',
-                hintStyle: TextStyle(color: Colors.white.withValues(alpha: 0.4)),
+                hintStyle: GoogleFonts.inter(color: p.textMuted),
                 filled: true,
-                fillColor: Colors.white.withValues(alpha: 0.05),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                fillColor: p.subtle,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide(color: p.borderSoft),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide(color: p.borderSoft),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide(color: p.iosBlue, width: 1.4),
+                ),
               ),
               validator: (v) => v == null || v.trim().isEmpty ? 'Please enter a reason' : null,
               maxLines: 2,
@@ -596,48 +595,46 @@ class _AllocatePointsSheetState extends ConsumerState<_AllocatePointsSheet> {
             const SizedBox(height: 32),
 
             // Action Button
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: _isSaving
-                    ? null
-                    : () async {
-                        if (!_formKey.currentState!.validate()) return;
-                        setState(() => _isSaving = true);
-                        try {
-                          final user = ref.read(currentProfileProvider);
-                          final allocatedBy = user?.id ?? '';
+            ClayButton(
+              height: 50,
+              onPressed: _isSaving
+                  ? null
+                  : () async {
+                      if (!_formKey.currentState!.validate()) return;
+                      setState(() => _isSaving = true);
+                      try {
+                        final user = ref.read(currentProfileProvider);
+                        final allocatedBy = user?.id ?? '';
 
-                          await ref.read(adminControllerProvider).allocateEventPoints(
-                                eventId: _selectedEvent!.id,
-                                branch: _selectedBranch!,
-                                studentId: null, // No individual student
-                                teamId: null, // No team, only branch
-                                points: int.parse(_pointsCtrl.text),
-                                reason: _reasonCtrl.text.trim(),
-                                position: _selectedPosition,
-                                allocatedBy: allocatedBy,
-                              );
-                          
+                        await ref.read(adminControllerProvider).allocateEventPoints(
+                              eventId: _selectedEvent!.id,
+                              branch: _selectedBranch!,
+                              studentId: null, // No individual student
+                              teamId: null, // No team, only branch
+                              points: int.parse(_pointsCtrl.text),
+                              reason: _reasonCtrl.text.trim(),
+                              position: _selectedPosition,
+                              allocatedBy: allocatedBy,
+                            );
+
+                        if (context.mounted) {
                           Navigator.pop(context);
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Points allocated successfully')),
-                          );
-                        } catch (e) {
-                          setState(() => _isSaving = false);
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('Failed to allocate points: $e')),
-                          );
+                          AppToast.success(context, 'Points allocated successfully');
                         }
-                      },
-                child: _isSaving
-                    ? const SizedBox(
-                        height: 20,
-                        width: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                      )
-                    : const Text('Award Points'),
-              ),
+                      } catch (e) {
+                        setState(() => _isSaving = false);
+                        if (context.mounted) {
+                          AppToast.error(context, 'Failed to allocate points: $e');
+                        }
+                      }
+                    },
+              child: _isSaving
+                  ? const SizedBox(
+                      height: 20,
+                      width: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                    )
+                  : const Text('Award Points'),
             ),
             const SizedBox(height: 20),
           ],
